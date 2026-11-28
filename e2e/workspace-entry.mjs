@@ -11,6 +11,13 @@ export async function installBillingFixture(page, state = {paid:true}) {
     const allowed = state.paid && state.admit !== false;
     const encoded=route.request().headers().authorization.split(' ')[1]?.split('.')[1];
     const subject='https://accounts.google.com#'+JSON.parse(Buffer.from(encoded,'base64url').toString()).sub;
+    if(state.remoteCatalog&&(path==='/prompts/quick'||path==='/prompts/quick/open')){
+      const finish=(status,body)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(body)});
+      if(!allowed)return finish(402,{error:'paid account required'});
+      if(path==='/prompts/quick')return finish(200,{version:'fixture',total:1,offset:0,limit:24,recipes:[{id:'quick:160',title:'Quick fixture',description:'Quick fixture',pack:'general',platforms:['chatgpt','claude']}]});
+      const data=route.request().postDataJSON();
+      return finish(200,{title:'Quick fixture',versions:{[data.platform]:'Quick '+data.platform}});
+    }
     if(state.remoteCatalog && (path==='/prompts/builder'||path==='/prompts/freestyle')){
       if(!allowed)return route.fulfill({status:402,headers,contentType:'application/json',body:'{}'});
       const input=route.request().postDataJSON();
