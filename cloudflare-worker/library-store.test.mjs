@@ -1,0 +1,153 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {webcrypto} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import worker,{PromptLibraryAccount} from './library-store.mjs';
+
+const c=globalThis.crypto||webcrypto;
+const {privateKey,publicKey}=await c.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
+const jwk=await c.subtle.exportKey('jwk',publicKey);jwk.kid='library-test';jwk.alg='RS256';
+const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+const now=()=>Math.floor(Date.now()/1000);
+async function token(sub,extra={}){
+  const value=encode({alg:'RS256',kid:jwk.kid})+'.'+encode({iss:'https://accounts.google.com',aud:'fixture-audience',sub,email:'fixture@example.invalid',email_verified:true,exp:now()+300,...extra});
+  return value+'.'+Buffer.from(await c.subtle.sign('RSASSA-PKCS1-v1_5',privateKey,new TextEncoder().encode(value))).toString('base64url');
+}
+const originalFetch=globalThis.fetch;
+globalThis.fetch=async url=>{assert.equal(String(url),'https://www.googleapis.com/oauth2/v3/certs');return Response.json({keys:[jwk]});};
+test.after(()=>{globalThis.fetch=originalFetch;});
+
+// In-memory transactional storage fixture, NOT Cloudflare runtime evidence.
+function fixture(){
+  const accounts=new Map();let paid=true, authOutage=false;
+  const env={PROMPTOS_LIBRARY_STORE_ENABLED:'true',PROMPTOS_GOOGLE_CLIENT_ID:'fixture-audience',
+    PROMPTOS_JUSSPAY:{async fetch(req){
+      assert.equal(req.url,'https://jusspay.internal/entitlements');
+      assert.match(req.headers.get('Authorization'),/^Bearer /);
+      if(authOutage) return new Response(null,{status:503});
+      return Response.json({entitlements:paid?[{product:'promptos',entitlements:['promptos.personal_prompts'],until:now()+300}]:[]});
+    }},
+    LIBRARY_ACCOUNTS:{idFromName:name=>name,get(id){
+      if(!accounts.has(id)){
+        let value;let tail=Promise.resolve();
+        const storage={get:async()=>structuredClone(value),put:async(_,v)=>{value=structuredClone(v);},
+          transaction(fn){const next=tail.then(()=>fn(storage));tail=next.catch(()=>{});return next;}};
+        accounts.set(id,{storage});
+      }
+      return {fetch:req=>new PromptLibraryAccount({storage:accounts.get(id).storage},env).fetch(req)};
+    }}};
+  return {env,accounts,setPaid:v=>paid=v,setOutage:v=>authOutage=v};
+}
+const subject=s=>'https://accounts.google.com#'+s;
+const prompt={id:'c_a',title:'Example',sub:'',cat:'custom',platforms:['chatgpt'],body:'Fixture only',ts:1,emoji:'✨'};
+const request=(method,bearer,owner,data,url='https://promptos-library.internal/v1/library')=>new Request(url,{method,headers:{...(bearer?{Authorization:'Bearer '+bearer}:{}),...(owner?{'X-PromptOS-Subject':owner}:{}),...(data!==undefined?{'Content-Type':'application/json'}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{})});
+
+test('private store is disabled by default, has no public route, and rejects forged owner selection',async()=>{
+  const f=fixture();const a=await token('a');
+  assert.equal((await worker.fetch(request('GET',a,subject('a')),{...f.env,PROMPTOS_LIBRARY_STORE_ENABLED:'false'})).status,503);
+  assert.equal((await worker.fetch(request('GET',a,subject('a'),undefined,'https://public.example/v1/library'),f.env)).status,404);
+  assert.equal((await worker.fetch(request('GET',null,subject('a')),f.env)).status,401);
+  assert.equal((await worker.fetch(request('GET',a,subject('b')),f.env)).status,403);
+  assert.equal((await worker.fetch(request('GET',await token('a',{exp:now()-1}),subject('a')),f.env)).status,401);
+  assert.equal(f.accounts.size,0);
+});
+test('storage rechecks entitlement and denies provider failure before accessing account data',async()=>{
+  const f=fixture();const a=await token('a');f.setPaid(false);
+  assert.equal((await worker.fetch(request('GET',a,subject('a')),f.env)).status,402);
+  f.setOutage(true);
+  assert.equal((await worker.fetch(request('GET',a,subject('a')),f.env)).status,503);
+  assert.equal(f.accounts.size,0);
+});
+test('account data survives object recreation, isolates users and atomically rejects competing revisions',async()=>{
+  const f=fixture();const a=await token('a'),b=await token('b');
+  const get=(t,s)=>worker.fetch(request('GET',t,subject(s)),f.env);
+  const put=(t,s,data)=>worker.fetch(request('POST',t,subject(s),data),f.env);
+  assert.deepEqual(await (await get(a,'a')).json(),{subject:subject('a'),revision:0,prompts:[]});
+  const attempts=await Promise.all([put(a,'a',{revision:0,prompts:[prompt]}),put(a,'a',{revision:0,prompts:[{...prompt,title:'Other'}]})]);
+  assert.deepEqual(attempts.map(x=>x.status).sort(),[200,409]);
+  const saved=await (await get(a,'a')).json();
+  assert.equal(saved.revision,1);assert.equal(saved.prompts.length,1);
+  assert.deepEqual(await (await get(b,'b')).json(),{subject:subject('b'),revision:0,prompts:[]});
+  assert.equal((await put(a,'a',{revision:1,prompts:[prompt,prompt]})).status,400);
+  assert.deepEqual(await (await get(a,'a')).json(),saved);
+});
+test('candidate configuration has no public routes, production binding or enabled storage flag',()=>{
+  const config=JSON.parse(readFileSync(new URL('../wrangler.library-store.candidate.jsonc',import.meta.url),'utf8'));
+  assert.equal(config.workers_dev,false);assert.equal(config.preview_urls,false);
+  assert.equal(config.routes.length,0);
+  assert.equal(config.vars.PROMPTOS_LIBRARY_STORE_ENABLED,'false');
+  assert(config.services.every(s=>s.service.endsWith('-sandbox')));
+  const provider=JSON.parse(readFileSync(new URL('../wrangler.provider.jsonc',import.meta.url),'utf8'));
+  assert(!provider.services.some(s=>s.binding==='PROMPTOS_LIBRARY_STORE'));
+});
+
+test('provider-to-private-store integration verifies both entitlement boundaries, writes and reads the same account',async()=>{
+  const {default:provider}=await import('./analytics.js');
+  const f=fixture(),a=await token('a'),b=await token('b');
+  let bindingCalls=0,providerChecks=0,storeChecks=0;
+  const storeBilling=f.env.PROMPTOS_JUSSPAY;
+  f.env.PROMPTOS_JUSSPAY={fetch:async req=>{storeChecks++;return storeBilling.fetch(req);}};
+  const config={...f.env,PROMPTOS_PAID_CATALOG_ENABLED:'true',
+    PROMPTOS_JUSSPAY:{fetch:async req=>{providerChecks++;return storeBilling.fetch(req);}},
+    PROMPTOS_LIBRARY_STORE:{fetch:async req=>{bindingCalls++;return worker.fetch(req,f.env);}}};
+  const call=(method,t,data,origin='https://promptos.jussco.company')=>provider.fetch(new Request('https://provider.fixture.invalid/prompts/library',{
+    method,headers:{Authorization:'Bearer '+t,Origin:origin,'X-PromptOS-Subject':subject('b'),...(data?{'Content-Type':'application/json'}:{})},
+    ...(data?{body:JSON.stringify(data)}:{})
+  }),config);
+  const initial=await call('GET',a);
+  assert.equal(initial.status,200);
+  assert.equal(initial.headers.get('Cache-Control'),'no-store');
+  assert.equal(initial.headers.get('Access-Control-Allow-Origin'),'https://promptos.jussco.company');
+  assert.deepEqual(await initial.json(),{revision:0,prompts:[]});
+  const saved=await call('POST',a,{revision:0,prompts:[prompt]});
+  assert.equal(saved.status,200);
+  assert.deepEqual(await saved.json(),{revision:1,prompts:[prompt]});
+  assert.deepEqual(await (await call('GET',await token('a'))).json(),{revision:1,prompts:[prompt]});
+  assert.deepEqual(await (await call('GET',b)).json(),{revision:0,prompts:[]});
+  assert.equal((await call('POST',a,{revision:0,prompts:[]})).status,409);
+  const before=bindingCalls;
+  assert.equal((await call('GET',a,undefined,'https://untrusted.example')).status,403);
+  f.setPaid(false);
+  assert.equal((await call('GET',a)).status,402);
+  assert.equal(bindingCalls,before);
+  f.setPaid(true);
+  f.env.PROMPTOS_JUSSPAY={fetch:async()=>Response.json({entitlements:[]})};
+  assert.equal((await call('GET',a)).status,503);
+  assert(providerChecks>=7);
+  assert(storeChecks>=5);
+});
+
+test('account prompt memory is explicit, scoped, revisioned and never a verified proof claim',async()=>{
+  const {default:provider}=await import('./analytics.js');
+  const f=fixture(),a=await token('a'),b=await token('b');
+  const config={...f.env,PROMPTOS_LIBRARY_STORE:{fetch:req=>worker.fetch(req,f.env)}};
+  const call=(method,t,data)=>provider.fetch(new Request('https://provider.fixture.invalid/prompts/memory',{
+    method,headers:{Authorization:'Bearer '+t,Origin:'https://promptos.jussco.company',...(data?{'Content-Type':'application/json'}:{})},
+    ...(data?{body:JSON.stringify(data)}:{})
+  }),config);
+  assert.deepEqual(await (await call('GET',a)).json(),{revision:0,prompts:[]});
+  const input={revision:0,action:'record',prompt:{title:'Fixture',promptText:'Plan a test',pack:'coding',platform:'chatgpt'}};
+  assert.equal((await call('POST',a,{...input,ownerScope:subject('b')})).status,400);
+  assert.equal((await call('POST',a,{...input,prompt:{...input.prompt,promptText:'API_KEY=real-value'}})).status,400);
+  const saved=await call('POST',a,input);
+  assert.equal(saved.status,200);
+  const snapshot=await saved.json();
+  assert.equal(snapshot.revision,1);
+  assert.equal(snapshot.prompts[0].ownerScope,subject('a'));
+  assert.equal(snapshot.prompts[0].laneId,'repo.engineering');
+  assert.equal(snapshot.prompts[0].status,'generated');
+  const id=snapshot.prompts[0].id;
+  assert.deepEqual(await (await call('GET',await token('a'))).json(),snapshot);
+  assert.deepEqual(await (await call('GET',b)).json(),{revision:0,prompts:[]});
+  assert.equal((await call('POST',a,input)).status,409);
+  const outcome={revision:1,action:'outcome',promptId:id,outcome:{founderIntentSatisfied:true,note:'User reports success',evidenceRef:'fixture-receipt'}};
+  assert.equal((await call('POST',b,{...outcome,revision:0})).status,404);
+  const recorded=await call('POST',a,outcome);
+  assert.equal(recorded.status,200);
+  const result=await recorded.json();
+  assert.equal(result.prompts[0].outcomes[0].provenance,'user-reported');
+  assert.equal(result.prompts[0].status,'outcome_pending');
+  assert.equal(result.prompts[0].libraryVisibility,'revision');
+  f.setPaid(false);
+  assert.equal((await call('GET',a)).status,402);
+});

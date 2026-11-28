@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Public Worker origin must be verified and configured before checkout can run. -->
+<meta name="promptos-billing-api" content="">
+<meta name="promptos-durable-library" content="disabled">
 <title>Jussray PromptOS</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='rgb(79,152,163)'/%3E%3Ctext%20x='16'%20y='23'%20font-family='monospace'%20font-size='18'%20font-weight='800'%20fill='white'%20text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -443,14 +446,14 @@ button.ss-item:hover{border-color:var(--primary)}
     <div style="color:var(--primary);font:700 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;">PromptOS · Welcome</div>
     <h1 id="welcomeTitle" tabindex="-1" style="margin:18px 0 14px;font-size:clamp(38px,8vw,72px);line-height:.98;letter-spacing:-.055em;">Turn a thought into something you can use.</h1>
     <p style="max-width:56ch;color:var(--text-muted);font-size:clamp(16px,2vw,19px);line-height:1.6;">Organize prompts, shape workflows, and keep useful instructions ready for the next time you need them.</p>
-    <button type="button" data-start-onboarding style="margin-top:28px;padding:13px 20px;border:0;border-radius:12px;background:linear-gradient(135deg,#38eaa0,#22c77f);color:#03140d;font:700 14px var(--sans);cursor:pointer;box-shadow:0 0 22px var(--primary-glow);">Start here <span aria-hidden="true">→</span></button>
-    <p style="margin-top:16px;color:var(--text-faint);font-size:12px;">Next, choose guest access or Google sign-in.</p>
+    <button type="button" data-start-onboarding style="margin-top:28px;padding:13px 20px;border:0;border-radius:12px;background:linear-gradient(135deg,#38eaa0,#22c77f);color:#03140d;font:700 14px var(--sans);cursor:pointer;box-shadow:0 0 22px var(--primary-glow);">Try 5 beginner prompts <span aria-hidden="true">→</span></button>
+    <p style="margin-top:16px;color:var(--text-faint);font-size:12px;">Try five beginner prompts without an account. Subscribe for advanced workflows and your personal library.</p>
   </section>
 </main>
 
 <!-- ═══════════════════════════════════════════════════════
-     ONBOARDING SCREEN — choose guest access or Google sign-in
-     auth.js advances to #appShell after guest choice or Google sign-in
+     ONBOARDING SCREEN — verified account and subscription
+     auth.js advances to #appShell only after server-confirmed paid access
      ═══════════════════════════════════════════════════════ -->
 <div id="onboarding" role="main" aria-label="PromptOS onboarding" style="display:none;min-height:100vh;background:var(--bg);align-items:center;justify-content:center;padding:24px;">
   <div style="width:min(460px,100%);display:flex;flex-direction:column;align-items:center;">
@@ -484,27 +487,57 @@ button.ss-item:hover{border-color:var(--primary)}
         <div style="width:32px;height:32px;flex-shrink:0;border-radius:8px;background:rgba(253,171,67,.1);display:grid;place-items:center;font-size:15px;">☁️</div>
         <div>
           <div style="font-weight:600;font-size:13px;margin-bottom:2px;">Yours to keep</div>
-          <div style="color:var(--text-muted);font-size:12px;line-height:1.5;">Stars, custom prompts, and preferences stay in this browser session. Use Export / Import to back up or move them.</div>
+          <div style="color:var(--text-muted);font-size:12px;line-height:1.5;">Personal saving and import require a paid account. Persistent storage is not yet connected in this test build.</div>
         </div>
       </div>
     </div>
 
     <div style="width:100%;display:grid;gap:10px;margin-bottom:14px;">
-      <button type="button" data-continue-as-guest style="width:100%;padding:12px 16px;border:1px solid var(--border-2);border-radius:12px;background:var(--surface);color:var(--text);font:600 13px var(--sans);cursor:pointer;">Continue as guest</button>
       <button type="button" data-google-signin style="width:100%;padding:12px 16px;border:0;border-radius:12px;background:linear-gradient(135deg,#38eaa0,#22c77f);color:#03140d;font:700 13px var(--sans);cursor:pointer;">Continue with Google</button>
     </div>
 
+    <section id="beginnerLibrary" hidden aria-label="Free beginner prompt library" style="width:100%;margin:12px 0;">
+      <h2>Beginner library</h2>
+      <p>Try these five fixed templates. Basic compilation is free; advanced recipes and personal saving require a subscription.</p>
+      <details><summary>Understand a topic</summary><p>Explain [topic] in plain language, with an example and three key takeaways.</p></details>
+      <details><summary>Plan a project</summary><p>Help me break [goal] into manageable steps. Ask about missing requirements and suggest a first step.</p></details>
+      <details><summary>Improve my writing</summary><p>Review [draft] for clarity and organization. Preserve my meaning and explain your suggested changes.</p></details>
+      <details><summary>Learn from feedback</summary><p>Review [work] against [goal]. Identify strengths, gaps and one practical improvement.</p></details>
+      <details><summary>Write a clear message</summary><p>Draft a concise, respectful message about [topic]. Include the purpose and next step.</p></details>
+      <form id="guestPromptForm" style="display:grid;gap:10px;margin:16px 0;">
+        <label for="guestPromptTemplate">Choose a beginner template</label>
+        <select id="guestPromptTemplate"><option value="0">Understand a topic</option><option value="1">Plan a project</option><option value="2">Improve my writing</option><option value="3">Learn from feedback</option><option value="4">Write a clear message</option></select>
+        <label for="guestPromptContext">Your topic or context</label>
+        <textarea id="guestPromptContext" maxlength="1000" required rows="3"></textarea>
+        <button id="guestPromptCompile" class="mini-btn" type="submit">Compile beginner prompt</button>
+        <pre id="guestPromptOutput" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere;"></pre>
+        <button type="button" class="mini-btn" data-google-signin>Sign in to unlock advanced access</button>
+      </form>
+    </section>
+    <section id="accountBilling" hidden style="width:100%;margin:12px 0;">
+        <p id="billingStatus" role="status" aria-live="polite">Verify your account to check access.</p>
+        <button type="button" class="mini-btn" id="billingUpgrade">Upgrade to full access</button>
+        <div id="billingConsent" hidden>
+          <p id="billingOfferSummary" role="status"></p>
+          <p><a id="billingTerms" target="_blank" rel="noopener noreferrer">Read subscription terms</a></p>
+          <p><label><input type="checkbox" id="billingRenewalConsent"> I accept the displayed terms and automatic monthly renewal in sandbox mode.</label></p>
+          <button type="button" class="mini-btn" id="billingCheckout" disabled>Continue to Stripe test checkout</button>
+        </div>
+      <p>$1 first month, then $9.99/month plus applicable tax, when checkout is available.</p>
+      <button type="button" id="billingRecheck" class="mini-btn">Check account access</button>
+      <button type="button" id="onboardingSignOut" class="mini-btn">Sign out</button>
+    </section>
     <p style="font-size:11px;color:var(--text-faint);text-align:center;max-width:36ch;line-height:1.6;">
-      Google sign-in is optional. You can start in guest mode and choose whether to sign in later.
+      Guests and free accounts can try five beginner prompts. Full workspace access requires an active subscription.
     </p>
 
   </div>
 </div>
 
 <!-- ═══════════════════════════════════════════════════════
-     APP SHELL — hidden until auth.js clears sign-in
+     APP SHELL — hidden until server confirms paid access
      ═══════════════════════════════════════════════════════ -->
-<div id="appShell" style="display:none;">
+<div id="appShell" inert style="display:none;">
 <div class="app">
   <header class="topbar">
     <div class="logo"><span class="mark"><svg class="logo-cube" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="cglogo-cube" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9dffd6"/><stop offset="1" stop-color="#12a566"/></linearGradient><filter id="cflogo-cube" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#cflogo-cube)"><path d="M60 6 108 33v54L60 114 12 87V33Z" fill="rgba(20,120,80,.35)" stroke="url(#cglogo-cube)" stroke-width="3.4"/><path d="M60 6v54m0 0L12 33m48 27 48-27M60 60v54" stroke="url(#cglogo-cube)" stroke-width="2.2" fill="none"/><path d="M60 24 92 42v36L60 96 28 78V42Z" fill="rgba(5,30,22,.75)" stroke="#b6ffe0" stroke-width="1.8"/><path d="M60 24v36M28 42l32 18 32-18" stroke="#b6ffe0" stroke-width="1.3" fill="none"/></g></svg></span><span class="wordmark">Prompt<span class="os">OS</span></span></div>
@@ -744,7 +777,8 @@ button.ss-item:hover{border-color:var(--primary)}
       <div class="page-head">
         <div class="crumb">promptos <span>/</span> <b>my-prompts</b></div>
         <h2>My Prompts</h2>
-        <p>Your own prompts, saved to this app's storage. They show up in the Library under the <b>custom</b> filter.</p>
+        <p id="personalLibraryStatus">Save and import personal prompts with a verified paid account. The beginner library is free; this workspace requires paid access. Custom prompts currently remain session-only, with Export / Import for backup.</p>
+
       </div>
       <div class="split">
         <div class="panel">
@@ -825,6 +859,7 @@ button.ss-item:hover{border-color:var(--primary)}
 <!-- auth.js MUST load first — it controls #onboarding / #appShell visibility -->
 <script src="./parts/auth.js"></script>
 <script src="./parts/state.js"></script>
+<script src="./parts/billing.js"></script>
 <script src="./parts/p05-new-prompts.js"></script>
 <script src="./parts/p06-gap-prompts.js"></script>
 <script src="./parts/p07-ship-ultrathink-skills.js"></script>
