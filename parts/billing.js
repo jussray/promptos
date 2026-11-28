@@ -173,6 +173,8 @@
   window.PromptOSBilling = Object.freeze({ admit: admit, refresh: refresh, accessStatus: accessStatus, upgrade: upgrade,
     durableLibrary: durableLibrary,
     listCatalog: function(query,offset){ return call('/prompts/catalog?'+new URLSearchParams({q:query||'',offset:String(offset||0),limit:'24'})); },
+    listQuick: function(query,offset){ return call('/prompts/quick?'+new URLSearchParams({q:query||'',offset:String(offset||0),limit:'24'})); },
+    openQuick: function(data){ return call('/prompts/quick/open','POST',data); },
     buildAdvanced: function(data){ return call('/prompts/builder','POST',data); },
     generateFreestyle: function(data){ return call('/prompts/freestyle','POST',data); },
     compileCatalog: function(recipeId,inputs){ return call('/prompts/compile','POST',{recipeId:recipeId,inputs:inputs}); },
