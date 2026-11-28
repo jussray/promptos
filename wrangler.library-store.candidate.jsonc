@@ -32,5 +32,8 @@
         "PromptLibraryAccount"
       ]
     }
-  ]
+  ],
+  "build": {
+    "command": "node scripts/generate-quick-library.mjs"
+  }
 }
