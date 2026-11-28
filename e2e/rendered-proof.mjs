@@ -1,3 +1,4 @@
+import {enterGuestWorkspace} from './workspace-entry.mjs';
 import {mkdir, writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 
@@ -42,8 +43,7 @@ async function proveViewport(browser, {name, width, height}) {
   await page.locator('[data-start-onboarding]').click();
   await page.locator('#onboarding').waitFor({state: 'visible'});
   assert(await page.locator('#welcomeScreen').isHidden(), `${name}: welcome screen remained after onboarding started`);
-  await page.locator('[data-continue-as-guest]').click();
-  await page.locator('#appShell').waitFor({state: 'visible'});
+  await enterGuestWorkspace(page);
   const stateBoundary = await page.evaluate(() => {
     const state = window.PromptOSState;
     const malformed = JSON.parse('{"custom":[],"theme":"dark","__proto__":{"polluted":true}}');
@@ -53,7 +53,8 @@ async function proveViewport(browser, {name, width, height}) {
   assert(stateBoundary.loaded && stateBoundary.schemaVersion === 1, `${name}: versioned prompt state boundary did not load`);
   assert(stateBoundary.prototypeRejected, `${name}: prototype-bearing import was not rejected`);
   assert(stateBoundary.secretFound, `${name}: secret scanner did not flag a token-like prompt`);
-  assert(await page.locator('#onboarding').isHidden(), `${name}: onboarding remained visible after guest choice`);
+
+  assert(await page.locator('#onboarding').isHidden(), `${name}: onboarding remained visible after paid admission`);
 
   await page.locator('#page-catalog.on').waitFor({state: 'visible'});
   const catalogSummary = await page.evaluate(() => window.__PROMPTOS_CATALOG_SUMMARY__);

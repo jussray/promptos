@@ -18,17 +18,17 @@
     maxTitleLength: 120,
     maxSubtitleLength: 240,
     maxBodyLength: 20000,
-    maxPlatforms: 6,
+    maxPlatforms: 12,
     maxIdLength: 100,
     maxStarIds: 5000
   });
 
   var ALLOWED_CATEGORIES = Object.freeze([
     'coding', 'research', 'redteam', 'system', 'design', 'ecom',
-    'cloudflare', 'learning', 'growth', 'ops', 'custom'
+    'cloudflare', 'learning', 'growth', 'ops', 'custom', 'debug', 'security', 'review', 'plan', 'copy', 'data', 'general', 'repo-engineering', 'growth-strategy', 'brand-content', 'ux-ui-design', 'ecommerce-ops', 'builder-starter', 'reasoning-workflows'
   ]);
   var ALLOWED_PLATFORMS = Object.freeze([
-    'chatgpt', 'claude', 'perplexity', 'figma', 'canva', 'shopify'
+    'chatgpt', 'claude', 'perplexity', 'figma', 'canva', 'shopify', 'gemini', 'muse', 'meta', 'deepseek', 'granola', 'obsidian'
   ]);
   var DANGEROUS_KEYS = Object.freeze({
     '__proto__': true,

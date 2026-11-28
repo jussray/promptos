@@ -1,0 +1,30 @@
+{
+  "name": "promptos-local-library-proof",
+  "main": "e2e/library-runtime-fixture.mjs",
+  "compatibility_date": "2026-07-15",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [],
+  "vars": {
+    "LOCAL_LIBRARY_PROOF": "disabled"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "LIBRARY_ACCOUNTS",
+        "class_name": "PromptLibraryAccount"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "library-v1",
+      "new_sqlite_classes": [
+        "PromptLibraryAccount"
+      ]
+    }
+  ],
+  "build": {
+    "command": "node scripts/generate-quick-library.mjs"
+  }
+}
