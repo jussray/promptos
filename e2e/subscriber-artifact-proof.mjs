@@ -27,6 +27,11 @@ try{
     await page.waitForFunction(()=>document.querySelector('#subscriberOutput')?.textContent==='Compiled: Fixture goal');
     await page.locator('#subscriberSave').click();
     await page.waitForFunction(()=>document.querySelector('#subscriberLibrary').textContent.includes('Fixture recipe'));
+    await page.locator('#subscriberCatalogMode').selectOption('quick');
+    await page.getByRole('button',{name:/Quick fixture/}).first().click();
+    await page.waitForFunction(()=>document.querySelector('#subscriberOutput')?.textContent==='Quick chatgpt');
+    await page.locator('#subscriberVariant').selectOption('claude');
+    await page.waitForFunction(()=>document.querySelector('#subscriberOutput')?.textContent==='Quick claude');
     await page.locator('#subscriberBuilderTask').fill('Build fixture');
     await page.locator('#subscriberBuilder').locator('button[type=submit]').click();
     await page.waitForFunction(()=>document.querySelector('#subscriberOutput')?.textContent==='Builder: Build fixture');
