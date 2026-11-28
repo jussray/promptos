@@ -26,7 +26,8 @@
     }
   ],
   "vars": {
-    "PROMPTOS_INTRO_SANDBOX_ENABLED": "false"
+    "PROMPTOS_INTRO_SANDBOX_ENABLED": "false",
+    "PROMPTOS_PAID_CATALOG_ENABLED": "false"
   },
   "env": {
     "sandbox": {
@@ -40,7 +41,8 @@
         }
       ],
       "vars": {
-        "PROMPTOS_INTRO_SANDBOX_ENABLED": "false"
+        "PROMPTOS_INTRO_SANDBOX_ENABLED": "false",
+        "PROMPTOS_PAID_CATALOG_ENABLED": "false"
       }
     }
   }

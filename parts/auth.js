@@ -509,7 +509,7 @@
     qs('#guestPromptForm')?.addEventListener('submit', compileGuestPrompt);
     qs('#billingRecheck')?.addEventListener('click', refreshWorkspace);
     qs('#onboardingSignOut')?.addEventListener('click', signOut);
-    initVisitorIdentification();
+    if (!document.querySelector('meta[name="promptos-no-visitor-tracking"]')) initVisitorIdentification();
     showWelcome();
     renderPersistenceAuthority();
     loadGIS();

@@ -11,6 +11,19 @@ export async function installBillingFixture(page, state = {paid:true}) {
     const allowed = state.paid && state.admit !== false;
     const encoded=route.request().headers().authorization.split(' ')[1]?.split('.')[1];
     const subject='https://accounts.google.com#'+JSON.parse(Buffer.from(encoded,'base64url').toString()).sub;
+    if(state.remoteCatalog && (path==='/prompts/builder'||path==='/prompts/freestyle')){
+      if(!allowed)return route.fulfill({status:402,headers,contentType:'application/json',body:'{}'});
+      const input=route.request().postDataJSON();
+      const body=path==='/prompts/builder'?{title:input.task,sub:'Builder',cat:input.pack,platforms:[input.platform],versions:{[input.platform]:'Builder: '+input.task}}:{title:input.ask,sub:'Freestyle',cat:'plan',platforms:input.platforms,versions:Object.fromEntries(input.platforms.map(p=>[p,'Freestyle: '+input.ask]))};
+      return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify(body)});
+    }
+    if(state.remoteCatalog && (path==='/prompts/catalog'||path==='/prompts/compile')){
+      const finish=(status,body)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(body)});
+      if(!allowed)return finish(402,{error:'paid account required'});
+      if(path==='/prompts/catalog')return finish(200,{version:'fixture-v1',total:1,offset:0,limit:24,recipes:[{id:'fixture-recipe',title:'Fixture recipe',description:'Fixture description',pack:'general',platform:'chatgpt',inputs:['goal']}]});
+      const input=route.request().postDataJSON();
+      return finish(200,{ok:true,readyToCopy:true,preview:'Compiled: '+input.inputs.goal,provenance:{recipeId:input.recipeId}});
+    }
     if(path==='/prompts/library'){
       const finish=(status,body)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(body)});
       if(!allowed) return finish(402,{error:'paid account required'});

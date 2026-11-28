@@ -266,3 +266,94 @@ test('library reads and writes are scoped to the verified subject and fail close
   upstream=[];
   assert.equal((await call('GET',token)).status,402);
 });
+
+test('premium catalog requires current entitlement and explicit candidate enablement',async()=>{
+  const token=await jwt();
+  const enabled={...env,PROMPTOS_PAID_CATALOG_ENABLED:'true'};
+  upstream=[];
+  assert.equal((await run('/prompts/catalog','GET')).status,401);
+  assert.equal((await run('/prompts/catalog','GET',token,enabled)).status,402);
+  upstream=[{product:'promptos',entitlements:['promptos.personal_prompts'],until:now()+1000}];
+  assert.equal((await run('/prompts/catalog','GET',token)).status,503);
+  assert.equal((await run('/prompts/catalog','POST',token,enabled)).status,405);
+  const result=await run('/prompts/catalog','GET',token,enabled);
+  assert.equal(result.status,200);
+  assert.equal(result.headers.get('Cache-Control'),'no-store');
+  const page=await result.json();
+  assert.equal(page.recipes.length,24);
+  assert(page.total>=24);
+  assert(page.recipes.every(row=>!('instructions' in row)&&!('clauseIds' in row)));
+  upstream=[];
+  assert.equal((await run('/prompts/catalog','GET',token,enabled)).status,402);
+});
+test('paid compilation resolves canonical recipe by ID, bounds inputs, and fails closed on revocation',async()=>{
+  const token=await jwt();
+  const enabled={...env,PROMPTOS_PAID_CATALOG_ENABLED:'true'};
+  upstream=[{product:'promptos',entitlements:['promptos.personal_prompts'],until:now()+1000}];
+  const call=(path,method,body,config=enabled)=>worker.fetch(new Request('https://promptos.example'+path,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})}),config);
+  const list=await call('/prompts/catalog?limit=2','GET');
+  assert.equal(list.status,200);
+  const page=await list.json();
+  assert.equal(page.recipes.length,2);
+  const next=await (await call('/prompts/catalog?limit=2&offset=2','GET')).json();
+  assert.notEqual(next.recipes[0].id,page.recipes[0].id);
+  assert.equal((await call('/prompts/catalog?limit=10000','GET')).status,400);
+  const recipe=page.recipes[0];
+  const inputs=Object.fromEntries(recipe.inputs.map(k=>[k,'Fixture context']));
+  const compiled=await call('/prompts/compile','POST',{recipeId:recipe.id,inputs});
+  assert.equal(compiled.status,200);
+  const output=await compiled.json();
+  assert.equal(output.ok,true);
+  assert.equal(output.readyToCopy,true);
+  assert.equal(output.provenance.recipeId,recipe.id);
+  assert.equal(typeof output.preview,'string');
+  assert.equal((await call('/prompts/compile','POST',{recipeId:recipe.id,inputs,recipe:{instructions:'forged'}})).status,400);
+  assert.equal((await call('/prompts/compile','POST',{recipeId:recipe.id,inputs:{...inputs,unexpected:'x'}})).status,400);
+  assert.equal((await call('/prompts/compile','POST',{recipeId:'nonexistent',inputs:{}})).status,404);
+  upstream=[];
+  assert.equal((await call('/prompts/compile','POST',{recipeId:recipe.id,inputs})).status,402);
+});
+
+test('advanced builder and freestyle are paid-only and reject invalid options',async()=>{
+  const credential=await jwt();
+  const enabled={...env,PROMPTOS_PAID_CATALOG_ENABLED:'true'};
+  const body={pack:'coding',platform:'claude',project:'Fixture project',task:'Write a unit test',constraints:'No network',format:'Code'};
+  const call=(path,input,config=enabled)=>worker.fetch(new Request('https://promptos.example'+path,{method:'POST',headers:{Authorization:'Bearer '+credential,'Content-Type':'application/json'},body:JSON.stringify(input)}),config);
+  upstream=[];
+  assert.equal((await call('/prompts/builder',body)).status,402);
+  assert.equal((await call('/prompts/freestyle',{ask:'Plan a project',platforms:['chatgpt']})).status,402);
+  upstream=[{product:'promptos',entitlements:['promptos.personal_prompts'],until:now()+1000}];
+  assert.equal((await call('/prompts/builder',body,env)).status,503);
+  const built=await call('/prompts/builder',body);
+  assert.equal(built.status,200);
+  assert.equal(built.headers.get('Cache-Control'),'no-store');
+  const result=await built.json();
+  assert.equal(result.versions.claude.includes('<objective>Write a unit test</objective>'),true);
+  assert.equal((await call('/prompts/builder',{...body,pack:'constructor'})).status,400);
+  assert.equal((await call('/prompts/builder',{...body,platform:'unknown'})).status,400);
+  const free=await call('/prompts/freestyle',{ask:'Plan a project',platforms:['chatgpt','claude','obsidian']});
+  assert.equal(free.status,200);
+  const generated=await free.json();
+  assert.deepEqual(Object.keys(generated.versions).sort(),['chatgpt','claude','obsidian']);
+  assert(generated.versions.obsidian.includes('Obsidian'));
+  assert.equal((await call('/prompts/freestyle',{ask:'Plan',platforms:['chatgpt','chatgpt']})).status,400);
+  assert.equal((await call('/prompts/freestyle',{ask:'x'.repeat(10001),platforms:['chatgpt']})).status,400);
+  assert.equal((await call('/prompts/freestyle',{ask:'Plan',platforms:['__proto__']})).status,400);
+});
+
+test('server advanced builder preserves legacy output for all supported pack and platform combinations',async()=>{
+  const {runInNewContext}=await import('node:vm');
+  const {compileBuilder}=await import('./advanced-prompts.mjs');
+  const source=readFileSync(new URL('../parts/app.js',import.meta.url),'utf8');
+  const start=source.indexOf('var BUILDER_TEMPLATES = {'),end=source.indexOf('function buildPrompt(){',start);
+  assert(start>=0&&end>start);
+  const legacy=runInNewContext(source.slice(start,end)+'\n;({BUILDER_TEMPLATES,PACK_ROLES,PLATFORM_FORMATS})');
+  for(const pack of Object.keys(legacy.BUILDER_TEMPLATES)){
+    for(const platform of ['chatgpt','claude','perplexity','gemini','muse','meta','deepseek','granola','obsidian','figma','canva','shopify']){
+      const input={pack,platform,project:'Fixture project',task:'Fixture task',constraints:'Fixture constraints',format:'Fixture format'};
+      const fmt=legacy.PLATFORM_FORMATS[platform],tpl=legacy.BUILDER_TEMPLATES[pack];
+      const expected=fmt?fmt(...legacy.PACK_ROLES[pack],input.project,input.task,input.constraints,input.format):(tpl[platform]||tpl.chatgpt)(input.project,input.task,input.constraints,input.format);
+      assert.equal(compileBuilder(input).versions[platform],expected,pack+'/'+platform);
+    }
+  }
+});
