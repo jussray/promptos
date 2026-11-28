@@ -6,6 +6,12 @@
 
 Anonymous visitors and verified free accounts may use exactly five fixed beginner templates and a bounded, non-persistent basic compiler. The full curated catalog, advanced builder, freestyle, workflows and personal prompt tools require paid admission. The initial beginner collection is a candidate selection, not a verified canonical catalog classification. Current static app assets still require server-side protection before a production release. Saving personal prompts (New Prompt, Builder save, Freestyle save and all JSON imports, including empty and preferences-only files) requires a signed-in visitor with a current JussPay entitlement: `product: promptos`, `entitlements` including `promptos.personal_prompts`, `until` strictly in the future. Rejected saves preserve unsaved form inputs. Saved custom prompts are session-only; there is no claim of FCR-backed persistence.
 
+## Public artifact isolation candidate
+
+The isolated guest candidate (`scripts/stage-guest-preview.mjs`) generates only `_guest_site/index.html` from the five canonical beginner templates. It has no premium modules, external JavaScript, customer-data collection, account saving or checkout. It is separately tested on desktop and mobile; it is not deployed. The legacy full-workspace staging script now refuses a configured billing API URL because its static asset graph contains the advanced catalog.
+
+The existing source repository and prior static artifacts may already expose the catalog; this change does not revoke historical copies. Actual paid-catalog protection requires a reviewed private content source, an entitlement-checked delivery path, paid UI integration and a release workflow that publishes only the isolated guest artifact. Do not claim that the legacy public Pages workflow has been switched or that paid access is ready. Existing published routes remain unchanged.
+
 ## Payment authority
 
 JussPay (`jussray/JussPay`) is the canonical Juss&Co. subscription and entitlement authority. **PromptOS must not create separate Stripe subscriptions or accept independent Stripe payment webhooks.** Eligible Juss&Co. digital applications may eventually offer USD $1 for the **first monthly billing period**, followed by a founder-approved product-specific renewal price, with terms disclosed before purchase. Existing free tiers stay free. Juss Beautiful Hair/hair-product checkout is categorically excluded. Children's products require guardian-controlled billing.
