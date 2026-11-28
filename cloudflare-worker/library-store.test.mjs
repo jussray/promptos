@@ -80,3 +80,39 @@ test('candidate configuration has no public routes, production binding or enable
   const provider=JSON.parse(readFileSync(new URL('../wrangler.provider.jsonc',import.meta.url),'utf8'));
   assert(!provider.services.some(s=>s.binding==='PROMPTOS_LIBRARY_STORE'));
 });
+
+test('provider-to-private-store integration verifies both entitlement boundaries, writes and reads the same account',async()=>{
+  const {default:provider}=await import('./analytics.js');
+  const f=fixture(),a=await token('a'),b=await token('b');
+  let bindingCalls=0,providerChecks=0,storeChecks=0;
+  const storeBilling=f.env.PROMPTOS_JUSSPAY;
+  f.env.PROMPTOS_JUSSPAY={fetch:async req=>{storeChecks++;return storeBilling.fetch(req);}};
+  const config={...f.env,PROMPTOS_PAID_CATALOG_ENABLED:'true',
+    PROMPTOS_JUSSPAY:{fetch:async req=>{providerChecks++;return storeBilling.fetch(req);}},
+    PROMPTOS_LIBRARY_STORE:{fetch:async req=>{bindingCalls++;return worker.fetch(req,f.env);}}};
+  const call=(method,t,data,origin='https://promptos.jussco.company')=>provider.fetch(new Request('https://provider.fixture.invalid/prompts/library',{
+    method,headers:{Authorization:'Bearer '+t,Origin:origin,'X-PromptOS-Subject':subject('b'),...(data?{'Content-Type':'application/json'}:{})},
+    ...(data?{body:JSON.stringify(data)}:{})
+  }),config);
+  const initial=await call('GET',a);
+  assert.equal(initial.status,200);
+  assert.equal(initial.headers.get('Cache-Control'),'no-store');
+  assert.equal(initial.headers.get('Access-Control-Allow-Origin'),'https://promptos.jussco.company');
+  assert.deepEqual(await initial.json(),{revision:0,prompts:[]});
+  const saved=await call('POST',a,{revision:0,prompts:[prompt]});
+  assert.equal(saved.status,200);
+  assert.deepEqual(await saved.json(),{revision:1,prompts:[prompt]});
+  assert.deepEqual(await (await call('GET',await token('a'))).json(),{revision:1,prompts:[prompt]});
+  assert.deepEqual(await (await call('GET',b)).json(),{revision:0,prompts:[]});
+  assert.equal((await call('POST',a,{revision:0,prompts:[]})).status,409);
+  const before=bindingCalls;
+  assert.equal((await call('GET',a,undefined,'https://untrusted.example')).status,403);
+  f.setPaid(false);
+  assert.equal((await call('GET',a)).status,402);
+  assert.equal(bindingCalls,before);
+  f.setPaid(true);
+  f.env.PROMPTOS_JUSSPAY={fetch:async()=>Response.json({entitlements:[]})};
+  assert.equal((await call('GET',a)).status,503);
+  assert(providerChecks>=7);
+  assert(storeChecks>=5);
+});
