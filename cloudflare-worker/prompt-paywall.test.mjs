@@ -313,3 +313,30 @@ test('paid compilation resolves canonical recipe by ID, bounds inputs, and fails
   upstream=[];
   assert.equal((await call('/prompts/compile','POST',{recipeId:recipe.id,inputs})).status,402);
 });
+
+test('advanced builder and freestyle are paid-only and reject invalid options',async()=>{
+  const credential=await jwt();
+  const enabled={...env,PROMPTOS_PAID_CATALOG_ENABLED:'true'};
+  const body={pack:'coding',platform:'claude',project:'Fixture project',task:'Write a unit test',constraints:'No network',format:'Code'};
+  const call=(path,input,config=enabled)=>worker.fetch(new Request('https://promptos.example'+path,{method:'POST',headers:{Authorization:'Bearer '+credential,'Content-Type':'application/json'},body:JSON.stringify(input)}),config);
+  upstream=[];
+  assert.equal((await call('/prompts/builder',body)).status,402);
+  assert.equal((await call('/prompts/freestyle',{ask:'Plan a project',platforms:['chatgpt']})).status,402);
+  upstream=[{product:'promptos',entitlements:['promptos.personal_prompts'],until:now()+1000}];
+  assert.equal((await call('/prompts/builder',body,env)).status,503);
+  const built=await call('/prompts/builder',body);
+  assert.equal(built.status,200);
+  assert.equal(built.headers.get('Cache-Control'),'no-store');
+  const result=await built.json();
+  assert.equal(result.versions.claude.includes('<objective>Write a unit test</objective>'),true);
+  assert.equal((await call('/prompts/builder',{...body,pack:'constructor'})).status,400);
+  assert.equal((await call('/prompts/builder',{...body,platform:'unknown'})).status,400);
+  const free=await call('/prompts/freestyle',{ask:'Plan a project',platforms:['chatgpt','claude','obsidian']});
+  assert.equal(free.status,200);
+  const generated=await free.json();
+  assert.deepEqual(Object.keys(generated.versions).sort(),['chatgpt','claude','obsidian']);
+  assert(generated.versions.obsidian.includes('Obsidian'));
+  assert.equal((await call('/prompts/freestyle',{ask:'Plan',platforms:['chatgpt','chatgpt']})).status,400);
+  assert.equal((await call('/prompts/freestyle',{ask:'x'.repeat(10001),platforms:['chatgpt']})).status,400);
+  assert.equal((await call('/prompts/freestyle',{ask:'Plan',platforms:['__proto__']})).status,400);
+});
