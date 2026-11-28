@@ -9,6 +9,7 @@ const AUTH_RUNTIME = 'parts/auth.js';
 const INDEX_PATH = 'index.html';
 const EXPECTED_INDEX_SCRIPTS = [
   'parts/auth.js',
+  'parts/state.js',
   'parts/billing.js',
   'parts/p05-new-prompts.js',
   'parts/p06-gap-prompts.js',
@@ -17,6 +18,7 @@ const EXPECTED_INDEX_SCRIPTS = [
   'parts/p09-cont-design.js',
   'parts/p10-cont-ops-growth.js',
   'parts/app.js',
+  'parts/ai-mastery-v6-ui.js',
 ];
 const FORBIDDEN_BROWSER_GIST_MARKERS = [
   'GIST_FILENAME',

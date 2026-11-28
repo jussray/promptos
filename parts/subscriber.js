@@ -170,7 +170,7 @@ q('subscriberImport').addEventListener('change',async e=>{
     if(file.size>1024*1024)throw Error('invalid backup');
     const data=JSON.parse(await file.text());
     if(!current(g))return;
-    if(!data||!Array.isArray(data.custom)||data.custom.length>200||!data.custom.every(validBackup)||new Set(data.custom.map(p=>p.id)).size!==data.custom.length)throw Error('invalid backup');
+    if(!data||!Array.isArray(data.custom)||data.custom.length>200||!data.custom.every(validBackup)||new Set(data.custom.map(p=>p.id)).size!==data.custom.length||window.PromptOSState.scanState({custom:data.custom}).length)throw Error('invalid backup');
     const fresh=await api.readLibrary();
     if(!current(g))return;
     const known=new Set(fresh.prompts.map(p=>p.id)), additions=data.custom.filter(p=>!known.has(p.id));
@@ -193,6 +193,7 @@ q('subscriberExport').addEventListener('click',async()=>{
   try{
     const fresh=await api.readLibrary();if(!current(g))return;
     revision=fresh.revision;library=fresh.prompts;
+    if(window.PromptOSState.scanState({custom:library}).length){status('Export blocked by sensitive material validation.');return;}
     const blob=new Blob([JSON.stringify({version:1,custom:library},null,2)],{type:'application/json'});
     const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='promptos-library.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     status('Exported current account prompts.');
@@ -206,6 +207,7 @@ q('subscriberSave').addEventListener('click',async()=>{
   saving=true;q('subscriberSave').disabled=true;renderLibrary();
   const record={id:'c_'+crypto.randomUUID(),title:recipe.title,sub:String(recipe.description||'').slice(0,500),cat:String(recipe.pack||'custom').slice(0,80),platforms:[recipe.platform||'chatgpt'],body:output.preview,ts:Date.now(),emoji:'✨'};
   try{
+    if(window.PromptOSState.scanState({custom:[record]}).length){status('Prompt contains sensitive-looking material; remove it before saving.');return;}
     const data=await api.writeLibrary(revision,library.concat(record));
     if(!current(g))return;
     revision=data.revision;library=data.prompts;renderLibrary();status('Saved to account library.');

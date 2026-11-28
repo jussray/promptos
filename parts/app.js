@@ -6,6 +6,9 @@
 (function(){
 'use strict';
 
+var PromptState = window.PromptOSState;
+if (!PromptState) throw new Error('PromptOS state boundary failed to load');
+
 /* ── 1. IN-MEMORY STATE (no localStorage — sandbox-safe) ──────────── */
 var STATE = {
   stars: {},          // { [promptId]: true }
@@ -80,7 +83,7 @@ function selectPersonalSubject(subject){
 }
 
 function serializeState(){
-  return JSON.stringify({ stars: STATE.stars, custom: CUSTOM_PROMPTS_UNLOCKED ? STATE.custom : [], theme: STATE.theme, _v: Date.now() }, null, 2);
+  return PromptState.serializeState({schemaVersion:PromptState.SCHEMA_VERSION,stars:STATE.stars,custom:CUSTOM_PROMPTS_UNLOCKED ? STATE.custom : [],theme:STATE.theme});
 }
 
 /* ── 2. BENCH DATA ────────────────────────────────────────────────── */
@@ -120,7 +123,7 @@ function toast(msg, dur){
   var el = document.getElementById('toast');
   if (!el) return;
   clearTimeout(_tid);
-  el.innerHTML = msg;
+  el.textContent = msg;
   el.classList.add('show');
   _tid = setTimeout(function(){ el.classList.remove('show'); }, dur || 2200);
 }
@@ -372,6 +375,8 @@ function toggleStar(id){
   if (mStar && mStar.dataset.id == id) {
     mStar.classList.toggle('on', !!STATE.stars[id]);
     mStar.textContent = STATE.stars[id] ? '★' : '☆';
+    mStar.setAttribute('aria-pressed', STATE.stars[id] ? 'true' : 'false');
+    mStar.setAttribute('aria-label', STATE.stars[id] ? 'Remove prompt from starred' : 'Add prompt to starred');
   }
 }
 
@@ -550,15 +555,14 @@ async function saveCustomPrompt(title, sub, cat, platforms, body){
     return false;
   }
   if (generation !== personalSessionGeneration) return false;
-  if (durableLibraryEnabled()) {
-    var record = {id:'c_'+crypto.randomUUID(),emoji:'✨',title:title,sub:sub,cat:cat,platforms:platforms,body:body,ts:Date.now()};
-    return durableLibraryTransaction(subject,generation,function(prompts){ return prompts.concat(record); });
-  }
-  if (!selectPersonalSubject(subject)) return false;
-  // The default lock remains closed until this request is admitted by the server.
+  var record={id:'c_'+crypto.randomUUID(),emoji:'✨',title:title,sub:sub,cat:cat,platforms:platforms,body:body,ts:Date.now()};
+  var validation=PromptState.validateState({custom:[record],theme:STATE.theme});
+  if(!validation.ok||validation.findings.length){toast('Prompt rejected by safety validation');return false;}
+  record=validation.value.custom[0];
+  if(durableLibraryEnabled())return durableLibraryTransaction(subject,generation,function(prompts){return prompts.concat(record);});
+  if(!selectPersonalSubject(subject))return false;
   CUSTOM_PROMPTS_UNLOCKED = true;
-  var id = 'c_' + Date.now();
-  STATE.custom.push({ id: id, emoji: '✨', title: title, sub: sub, cat: cat, platforms: platforms, body: body, ts: Date.now() });
+  STATE.custom.push(record);
   renderAll();
   return true;
 }
@@ -616,46 +620,45 @@ function renderBench(){
 
 /* ── 12. EXPORT / IMPORT ──────────────────────────────────────────── */
 function exportState(){
-  var blob = new Blob([serializeState()], { type: 'application/json' });
-  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'promptos-state.json'; a.click();
-  toast('State exported');
+  if (!CUSTOM_PROMPTS_UNLOCKED || !confirm('Export your current prompts and starred state? The file contains your prompt content.')) return false;
+  try{
+    var blob=new Blob([serializeState()],{type:'application/json'});
+    var a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='promptos-state.json';a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);toast('State exported');return true;
+  }catch(e){toast('Export blocked by state validation');return false;}
 }
-
 async function importState(json){
-  var generation = personalSessionGeneration;
-  try {
-    var data = JSON.parse(json);
-    if (!data || typeof data !== 'object' || Array.isArray(data)) { toast('Invalid JSON'); return; }
-    // Every import, including an empty custom array or preferences-only file,
-    // requires fresh server admission before any state is changed.
-    var subject = window.PromptOSBilling && await window.PromptOSBilling.admit();
-    if (!subject) { toast('Paid account required to import personal prompts'); return; }
-    if (generation !== personalSessionGeneration) return;
-    if (durableLibraryEnabled()) {
-      if (Array.isArray(data.custom)) {
-        var ok = await durableLibraryTransaction(subject,generation,function(prompts){
-          var byId = new Map(prompts.map(function(p){return [p.id,p];}));
-          data.custom.forEach(function(p){
-            if (byId.has(p.id) && JSON.stringify(byId.get(p.id)) !== JSON.stringify(p)) throw new Error('import ID conflict');
-            byId.set(p.id,p);
-          });
-          return Array.from(byId.values());
-        });
-        if (!ok) return;
-      }
-      if (generation !== personalSessionGeneration) return;
-      toast('State imported');
-      return;
+  var generation=personalSessionGeneration;
+  try{
+    if(typeof json!=='string'||json.length>512*1024)throw Error('Import too large');
+    var data=JSON.parse(json);
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid JSON');
+    var subject=window.PromptOSBilling && await window.PromptOSBilling.admit();
+    if(!subject){toast('Paid account required to import personal prompts');return false;}
+    if (generation !== personalSessionGeneration) return false;
+    var validation=PromptState.validateState(data);
+    if(!validation.ok||validation.findings.length)throw Error('State validation rejected import');
+    var incoming=validation.value.custom.map(function(p){return {...p,ts:Number.isSafeInteger(p.ts)&&p.ts>=0?p.ts:Date.now()};});
+    function mergedPrompts(prompts){
+      var review=PromptState.summarizeImport({custom:incoming},{custom:prompts});
+      if(!confirm('Import review: '+review.additions+' new prompts; existing IDs remain unchanged. Continue?'))throw Error('Import cancelled');
+      var ids=new Set(prompts.map(function(p){return p.id;}));
+      return prompts.concat(incoming.filter(function(p){return !ids.has(p.id);}));
     }
-    if (!selectPersonalSubject(subject)) return;
+    if(durableLibraryEnabled()){
+      if(Array.isArray(data.custom)&&!await durableLibraryTransaction(subject,generation,mergedPrompts))return false;
+      if (generation !== personalSessionGeneration) return false;
+      toast('State imported');return true;
+    }
+    if(!selectPersonalSubject(subject))return false;
+    if (generation !== personalSessionGeneration) return false;
+    var next=Array.isArray(data.custom)?mergedPrompts(STATE.custom):STATE.custom;
     CUSTOM_PROMPTS_UNLOCKED = true;
-    if (generation !== personalSessionGeneration) return;
-    if (data.stars) STATE.stars = data.stars;
-    if (data.theme) { STATE.theme = data.theme; applyTheme(STATE.theme); }
-    if (CUSTOM_PROMPTS_UNLOCKED && Array.isArray(data.custom)) STATE.custom = data.custom;
-    renderAll();
-    toast('State imported');
-  } catch(e) { toast('Invalid JSON'); }
+    if(data.stars)STATE.stars=validation.value.stars;
+    if(data.theme){STATE.theme=validation.value.theme;applyTheme(STATE.theme);}
+    if (CUSTOM_PROMPTS_UNLOCKED && Array.isArray(data.custom)) STATE.custom = next;
+    renderAll();toast('State imported');return true;
+  }catch(e){toast('Import blocked or cancelled; existing records preserved');return false;}
 }
 
 /* ── 13. NAV / PAGE SWITCHING ─────────────────────────────────────── */
@@ -897,4 +900,8 @@ else boot();
 
 import('../src/catalog-ui.js').catch(function(error){
   console.error('[PromptOS catalog] failed to load', error);
+});
+
+import('./ai-mastery-v6-ui.js').catch(function(error){
+  console.error('[PromptOS AI Mastery V6] UI module failed to load', error);
 });

@@ -379,3 +379,10 @@ test('legacy quick library is protected and returns only requested canonical ver
   upstream=[];
   assert.equal((await call('/prompts/quick/open','POST',{id:recipe.id,platform})).status,402);
 });
+
+test('main state secret-scanning rules also protect direct account storage writes',async()=>{
+  const {validLibrary}=await import('./private-library.mjs');
+  const p={id:'c_fixture',title:'Fixture',sub:'',cat:'coding',platforms:['chatgpt'],body:'API_KEY=real-value',ts:1,emoji:'✨'};
+  assert.equal(validLibrary({revision:0,prompts:[p]}),false);
+  assert.equal(validLibrary({revision:0,prompts:[{...p,body:'API_KEY=[PASTE HERE]'}]}),true);
+});
