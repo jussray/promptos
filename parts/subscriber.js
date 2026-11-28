@@ -6,14 +6,14 @@ let generation=0, paid=false, listSeq=0, compileSeq=0, selected=null, result=nul
 const status=text=>{q('subscriberStatus').textContent=text;};
 function clearEditor(){
   compileSeq++;selected=null;result=null;variants=null;
-  q('subscriberCompileForm').hidden=false;q('subscriberVariant').hidden=true;q('subscriberVariantLabel').hidden=true;q('subscriberVariant').replaceChildren();
+  q('subscriberCompileForm').hidden=false;q('subscriberVariant').onchange=null;q('subscriberVariant').hidden=true;q('subscriberVariantLabel').hidden=true;q('subscriberVariant').replaceChildren();
   q('subscriberEditor').hidden=true;q('subscriberTitle').textContent='';q('subscriberDescription').textContent='';
   q('subscriberInputs').replaceChildren();q('subscriberOutput').textContent='';
   q('subscriberCopy').disabled=true;q('subscriberSave').disabled=true;
 }
 function lock(){
   generation++;listSeq++;paid=false;offset=0;query='';revision=null;library=[];saving=false;
-  q('subscriberQuery').value='';q('subscriberRecipes').replaceChildren();q('subscriberCount').textContent='';
+  q('subscriberCatalogMode').value='catalog';q('subscriberQuery').value='';q('subscriberRecipes').replaceChildren();q('subscriberCount').textContent='';
   q('subscriberPrev').disabled=true;q('subscriberNext').disabled=true;
   q('subscriberLibrary').replaceChildren();q('subscriberLibraryStatus').textContent='Account storage unavailable until verified.';
   q('subscriberBuilder').reset();q('subscriberFreestyle').reset();q('subscriberImport').value='';
@@ -33,17 +33,40 @@ async function loadCatalog(){
   if(!current(g))return;
   q('subscriberRecipes').replaceChildren();q('subscriberPrev').disabled=true;q('subscriberNext').disabled=true;
   try{
-    const page=await api.listCatalog(query,offset);
+    const quick=q('subscriberCatalogMode').value==='quick';
+    const page=await (quick?api.listQuick:api.listCatalog)(query,offset);
     if(!current(g)||seq!==listSeq)return;
     if(!Array.isArray(page.recipes)||page.recipes.length>24||!Number.isSafeInteger(page.total))throw Error('invalid catalog');
     page.recipes.forEach(recipe=>{
       const button=document.createElement('button'),detail=document.createElement('small');
       button.type='button';button.textContent=recipe.title;detail.textContent=recipe.description||'';button.append(detail);
-      button.addEventListener('click',()=>choose(recipe));q('subscriberRecipes').append(button);
+      button.addEventListener('click',()=>quick?chooseQuick(recipe):choose(recipe));q('subscriberRecipes').append(button);
     });
     q('subscriberCount').textContent=page.total+' matching recipes';
     q('subscriberPrev').disabled=offset===0;q('subscriberNext').disabled=offset+24>=page.total;
   }catch(error){denied(error,g);}
+}
+function chooseQuick(recipe){
+  if(!paid||saving||!Array.isArray(recipe.platforms)||!recipe.platforms.length)return;
+  clearEditor();q('subscriberTitle').textContent=recipe.title;q('subscriberDescription').textContent=recipe.description||'';
+  q('subscriberEditor').hidden=false;q('subscriberCompileForm').hidden=true;
+  const control=q('subscriberVariant');
+  for(const platform of recipe.platforms){const option=document.createElement('option');option.value=platform;option.textContent=platform;control.append(option);}
+  control.hidden=false;q('subscriberVariantLabel').hidden=false;
+  const load=async()=>{
+    const g=generation,seq=++compileSeq,platform=control.value;
+    result=null;q('subscriberCopy').disabled=true;q('subscriberSave').disabled=true;q('subscriberOutput').textContent='';
+    try{
+      const output=await api.openQuick({id:recipe.id,platform});
+      if(!current(g)||seq!==compileSeq)return;
+      const body=output.versions?.[platform];
+      if(typeof body!=='string'||!body.trim())throw Error('invalid quick response');
+      selected={title:recipe.title,description:recipe.description||'',pack:recipe.pack,platform};
+      result={ok:true,readyToCopy:true,preview:body};
+      q('subscriberOutput').textContent=body;q('subscriberCopy').disabled=false;q('subscriberSave').disabled=revision===null||saving;
+    }catch(error){if(seq===compileSeq)denied(error,g);}
+  };
+  control.onchange=()=>{if(!saving)load();};load();
 }
 function choose(recipe){
   if(!paid||saving)return;
@@ -79,6 +102,7 @@ async function activate(){
   if(paid)return;
   paid=true;await Promise.all([loadCatalog(),loadLibrary()]);
 }
+q('subscriberCatalogMode').addEventListener('change',()=>{if(!paid)return;clearEditor();offset=0;loadCatalog();});
 q('subscriberSearchForm').addEventListener('submit',e=>{e.preventDefault();if(!paid)return;query=q('subscriberQuery').value.trim();offset=0;loadCatalog();});
 q('subscriberPrev').addEventListener('click',()=>{offset=Math.max(0,offset-24);loadCatalog();});
 q('subscriberNext').addEventListener('click',()=>{offset+=24;loadCatalog();});
