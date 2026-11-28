@@ -340,3 +340,20 @@ test('advanced builder and freestyle are paid-only and reject invalid options',a
   assert.equal((await call('/prompts/freestyle',{ask:'x'.repeat(10001),platforms:['chatgpt']})).status,400);
   assert.equal((await call('/prompts/freestyle',{ask:'Plan',platforms:['__proto__']})).status,400);
 });
+
+test('server advanced builder preserves legacy output for all supported pack and platform combinations',async()=>{
+  const {runInNewContext}=await import('node:vm');
+  const {compileBuilder}=await import('./advanced-prompts.mjs');
+  const source=readFileSync(new URL('../parts/app.js',import.meta.url),'utf8');
+  const start=source.indexOf('var BUILDER_TEMPLATES = {'),end=source.indexOf('function buildPrompt(){',start);
+  assert(start>=0&&end>start);
+  const legacy=runInNewContext(source.slice(start,end)+'\n;({BUILDER_TEMPLATES,PACK_ROLES,PLATFORM_FORMATS})');
+  for(const pack of Object.keys(legacy.BUILDER_TEMPLATES)){
+    for(const platform of ['chatgpt','claude','perplexity','gemini','muse','meta','deepseek','granola','obsidian','figma','canva','shopify']){
+      const input={pack,platform,project:'Fixture project',task:'Fixture task',constraints:'Fixture constraints',format:'Fixture format'};
+      const fmt=legacy.PLATFORM_FORMATS[platform],tpl=legacy.BUILDER_TEMPLATES[pack];
+      const expected=fmt?fmt(...legacy.PACK_ROLES[pack],input.project,input.task,input.constraints,input.format):(tpl[platform]||tpl.chatgpt)(input.project,input.task,input.constraints,input.format);
+      assert.equal(compileBuilder(input).versions[platform],expected,pack+'/'+platform);
+    }
+  }
+});
