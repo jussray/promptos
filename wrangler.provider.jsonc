@@ -45,5 +45,8 @@
         "PROMPTOS_PAID_CATALOG_ENABLED": "false"
       }
     }
+  },
+  "build": {
+    "command": "node scripts/generate-quick-library.mjs"
   }
 }
