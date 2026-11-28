@@ -158,6 +158,8 @@ jobs:
         run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.61.1
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Prove isolated guest artifact desktop and mobile
+        run: node e2e/guest-public-artifact-proof.mjs
       - name: Start static PromptOS source server
         shell: bash
         run: |
