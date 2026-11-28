@@ -116,3 +116,38 @@ test('provider-to-private-store integration verifies both entitlement boundaries
   assert(providerChecks>=7);
   assert(storeChecks>=5);
 });
+
+test('account prompt memory is explicit, scoped, revisioned and never a verified proof claim',async()=>{
+  const {default:provider}=await import('./analytics.js');
+  const f=fixture(),a=await token('a'),b=await token('b');
+  const config={...f.env,PROMPTOS_LIBRARY_STORE:{fetch:req=>worker.fetch(req,f.env)}};
+  const call=(method,t,data)=>provider.fetch(new Request('https://provider.fixture.invalid/prompts/memory',{
+    method,headers:{Authorization:'Bearer '+t,Origin:'https://promptos.jussco.company',...(data?{'Content-Type':'application/json'}:{})},
+    ...(data?{body:JSON.stringify(data)}:{})
+  }),config);
+  assert.deepEqual(await (await call('GET',a)).json(),{revision:0,prompts:[]});
+  const input={revision:0,action:'record',prompt:{title:'Fixture',promptText:'Plan a test',pack:'coding',platform:'chatgpt'}};
+  assert.equal((await call('POST',a,{...input,ownerScope:subject('b')})).status,400);
+  assert.equal((await call('POST',a,{...input,prompt:{...input.prompt,promptText:'API_KEY=real-value'}})).status,400);
+  const saved=await call('POST',a,input);
+  assert.equal(saved.status,200);
+  const snapshot=await saved.json();
+  assert.equal(snapshot.revision,1);
+  assert.equal(snapshot.prompts[0].ownerScope,subject('a'));
+  assert.equal(snapshot.prompts[0].laneId,'repo.engineering');
+  assert.equal(snapshot.prompts[0].status,'generated');
+  const id=snapshot.prompts[0].id;
+  assert.deepEqual(await (await call('GET',await token('a'))).json(),snapshot);
+  assert.deepEqual(await (await call('GET',b)).json(),{revision:0,prompts:[]});
+  assert.equal((await call('POST',a,input)).status,409);
+  const outcome={revision:1,action:'outcome',promptId:id,outcome:{founderIntentSatisfied:true,note:'User reports success',evidenceRef:'fixture-receipt'}};
+  assert.equal((await call('POST',b,{...outcome,revision:0})).status,404);
+  const recorded=await call('POST',a,outcome);
+  assert.equal(recorded.status,200);
+  const result=await recorded.json();
+  assert.equal(result.prompts[0].outcomes[0].provenance,'user-reported');
+  assert.equal(result.prompts[0].status,'outcome_pending');
+  assert.equal(result.prompts[0].libraryVisibility,'revision');
+  f.setPaid(false);
+  assert.equal((await call('GET',a)).status,402);
+});
