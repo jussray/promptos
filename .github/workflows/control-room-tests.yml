@@ -105,7 +105,7 @@ jobs:
       - name: Verify guest preview and paid import restrictions
         run: node --test test/guest-five-preview.test.mjs test/saved-prompt-lock.test.mjs
       - name: Verify isolated guest-only artifact and premium boundary
-        run: node --test test/guest-public-artifact.test.mjs
+        run: node --test test/guest-public-artifact.test.mjs test/public-release-boundary.test.mjs
       - name: Stage isolated guest-only release candidate
         run: node scripts/stage-guest-preview.mjs
       - name: Verify portable Juss OS command contract
