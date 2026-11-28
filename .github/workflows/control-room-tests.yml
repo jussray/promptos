@@ -160,6 +160,20 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Prove isolated guest artifact desktop and mobile
         run: node e2e/guest-public-artifact-proof.mjs
+      - name: Stage isolated subscriber candidate
+        run: node scripts/stage-subscriber-candidate.mjs
+      - name: Prove isolated subscriber candidate desktop and mobile
+        shell: bash
+        run: |
+          python3 -m http.server 4175 --bind 127.0.0.1 --directory _subscriber_site > /tmp/promptos-subscriber.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4175/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4175/ >/dev/null
+          node e2e/subscriber-artifact-proof.mjs
       - name: Start static PromptOS source server
         shell: bash
         run: |
