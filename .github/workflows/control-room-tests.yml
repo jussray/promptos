@@ -98,6 +98,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
+      - name: Generate private quick library for Worker tests
+        run: node scripts/generate-quick-library.mjs
       - name: Verify paid prompt server authority and Stripe webhook tests
         run: node --test cloudflare-worker/prompt-paywall.test.mjs
       - name: Prove private library store authority and transactional account isolation
