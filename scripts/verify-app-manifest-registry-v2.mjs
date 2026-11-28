@@ -45,8 +45,15 @@ assert.ok(sol.skills.owned.some(skill=>skill.id==="recovery-planning"&&skill.mod
 
 const duplicate=[...manifests,structuredClone(manifests[0])];
 assert.ok(validateRegistry(duplicate).some(error=>error.includes("duplicate app id")));
-const ownerMutation=structuredClone(manifests[0]); ownerMutation.app.authorityOwner="chief-ai-machine";
-assert.ok(validateRegistry([ownerMutation]).some(error=>error.includes("authority owner mismatch")));
+for (const manifest of manifests) {
+ const ownerMutation=structuredClone(manifest);
+ ownerMutation.app.authorityOwner=expected.find(id=>id!==manifest.app.id);
+ assert.notEqual(ownerMutation.app.authorityOwner,manifest.app.authorityOwner,"owner mutation must change the original owner");
+ assert.ok(validateRegistry([ownerMutation]).some(error=>error.includes("authority owner mismatch")),`registry must reject cross-app ownership for ${manifest.app.id}`);
+ const missingOwner=structuredClone(manifest);
+ Reflect.deleteProperty(missingOwner.app,"authorityOwner");
+ assert.ok(validateRegistry([missingOwner]).some(error=>error.includes("authority owner mismatch")),`registry must reject missing ownership for ${manifest.app.id}`);
+}
 const installationMutation=structuredClone(manifests[0]); installationMutation.installationState="installed";
 assert.ok(validateRegistry([installationMutation]).some(error=>error.includes("installation state must not be inferred")),"registry must reject inferred app-local installation");
 const pluginMutation=structuredClone(manifests[0]); pluginMutation.plugins[0].connectionState="connected";
