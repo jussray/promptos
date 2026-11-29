@@ -1,5 +1,9 @@
 # Agent Instructions
 
+## Token-efficient execution
+
+For material work apply [Token-efficient execution](skills/token-efficient-execution/SKILL.md). Use the compact core once per unchanged task; load optional evidence only as needed. All existing approval, privacy and proof requirements remain mandatory.
+
 Use these instructions whenever Claude, Codex, ChatGPT, Perplexity, GitHub-connected agents, or other AI coding agents work in this repository.
 
 ## Founder Intelligence entrypoint
