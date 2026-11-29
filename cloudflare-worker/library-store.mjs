@@ -1,6 +1,7 @@
 // Candidate private storage service. No public route or production binding is configured.
 import {verifyIdentity,eligibleInJussPay} from './prompt-paywall.js';
 import {validLibrary,limitedJson} from './private-library.mjs';
+import {accountMemory,validMemoryAction,MEMORY_STORE_URL,MEMORY_ACCOUNT_URL} from './account-memory.mjs';
 
 const SERVICE_URL='https://promptos-library.internal/v1/library';
 const ACCOUNT_URL='https://promptos-library-account.internal/v1/library';
@@ -19,10 +20,11 @@ function ownedRecord(row,subject){
 export class PromptLibraryAccount {
   constructor(ctx,env){this.storage=ctx.storage;}
   async fetch(request){
-    if(request.url!==ACCOUNT_URL) return response({error:'not found'},404);
+    if(![ACCOUNT_URL,MEMORY_ACCOUNT_URL].includes(request.url)) return response({error:'not found'},404);
     if(!validMethod(request.method)) return response({error:'method not allowed'},405);
     const subject=request.headers.get(OWNER_HEADER);
     if(!SUBJECT.test(subject||'')) return response({error:'invalid owner'},403);
+    if(request.url===MEMORY_ACCOUNT_URL) return accountMemory(request,this.storage,subject,response);
     let input;
     if(request.method==='POST'){
       try {input=await limitedJson(request);}catch{return response({error:'invalid library'},400);}
@@ -44,7 +46,8 @@ export class PromptLibraryAccount {
 
 export default {
   async fetch(request,env){
-    if(request.url!==SERVICE_URL) return response({error:'not found'},404);
+    if(![SERVICE_URL,MEMORY_STORE_URL].includes(request.url)) return response({error:'not found'},404);
+    const memory=request.url===MEMORY_STORE_URL;
     if(!validMethod(request.method)) return response({error:'method not allowed'},405);
     if(env.PROMPTOS_LIBRARY_STORE_ENABLED!=='true'||!env.LIBRARY_ACCOUNTS||!env.PROMPTOS_JUSSPAY?.fetch) return response({error:'account storage unavailable'},503);
     const subject=await verifyIdentity(request,env);
@@ -56,12 +59,12 @@ export default {
     let input;
     if(request.method==='POST'){
       try{input=await limitedJson(request);}catch{return response({error:'invalid library'},400);}
-      if(!validLibrary(input)) return response({error:'invalid library'},400);
+      if(!(memory?validMemoryAction(input):validLibrary(input))) return response({error:'invalid library'},400);
     }
     try{
       const id=env.LIBRARY_ACCOUNTS.idFromName('promptos-library-v1:'+subject);
       const stub=env.LIBRARY_ACCOUNTS.get(id);
-      return await stub.fetch(new Request(ACCOUNT_URL,{method:request.method,
+      return await stub.fetch(new Request(memory?MEMORY_ACCOUNT_URL:ACCOUNT_URL,{method:request.method,
         headers:{[OWNER_HEADER]:subject,...(input?{'Content-Type':'application/json'}:{})},
         ...(input?{body:JSON.stringify(input)}:{}),redirect:'error'}));
     }catch{return response({error:'account storage unavailable'},503);}

@@ -29,8 +29,8 @@ function fixture(){
     }},
     LIBRARY_ACCOUNTS:{idFromName:name=>name,get(id){
       if(!accounts.has(id)){
-        let value;let tail=Promise.resolve();
-        const storage={get:async()=>structuredClone(value),put:async(_,v)=>{value=structuredClone(v);},
+        const values=new Map();let tail=Promise.resolve();
+        const storage={get:async key=>structuredClone(values.get(key)),put:async(key,v)=>{values.set(key,structuredClone(v));},
           transaction(fn){const next=tail.then(()=>fn(storage));tail=next.catch(()=>{});return next;}};
         accounts.set(id,{storage});
       }
@@ -125,7 +125,13 @@ test('account prompt memory is explicit, scoped, revisioned and never a verified
     method,headers:{Authorization:'Bearer '+t,Origin:'https://promptos.jussco.company',...(data?{'Content-Type':'application/json'}:{})},
     ...(data?{body:JSON.stringify(data)}:{})
   }),config);
+  assert.equal((await worker.fetch(request('GET',null,subject('a'),undefined,'https://promptos-library.internal/v1/memory'),f.env)).status,401);
+  assert.equal((await worker.fetch(request('GET',a,subject('b'),undefined,'https://promptos-library.internal/v1/memory'),f.env)).status,403);
+  assert.equal((await worker.fetch(request('GET',a,subject('a'),undefined,'https://promptos-library.internal/v1/memory'),{...f.env,PROMPTOS_LIBRARY_STORE_ENABLED:'false'})).status,503);
+  assert.equal((await call('PUT',a)).status,405);
+  assert.equal(f.accounts.size,0);
   assert.deepEqual(await (await call('GET',a)).json(),{revision:0,prompts:[]});
+  assert.equal((await worker.fetch(request('POST',a,subject('a'),{revision:0,prompts:[prompt]}),f.env)).status,200);
   const input={revision:0,action:'record',prompt:{title:'Fixture',promptText:'Plan a test',pack:'coding',platform:'chatgpt'}};
   assert.equal((await call('POST',a,{...input,ownerScope:subject('b')})).status,400);
   assert.equal((await call('POST',a,{...input,prompt:{...input.prompt,promptText:'API_KEY=real-value'}})).status,400);
@@ -136,6 +142,7 @@ test('account prompt memory is explicit, scoped, revisioned and never a verified
   assert.equal(snapshot.prompts[0].ownerScope,subject('a'));
   assert.equal(snapshot.prompts[0].laneId,'repo.engineering');
   assert.equal(snapshot.prompts[0].status,'generated');
+  assert.deepEqual(await (await worker.fetch(request('GET',a,subject('a')),f.env)).json(),{subject:subject('a'),revision:1,prompts:[prompt]});
   const id=snapshot.prompts[0].id;
   assert.deepEqual(await (await call('GET',await token('a'))).json(),snapshot);
   assert.deepEqual(await (await call('GET',b)).json(),{revision:0,prompts:[]});
