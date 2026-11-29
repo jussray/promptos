@@ -15,7 +15,7 @@ try{
     assert(await page.locator('#appShell').isHidden());
     assert.equal(requests.filter(u=>u.includes('/prompts/catalog')).length,0);
     await signInFixture(page);
-    await page.waitForFunction(()=>document.querySelector('#billingStatus')?.textContent.includes('Verified free'));
+    await page.waitForFunction(()=>document.querySelector('#billingStatus')?.textContent.includes('Free account verified.'));
     assert(await page.locator('#appShell').isHidden());
     assert.equal(requests.filter(u=>u.includes('/prompts/catalog')).length,0);
     state.paid=true;
