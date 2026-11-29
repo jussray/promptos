@@ -12,6 +12,7 @@
  */
 import { handleIntroBilling } from './intro-billing.mjs';
 import { handlePrivateLibrary } from './private-library.mjs';
+import { handlePrivateMemory } from './account-memory.mjs';
 import { handlePaidCatalog } from './paid-catalog.mjs';
 import { handleAdvancedPrompt } from './advanced-prompts.mjs';
 import { handleQuickLibrary } from './quick-library.mjs';
@@ -85,11 +86,11 @@ export async function eligibleInJussPay(request, env) {
 export async function handlePromptPaywall(request, env, pathname, corsHeaders) {
   const method = request.method.toUpperCase();
   const replyJson = (value, status) => reply(value, status, corsHeaders);
-  if (!['/billing/entitlement', '/billing/offer', '/billing/checkout', '/prompts/admit', '/prompts/library', '/prompts/catalog', '/prompts/compile', '/prompts/builder', '/prompts/freestyle', '/prompts/quick', '/prompts/quick/open'].includes(pathname)) {
+  if (!['/billing/entitlement', '/billing/offer', '/billing/checkout', '/prompts/admit', '/prompts/library', '/prompts/memory', '/prompts/catalog', '/prompts/compile', '/prompts/builder', '/prompts/freestyle', '/prompts/quick', '/prompts/quick/open'].includes(pathname)) {
     return replyJson({ error: 'not found' }, 404);
   }
   const expected = ['/billing/entitlement', '/billing/offer', '/prompts/catalog', '/prompts/quick'].includes(pathname) ? 'GET' : 'POST';
-  if (pathname === '/prompts/library' ? !['GET','POST'].includes(method) : method !== expected) return replyJson({ error: 'method not allowed' }, 405);
+  if (['/prompts/library', '/prompts/memory'].includes(pathname) ? !['GET','POST'].includes(method) : method !== expected) return replyJson({ error: 'method not allowed' }, 405);
   const checkoutRoute = ['/billing/offer', '/billing/checkout'].includes(pathname);
   if (checkoutRoute && env.PROMPTOS_INTRO_SANDBOX_ENABLED !== 'true') {
     return replyJson({ error: 'sandbox_checkout_disabled' }, 503);
@@ -112,6 +113,9 @@ export async function handlePromptPaywall(request, env, pathname, corsHeaders) {
       : replyJson({ error: 'paid account required' },402);
     if (pathname === '/prompts/catalog' || pathname === '/prompts/compile') return paid
       ? handlePaidCatalog(request, env, pathname, replyJson)
+      : replyJson({ error: 'paid account required' },402);
+    if (pathname === '/prompts/memory') return paid
+      ? handlePrivateMemory(request, env, subject, replyJson)
       : replyJson({ error: 'paid account required' },402);
     if (pathname === '/prompts/library') return paid
       ? handlePrivateLibrary(request, env, subject, replyJson)
