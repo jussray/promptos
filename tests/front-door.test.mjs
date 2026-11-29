@@ -14,6 +14,16 @@ test('PromptOS homepage displays its own public-safe presentation', async()=>{
  }
 });
 
+test('public front door uses real public copy and a clearly labeled example', async()=>{
+ const response=await worker.fetch(new Request(home+'/'));
+ const body=await response.text();
+ assert.equal(body,readFileSync(new URL('../public-face.html',import.meta.url),'utf8'));
+ assert.match(body,/href="#workflow-example"/);
+ assert.match(body,/id="workflow-example"/);
+ assert.match(body,/An illustrative example, not an executed workflow/);
+ assert.doesNotMatch(body,/Public surface truth|Site identity as unverified/);
+});
+
 test('private and unrelated endpoints are not served by the public worker',async()=>{
  for(const path of ['/admin','/api/private','/api/overview','/dashboard','/index.html','/assets/private.json']){
   assert.equal((await worker.fetch(new Request(home+path))).status,404,path);

@@ -10,6 +10,16 @@ try {
     const errors = [];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(BASE_URL,{waitUntil:'domcontentloaded'});
+    await page.locator('[data-start-onboarding]').click();
+    await signInFixture(page);
+    await page.waitForFunction(()=>document.getElementById('billingStatus')?.textContent.includes('subscription checkout are unavailable here'));
+    assert(await page.locator('#beginnerLibrary').isVisible());
+    assert(await page.locator('#appShell').isHidden());
+    assert(await page.locator('#billingUpgrade').isHidden());
+    assert(await page.locator('#billingConsent').isHidden());
+    assert.doesNotMatch(await page.locator('#accountBilling').innerText(),/\$1 first month|\$9\.99/);
+    await page.locator('#onboardingSignOut').click();
+    await page.locator('#welcomeScreen').waitFor({state:'visible'});
     const state = {paid:false};
     await installBillingFixture(page,state);
     assert(await page.locator('#welcomeScreen').isVisible());
