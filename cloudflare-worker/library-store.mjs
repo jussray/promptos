@@ -20,11 +20,12 @@ function ownedRecord(row,subject){
 export class PromptLibraryAccount {
   constructor(ctx,env){this.storage=ctx.storage;}
   async fetch(request){
-    if(![ACCOUNT_URL,MEMORY_ACCOUNT_URL].includes(request.url)) return response({error:'not found'},404);
+    const memory=request.url===MEMORY_ACCOUNT_URL;
+    if(!memory&&request.url!==ACCOUNT_URL) return response({error:'not found'},404);
     if(!validMethod(request.method)) return response({error:'method not allowed'},405);
     const subject=request.headers.get(OWNER_HEADER);
     if(!SUBJECT.test(subject||'')) return response({error:'invalid owner'},403);
-    if(request.url===MEMORY_ACCOUNT_URL) return accountMemory(request,this.storage,subject,response);
+    if(memory) return accountMemory(request,this.storage,subject,response);
     let input;
     if(request.method==='POST'){
       try {input=await limitedJson(request);}catch{return response({error:'invalid library'},400);}
@@ -46,8 +47,8 @@ export class PromptLibraryAccount {
 
 export default {
   async fetch(request,env){
-    if(![SERVICE_URL,MEMORY_STORE_URL].includes(request.url)) return response({error:'not found'},404);
     const memory=request.url===MEMORY_STORE_URL;
+    if(!memory&&request.url!==SERVICE_URL) return response({error:'not found'},404);
     if(!validMethod(request.method)) return response({error:'method not allowed'},405);
     if(env.PROMPTOS_LIBRARY_STORE_ENABLED!=='true'||!env.LIBRARY_ACCOUNTS||!env.PROMPTOS_JUSSPAY?.fetch) return response({error:'account storage unavailable'},503);
     const subject=await verifyIdentity(request,env);
@@ -58,8 +59,8 @@ export default {
     }catch{return response({error:'billing verification unavailable'},503);}
     let input;
     if(request.method==='POST'){
-      try{input=await limitedJson(request);}catch{return response({error:'invalid library'},400);}
-      if(!(memory?validMemoryAction(input):validLibrary(input))) return response({error:'invalid library'},400);
+      try{input=await limitedJson(request);}catch{return response({error:memory?'invalid memory action':'invalid library'},400);}
+      if(!(memory?validMemoryAction(input):validLibrary(input))) return response({error:memory?'invalid memory action':'invalid library'},400);
     }
     try{
       const id=env.LIBRARY_ACCOUNTS.idFromName('promptos-library-v1:'+subject);
