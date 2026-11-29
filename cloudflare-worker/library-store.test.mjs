@@ -29,8 +29,8 @@ function fixture(){
     }},
     LIBRARY_ACCOUNTS:{idFromName:name=>name,get(id){
       if(!accounts.has(id)){
-        let value;let tail=Promise.resolve();
-        const storage={get:async()=>structuredClone(value),put:async(_,v)=>{value=structuredClone(v);},
+        const values=new Map();let tail=Promise.resolve();
+        const storage={get:async key=>structuredClone(values.get(key)),put:async(key,v)=>{values.set(key,structuredClone(v));},
           transaction(fn){const next=tail.then(()=>fn(storage));tail=next.catch(()=>{});return next;}};
         accounts.set(id,{storage});
       }
@@ -152,6 +152,15 @@ test('account prompt memory is explicit, scoped, revisioned and never a verified
   assert.equal(result.prompts[0].outcomes[0].provenance,'user-reported');
   assert.equal(result.prompts[0].status,'outcome_pending');
   assert.equal(result.prompts[0].libraryVisibility,'revision');
+  // Memory and personal-library records must coexist without sharing revision state.
+  const libGet=()=>worker.fetch(request('GET',a,subject('a')),f.env);
+  assert.deepEqual(await (await libGet()).json(),{subject:subject('a'),revision:0,prompts:[]});
+  assert.equal((await worker.fetch(request('POST',a,subject('a'),{revision:0,prompts:[prompt]}),f.env)).status,200);
+  assert.deepEqual(await (await call('GET',a)).json(),result);
+  const memoryUrl='https://promptos-library.internal/v1/memory';
+  assert.equal((await worker.fetch(request('GET',a,subject('b'),undefined,memoryUrl),f.env)).status,403);
+  assert.equal((await worker.fetch(request('GET',null,subject('a'),undefined,memoryUrl),f.env)).status,401);
   f.setPaid(false);
   assert.equal((await call('GET',a)).status,402);
+  assert.equal((await worker.fetch(request('GET',a,subject('a'),undefined,memoryUrl),f.env)).status,402);
 });

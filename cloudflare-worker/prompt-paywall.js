@@ -90,7 +90,7 @@ export async function handlePromptPaywall(request, env, pathname, corsHeaders) {
     return replyJson({ error: 'not found' }, 404);
   }
   const expected = ['/billing/entitlement', '/billing/offer', '/prompts/catalog', '/prompts/quick'].includes(pathname) ? 'GET' : 'POST';
-  if (['/prompts/library', '/prompts/memory'].includes(pathname) ? !['GET','POST'].includes(method) : method !== expected) return replyJson({ error: 'method not allowed' }, 405);
+  if (['/prompts/library','/prompts/memory'].includes(pathname) ? !['GET','POST'].includes(method) : method !== expected) return replyJson({ error: 'method not allowed' }, 405);
   const checkoutRoute = ['/billing/offer', '/billing/checkout'].includes(pathname);
   if (checkoutRoute && env.PROMPTOS_INTRO_SANDBOX_ENABLED !== 'true') {
     return replyJson({ error: 'sandbox_checkout_disabled' }, 503);

@@ -59,7 +59,7 @@ export default {
     }catch{return response({error:'billing verification unavailable'},503);}
     let input;
     if(request.method==='POST'){
-      try{input=await limitedJson(request);}catch{return response({error:'invalid library'},400);}
+      try{input=await limitedJson(request);}catch{return response({error:memory?'invalid memory action':'invalid library'},400);}
       if(!(memory?validMemoryAction(input):validLibrary(input))) return response({error:memory?'invalid memory action':'invalid library'},400);
     }
     try{
