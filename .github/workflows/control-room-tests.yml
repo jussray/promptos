@@ -106,6 +106,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
+      - name: Verify existing scheduled task preservation
+        run: node --test workflows/continuity/task-continuity.test.mjs
       - name: Generate private quick library for Worker tests
         run: node scripts/generate-quick-library.mjs
       - name: Verify paid prompt server authority and Stripe webhook tests
