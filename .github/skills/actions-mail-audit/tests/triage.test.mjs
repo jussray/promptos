@@ -42,4 +42,18 @@ describe('actions-mail audit read-only input and exact-head contract', () => {
     const out = await reconcileNotices([{ message_id: 'm1', run_url: runUrl }], { repo, readRun: async () => { throw new Error('no access'); }, readBranch: async () => sha });
     assert.equal(out[0].status, 'COVERAGE_BLOCKED');
   });
+  it('keeps security notices distinct from Actions notices for the same run in either order', async () => {
+    const actions = { kind: 'actions', message_id: 'actions-1', run_url: runUrl };
+    const security = { kind: 'security', message_id: 'security-1', run_url: runUrl };
+    for (const notices of [[actions, security], [security, actions]]) {
+      const out = await reconcileNotices(notices, { repo,
+        readRun: async () => ({ head_branch: 'main', head_sha: sha, status: 'completed', conclusion: 'success' }),
+        readBranch: async () => sha,
+      });
+      assert.equal(out.length, 2);
+      assert.deepEqual(new Set(out.map(x => x.status)), new Set(['CURRENT_RUN_GREEN_ONLY', 'SECURITY_TRIAGE_UNVERIFIED']));
+      assert.notEqual(out[0].event_fingerprint, out[1].event_fingerprint);
+    }
+  });
+
 });
