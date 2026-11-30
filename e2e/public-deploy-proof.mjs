@@ -109,9 +109,9 @@ async function proveViewport(browser, {name, width, height}, evidence = {}) {
   const selectedRecipes = Number((await page.locator('#catalogTotal').textContent())?.replace(/,/g, ''));
   const candidateRecipes = Number((await page.locator('#catalogCandidateTotal').textContent())?.replace(/,/g, ''));
   assert(selectedRecipes === 5000, `${name}: deployed catalog selected recipe count drifted: ${selectedRecipes}`);
-  // Candidates = 5,400 generated-valid + 398 curated (catalog candidateCount
-  // definition changed in ed2bc3f; verify-catalog-runtime.mjs reports 5,798).
-  assert(candidateRecipes === 5798, `${name}: deployed catalog candidate count drifted: ${candidateRecipes}`);
+  // Candidates = 5,400 generated-valid + 508 curated (catalog candidateCount
+  // definition changed in ed2bc3f; verify-catalog-runtime.mjs reports 5,908).
+  assert(candidateRecipes === 5908, `${name}: deployed catalog candidate count drifted: ${candidateRecipes}`);
 
   await page.locator('#catalogFamily').selectOption('repo.audit.first');
   await page.locator('#catalogPlatform').selectOption('chatgpt');
