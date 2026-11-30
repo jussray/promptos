@@ -16,6 +16,11 @@ if (!/^[0-9a-f]{40}$/.test(expectedHead)) {
   throw new Error('EXPECTED_HEAD_SHA must be an exact lowercase 40-character SHA');
 }
 
+// The legacy test artifact includes the complete premium runtime. Do not connect it to billing.
+if ((process.env.PROMPTOS_BILLING_API_URL || '').trim()) {
+  throw new Error('Paid billing configuration blocked: legacy static artifact exposes the premium catalog');
+}
+
 const publicFiles = [...PUBLIC_SITE_FILES];
 
 await rm(outputDir, { recursive: true, force: true });
@@ -27,6 +32,7 @@ for (const file of publicFiles) {
 
 const stagedIndexPath = path.join(outputDir, 'index.html');
 let index = await readFile(stagedIndexPath, 'utf8');
+
 if (index.includes('name="promptos-deploy-sha"')) {
   throw new Error('checked-in index.html must not contain a deployed SHA marker');
 }

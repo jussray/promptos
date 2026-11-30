@@ -5,7 +5,7 @@
   "member": "promptos",
   "repository": "jussray/promptos",
   "ledger": {
-    "repository": "JussAndCo/Council-Bus",
+    "repository": "jussray/Council-Bus",
     "visibility": "private",
     "contract": "juss/founder-council-federation@v2",
     "messageContract": "juss/council-message@v1",
