@@ -51,7 +51,11 @@
   }
 
   async function accessStatus() {
-    if (!apiBase || !token()) {
+    if (!apiBase) {
+      message('Account access checks and subscription checkout are unavailable here. You can still use the beginner library.');
+      return null;
+    }
+    if (!token()) {
       message('Sign in to check your account access.');
       return null;
     }
@@ -62,7 +66,7 @@
         return 'paid';
       }
       if (data.paid === false) {
-        message('Verified free account. Beginner library available; upgrade for full access.');
+        message('Free account verified. You can use the beginner library.');
         return 'free';
       }
     } catch { /* Missing, expired, or unverified access fails closed. */ }
@@ -79,7 +83,7 @@
       var data = await call('/prompts/admit', 'POST');
       if (data.admitted === true && typeof data.subject === 'string' && data.subject.startsWith('https://accounts.google.com#') && data.subject.length > 28) return data.subject;
     } catch (e) {
-      message(e.message === 'sign in required' ? 'Sign in with Google, then choose Upgrade to save prompts.' :
+      message(e.message === 'sign in required' ? 'Sign in with Google to check whether your account can save prompts.' :
         e.message === 'paid account required' ? 'A paid account is required to save or import personal prompts.' :
           'Billing verification unavailable. No prompt was saved.');
     }
@@ -102,6 +106,10 @@
   async function upgrade() {
     if (checkoutBusy) return;
     resetOffer();
+    if (!apiBase) {
+      message('Subscription checkout is unavailable here.');
+      return;
+    }
     if (!token()) {
       message('Sign in with a verified Google account before starting a subscription.');
       window.PromptOSAuth?.signIn?.();
@@ -172,6 +180,7 @@
   }
   window.PromptOSBilling = Object.freeze({ admit: admit, refresh: refresh, accessStatus: accessStatus, upgrade: upgrade,
     durableLibrary: durableLibrary,
+    hasBillingEndpoint: Boolean(apiBase),
     listCatalog: function(query,offset){ return call('/prompts/catalog?'+new URLSearchParams({q:query||'',offset:String(offset||0),limit:'24'})); },
     listQuick: function(query,offset){ return call('/prompts/quick?'+new URLSearchParams({q:query||'',offset:String(offset||0),limit:'24'})); },
     openQuick: function(data){ return call('/prompts/quick/open','POST',data); },

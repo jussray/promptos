@@ -357,7 +357,12 @@
     if (qs('#onboarding')) qs('#onboarding').style.display = 'flex';
     if (qs('#beginnerLibrary')) qs('#beginnerLibrary').hidden = access === 'paid';
     if (qs('#accountBilling')) qs('#accountBilling').hidden = !verifiedIdToken;
-    if (qs('#billingUpgrade')) qs('#billingUpgrade').disabled = access !== 'free';
+    var subscription = qs('#billingUpgrade');
+    if (subscription) {
+      var canCheckSubscription = access === 'free' && window.PromptOSBilling?.hasBillingEndpoint === true;
+      subscription.hidden = !canCheckSubscription;
+      subscription.disabled = !canCheckSubscription;
+    }
   }
 
   function showWorkspace() {

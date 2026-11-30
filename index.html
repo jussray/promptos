@@ -511,19 +511,18 @@ button.ss-item:hover{border-color:var(--primary)}
         <textarea id="guestPromptContext" maxlength="1000" required rows="3"></textarea>
         <button id="guestPromptCompile" class="mini-btn" type="submit">Compile beginner prompt</button>
         <pre id="guestPromptOutput" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere;"></pre>
-        <button type="button" class="mini-btn" data-google-signin>Sign in to unlock advanced access</button>
+        <button type="button" class="mini-btn" data-google-signin>Sign in to check your workspace access</button>
       </form>
     </section>
     <section id="accountBilling" hidden style="width:100%;margin:12px 0;">
         <p id="billingStatus" role="status" aria-live="polite">Verify your account to check access.</p>
-        <button type="button" class="mini-btn" id="billingUpgrade">Upgrade to full access</button>
+        <button type="button" class="mini-btn" id="billingUpgrade" hidden disabled>Check subscription availability</button>
         <div id="billingConsent" hidden>
           <p id="billingOfferSummary" role="status"></p>
           <p><a id="billingTerms" target="_blank" rel="noopener noreferrer">Read subscription terms</a></p>
           <p><label><input type="checkbox" id="billingRenewalConsent"> I accept the displayed terms and automatic monthly renewal in sandbox mode.</label></p>
           <button type="button" class="mini-btn" id="billingCheckout" disabled>Continue to Stripe test checkout</button>
         </div>
-      <p>$1 first month, then $9.99/month plus applicable tax, when checkout is available.</p>
       <button type="button" id="billingRecheck" class="mini-btn">Check account access</button>
       <button type="button" id="onboardingSignOut" class="mini-btn">Sign out</button>
     </section>
