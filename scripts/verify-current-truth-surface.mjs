@@ -2,12 +2,15 @@ import { readFile } from 'node:fs/promises';
 import { buildCatalogRecipes } from '../src/catalog-runtime/index.js';
 
 const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+const catalogUi = await readFile(new URL('../src/catalog-ui.js', import.meta.url), 'utf8');
+const publicDeployProof = await readFile(new URL('../e2e/public-deploy-proof.mjs', import.meta.url), 'utf8');
 const built = buildCatalogRecipes();
 
 const selected = built.recipes.length;
 const curated = built.curatedCount;
 const selectedLabel = selected.toLocaleString('en-US');
 const curatedLabel = curated.toLocaleString('en-US');
+const candidateLabel = built.candidateCount.toLocaleString('en-US');
 
 const requiredClaims = [
   `**Current catalog:** ${curatedLabel} curated prompts inside ${selectedLabel} selected recipes.`,
@@ -73,6 +76,24 @@ if (invalidIdentityClaims.length) {
 
 if (/\bcurrent\s+catalog\b[^\n]*(?:159|248)\b/i.test(readme)) {
   console.error('PromptOS current-truth surface verification failed: README exposes a stale current catalog count.');
+  process.exit(1);
+}
+
+const requiredCatalogUiClaims = [
+  `contains ${curatedLabel} curated prompts across ${selectedLabel} bounded recipes.`,
+  `<p>${curatedLabel} curated prompts anchor the canonical recipe index.`,
+  `id="catalogCuratedTotal">${curatedLabel}</div>`,
+  `id="catalogCandidateTotal">${candidateLabel}</div>`,
+];
+const missingCatalogUiClaims = requiredCatalogUiClaims.filter((claim) => !catalogUi.includes(claim));
+if (missingCatalogUiClaims.length) {
+  console.error('PromptOS current-truth surface verification failed: catalog UI exposes stale catalog counts.');
+  for (const claim of missingCatalogUiClaims) console.error(`- missing catalog UI claim: ${claim}`);
+  process.exit(1);
+}
+
+if (!publicDeployProof.includes(`assert(candidateRecipes === ${built.candidateCount},`)) {
+  console.error('PromptOS current-truth surface verification failed: public deploy proof expects a stale candidate count.');
   process.exit(1);
 }
 
