@@ -128,6 +128,7 @@ test('account prompt memory is explicit, scoped, revisioned and never a verified
   assert.equal((await call('GET','invalid')).status,401);
   assert.equal((await call('GET',a,null,'https://untrusted.invalid')).status,403);
   assert.equal((await call('DELETE',a)).status,405);
+  assert.equal((await call('PUT',a)).status,405);
   assert.equal((await call('GET',a,null,undefined,{...config,PROMPTOS_LIBRARY_STORE:undefined})).status,503);
   assert.deepEqual(await (await call('GET',a)).json(),{revision:0,prompts:[]});
   const input={revision:0,action:'record',prompt:{title:'Fixture',promptText:'Plan a test',pack:'coding',platform:'chatgpt'}};
@@ -160,6 +161,7 @@ test('account prompt memory is explicit, scoped, revisioned and never a verified
   const memoryUrl='https://promptos-library.internal/v1/memory';
   assert.equal((await worker.fetch(request('GET',a,subject('b'),undefined,memoryUrl),f.env)).status,403);
   assert.equal((await worker.fetch(request('GET',null,subject('a'),undefined,memoryUrl),f.env)).status,401);
+  assert.equal((await worker.fetch(request('GET',a,subject('a'),undefined,memoryUrl),{...f.env,PROMPTOS_LIBRARY_STORE_ENABLED:'false'})).status,503);
   f.setPaid(false);
   assert.equal((await call('GET',a)).status,402);
   assert.equal((await worker.fetch(request('GET',a,subject('a'),undefined,memoryUrl),f.env)).status,402);
