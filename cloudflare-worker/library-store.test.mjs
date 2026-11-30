@@ -121,15 +121,15 @@ test('account prompt memory is explicit, scoped, revisioned and never a verified
   const {default:provider}=await import('./analytics.js');
   const f=fixture(),a=await token('a'),b=await token('b');
   const config={...f.env,PROMPTOS_LIBRARY_STORE:{fetch:req=>worker.fetch(req,f.env)}};
-  const call=(method,t,data)=>provider.fetch(new Request('https://provider.fixture.invalid/prompts/memory',{
-    method,headers:{Authorization:'Bearer '+t,Origin:'https://promptos.jussco.company',...(data?{'Content-Type':'application/json'}:{})},
+  const call=(method,t,data,origin='https://promptos.jussco.company',env=config)=>provider.fetch(new Request('https://provider.fixture.invalid/prompts/memory',{
+    method,headers:{Authorization:'Bearer '+t,Origin:origin,...(data?{'Content-Type':'application/json'}:{})},
     ...(data?{body:JSON.stringify(data)}:{})
-  }),config);
-  assert.equal((await worker.fetch(request('GET',null,subject('a'),undefined,'https://promptos-library.internal/v1/memory'),f.env)).status,401);
-  assert.equal((await worker.fetch(request('GET',a,subject('b'),undefined,'https://promptos-library.internal/v1/memory'),f.env)).status,403);
-  assert.equal((await worker.fetch(request('GET',a,subject('a'),undefined,'https://promptos-library.internal/v1/memory'),{...f.env,PROMPTOS_LIBRARY_STORE_ENABLED:'false'})).status,503);
+  }),env);
+  assert.equal((await call('GET','invalid')).status,401);
+  assert.equal((await call('GET',a,null,'https://untrusted.invalid')).status,403);
+  assert.equal((await call('DELETE',a)).status,405);
   assert.equal((await call('PUT',a)).status,405);
-  assert.equal(f.accounts.size,0);
+  assert.equal((await call('GET',a,null,undefined,{...config,PROMPTOS_LIBRARY_STORE:undefined})).status,503);
   assert.deepEqual(await (await call('GET',a)).json(),{revision:0,prompts:[]});
   const input={revision:0,action:'record',prompt:{title:'Fixture',promptText:'Plan a test',pack:'coding',platform:'chatgpt'}};
   assert.equal((await call('POST',a,{...input,ownerScope:subject('b')})).status,400);
@@ -161,6 +161,7 @@ test('account prompt memory is explicit, scoped, revisioned and never a verified
   const memoryUrl='https://promptos-library.internal/v1/memory';
   assert.equal((await worker.fetch(request('GET',a,subject('b'),undefined,memoryUrl),f.env)).status,403);
   assert.equal((await worker.fetch(request('GET',null,subject('a'),undefined,memoryUrl),f.env)).status,401);
+  assert.equal((await worker.fetch(request('GET',a,subject('a'),undefined,memoryUrl),{...f.env,PROMPTOS_LIBRARY_STORE_ENABLED:'false'})).status,503);
   f.setPaid(false);
   assert.equal((await call('GET',a)).status,402);
   assert.equal((await worker.fetch(request('GET',a,subject('a'),undefined,memoryUrl),f.env)).status,402);

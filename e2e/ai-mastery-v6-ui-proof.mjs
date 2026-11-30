@@ -11,6 +11,11 @@ function assert(condition, message) {
 
 async function prove(browser, viewport) {
   const context = await browser.newContext({viewport});
+  // This proof uses a local identity fixture and the fallback font stack.
+  await context.route('https://accounts.google.com/gsi/client', (route) =>
+    route.fulfill({contentType:'application/javascript', body:''}));
+  await context.route('https://fonts.googleapis.com/**', (route) =>
+    route.fulfill({contentType:'text/css', body:''}));
   const page = await context.newPage();
   const pageErrors = [];
   const consoleErrors = [];
@@ -26,6 +31,12 @@ async function prove(browser, viewport) {
   await nav.click();
   await page.locator('#page-mastery.on').waitFor({state: 'visible'});
   assert(await page.locator('#v6Mode option').count() === 8, 'V6 UI must expose all eight specialist modes');
+
+  for (const selector of ['#v6Intent','#v6Project','#v6Goal']) {
+    assert(await page.locator(selector).inputValue() === '', selector + ' must not supply example content as user input');
+  }
+  await page.locator('#v6Compile').click();
+  assert((await page.locator('#v6CompileStatus').innerText()).startsWith('Blocked:'), 'blank intent must not compile');
 
   await page.locator('#v6Mode').selectOption('workflow-optimizer');
   await page.locator('#v6Intent').fill('repair verify workflow');

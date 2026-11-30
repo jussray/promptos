@@ -66,9 +66,9 @@ function installPage() {
           <section class="v6-panel">
             <div class="v6-section">01 · Founder intent</div>
             <div class="v6-field"><label for="v6Mode">Specialist mode</label><select id="v6Mode"></select></div>
-            <div class="v6-field"><label for="v6Intent">Intent / command</label><input id="v6Intent" value="repair verify workflow" maxlength="120"></div>
-            <div class="v6-field"><label for="v6Project">FCR project slug</label><input id="v6Project" value="promptos" maxlength="80" pattern="[a-z0-9][a-z0-9-]{0,79}"></div>
-            <div class="v6-field"><label for="v6Goal">Desired outcome</label><textarea id="v6Goal" placeholder="Describe the outcome, not just the activity.">Connect the approved AI Mastery V6 workflow to the real PromptOS application and governed Chief/FCR handoffs.</textarea></div>
+            <div class="v6-field"><label for="v6Intent">Intent / command</label><input id="v6Intent" placeholder="Example: Review the onboarding workflow" maxlength="120"></div>
+            <div class="v6-field"><label for="v6Project">FCR project slug</label><input id="v6Project" placeholder="Your project slug" maxlength="80" pattern="[a-z0-9][a-z0-9-]{0,79}"></div>
+            <div class="v6-field"><label for="v6Goal">Desired outcome</label><textarea id="v6Goal" placeholder="Describe the outcome, not just the activity."></textarea></div>
             <div class="v6-actions"><button class="mini-btn solid" id="v6Compile" type="button">Compile V6 prompt</button><button class="mini-btn" id="v6CopyPrompt" type="button">Copy prompt</button></div>
             <div class="v6-status" id="v6CompileStatus" role="status" aria-live="polite"></div>
           </section>
@@ -78,7 +78,7 @@ function installPage() {
           </section>
           <section class="v6-panel">
             <div class="v6-section">03 · Receive Chief / FCR proposal</div>
-            <div class="v6-field"><label for="v6Inbound">Paste the FCR response JSON</label><textarea id="v6Inbound" placeholder='{"intake":{"contract":"juss/fcr-public-command-intake@v1","receivedFrom":"chief-ai-machine","authorityState":"unresolved",...},"proposalOnly":true,"executionAuthorized":false}'></textarea></div>
+            <div class="v6-field"><label for="v6Inbound">Paste the FCR response JSON</label><textarea id="v6Inbound" placeholder="Paste the complete proposal JSON from FCR."></textarea></div>
             <div class="v6-actions"><button class="mini-btn solid" id="v6Receive" type="button">Validate &amp; compile proposal</button></div>
             <div class="v6-status" id="v6ReceiveStatus" role="status" aria-live="polite"></div>
             <pre class="v6-output" id="v6InboundOutput">No inbound proposal received in this session.</pre>
