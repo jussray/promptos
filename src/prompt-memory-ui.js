@@ -8,7 +8,9 @@ const $ = (id) => document.getElementById(id);
 const val = (selector) => String(document.querySelector(selector)?.value || '').trim();
 const txt = (value) => String(value ?? '').trim();
 let outcomeRecord = null;
-let rendering = false;
+let renderSequence = 0;
+let identityEpoch = 0;
+const admittedView = () => document.body.classList.contains('paid-workspace') && Boolean(window.PromptOSAuth?.getIdToken?.());
 
 function styles() {
   if (document.querySelector('[data-pm-style]')) return;
@@ -35,8 +37,8 @@ function page() {
   el.className = 'page'; el.id = 'page-prompt-memory';
   el.innerHTML = `<div class="page-head"><div class="crumb">promptos <span>/</span> <b>prompt memory</b></div><h2>Every prompt leaves a receipt.</h2><p>Each lane owns its own North Star. Founder-intended outcome, not raw engagement, decides promotion.</p></div>
   <div class="stat-row"><div class="stat"><div class="n" id="pmTotal">0</div><div class="l">Recorded</div></div><div class="stat"><div class="n" id="pmProven">0</div><div class="l">Proven</div></div><div class="stat"><div class="n" id="pmRevision">0</div><div class="l">Revision</div></div><div class="stat"><div class="n" id="pmLanes">0</div><div class="l">Active lanes</div></div></div>
-  <div class="pm-note"><b>Local-first truth:</b> prompt memory persists in this browser profile with IndexedDB. Founder Control Room is the intended canonical sync authority, but FCR sync is <b>not connected</b> here yet. Sol, Chief, and FCR routes are recommendations only until an execution receipt exists.</div>
-  <div class="pm-tools"><select id="pmLane"><option value="">All lanes</option></select><button class="mini-btn" id="pmExport">Export memory</button><button class="mini-btn" id="pmClear">Clear local memory</button></div>
+  <div class="pm-note"><b>Local-first truth:</b> prompt memory uses an account-partitioned IndexedDB database after verified paid admission. It is local to this browser, not cloud-synced. Older unscoped records are preserved but not automatically opened or assigned to a new account. Founder Control Room is the intended canonical sync authority, but FCR sync is <b>not connected</b> here yet. Sol, Chief, and FCR routes are recommendations only until an execution receipt exists.</div>
+  <div class="pm-tools"><select id="pmLane"><option value="">All lanes</option></select><button class="mini-btn" id="pmExport">Export memory</button><button class="mini-btn" id="pmClear">Clear current account memory</button></div>
   <div class="pm-sections"><section class="pm-box"><div class="pm-head"><div><h3>✨ Proven Visual Library</h3><p>Only prompts explicitly proven to satisfy founder intent are reusable here.</p></div><span class="badge" id="pmProvenCount">0</span></div><div class="pm-grid" id="pmProvenGrid"></div></section>
   <section class="pm-box"><div class="pm-head"><div><h3>🛠 Revision Memory</h3><p>Generated, pending, and missed prompts stay here with their evidence and lineage.</p></div><span class="badge" id="pmRevisionCount">0</span></div><div class="pm-grid" id="pmRevisionGrid"></div></section></div>`;
   return el;
@@ -60,30 +62,68 @@ function card(record) {
   c.innerHTML = `<div class="pm-meta"><span class="badge pm-lane"></span><span class="badge pm-version"></span><span class="badge pm-status"></span></div><h4></h4><div class="pm-code"></div><div class="pm-meta"><span class="badge pm-north"></span></div><div class="pm-meta"><small class="pm-proof"></small></div><div class="pm-actions"><button class="mini-btn pm-copy" type="button">Copy</button><button class="mini-btn solid pm-outcome" type="button">Record outcome</button></div>`;
   c.querySelector('.pm-lane').textContent = lane.title; c.querySelector('.pm-version').textContent = `v${record.version}`; c.querySelector('.pm-status').textContent = record.status.replaceAll('_', ' '); c.querySelector('h4').textContent = record.title; c.querySelector('.pm-code').textContent = record.promptText; c.querySelector('.pm-north').textContent = `North Star: ${record.northStar?.metric || lane.northStar}`;
   const o = record.outcomes?.at(-1); const x = record.executions?.at(-1); c.querySelector('.pm-proof').textContent = `Evidence: ${o?.evidenceRef || x?.artifactRef || 'none yet'} · Route: ${(record.route?.recommendedExecutors || []).join(' → ')}`;
-  c.querySelector('.pm-copy').addEventListener('click', () => navigator.clipboard?.writeText(record.promptText)); c.querySelector('.pm-outcome').addEventListener('click', () => openOutcome(record)); return c;
+  c.querySelector('.pm-copy').addEventListener('click', async () => {
+    const epoch=identityEpoch;
+    try{const fresh=(await listPrompts()).find(row=>row.id===record.id);
+      if(fresh&&epoch===identityEpoch&&admittedView())await navigator.clipboard?.writeText(fresh.promptText);
+    }catch{/* No clipboard write on unavailable access. */}
+  }); c.querySelector('.pm-outcome').addEventListener('click', async () => {
+    const epoch=identityEpoch;
+    try{const fresh=(await listPrompts()).find(row=>row.id===record.id);
+      if(fresh&&epoch===identityEpoch&&admittedView())openOutcome(fresh);
+    }catch{/* Do not open a stale or unauthorized record. */}
+  }); return c;
 }
 
-async function render() {
-  if (rendering || !$('page-prompt-memory')) return; rendering = true;
-  try {
-    const laneId = $('pmLane').value; const visible = await listPrompts({laneId}); const all = await listPrompts();
-    const proven = visible.filter((r) => r.libraryVisibility === 'visual'); const revision = visible.filter((r) => r.libraryVisibility !== 'visual');
-    $('pmTotal').textContent = all.length; $('pmProven').textContent = all.filter((r) => r.libraryVisibility === 'visual').length; $('pmRevision').textContent = all.filter((r) => r.libraryVisibility !== 'visual').length; $('pmLanes').textContent = new Set(all.map((r) => r.laneId)).size; $('pmProvenCount').textContent = proven.length; $('pmRevisionCount').textContent = revision.length; if ($('pmNavCount')) $('pmNavCount').textContent = all.length;
-    $('pmProvenGrid').replaceChildren(...(proven.length ? proven.map(card) : [empty('No proven prompts yet.') ])); $('pmRevisionGrid').replaceChildren(...(revision.length ? revision.map(card) : [empty('No prompts waiting for evidence or revision.') ]));
-  } finally { rendering = false; }
+function clearSurface(){
+  renderSequence++;
+  outcomeRecord=null;
+  if($('pmOutcomeDialog')?.open)$('pmOutcomeDialog').close();
+  $('pmOutcomeForm')?.reset();
+  if($('pmOutcomeTitle'))$('pmOutcomeTitle').textContent='Record outcome';
+  if($('pmOutcomeMetric'))$('pmOutcomeMetric').replaceChildren();
+  for(const id of ['pmTotal','pmProven','pmRevision','pmLanes','pmProvenCount','pmRevisionCount','pmNavCount'])if($(id))$(id).textContent='0';
+  for(const id of ['pmProvenGrid','pmRevisionGrid'])if($(id))$(id).replaceChildren();
+  for(const id of ['pmExport','pmClear'])if($(id))$(id).disabled=true;
+}
+async function render(){
+  if(!$('page-prompt-memory'))return;
+  if(!admittedView()){clearSurface();return;}
+  const seq=++renderSequence,epoch=identityEpoch;
+  try{
+    const laneId=$('pmLane').value,all=await listPrompts();
+    if(seq!==renderSequence||epoch!==identityEpoch||!admittedView())return;
+    const visible=all.filter(r=>!laneId||r.laneId===laneId);
+    const proven=visible.filter(r=>r.libraryVisibility==='visual'),revision=visible.filter(r=>r.libraryVisibility!=='visual');
+    $('pmTotal').textContent=all.length;$('pmProven').textContent=all.filter(r=>r.libraryVisibility==='visual').length;$('pmRevision').textContent=all.filter(r=>r.libraryVisibility!=='visual').length;$('pmLanes').textContent=new Set(all.map(r=>r.laneId)).size;$('pmProvenCount').textContent=proven.length;$('pmRevisionCount').textContent=revision.length;if($('pmNavCount'))$('pmNavCount').textContent=all.length;
+    $('pmProvenGrid').replaceChildren(...(proven.length?proven.map(card):[empty('No proven prompts yet.')]));
+    $('pmRevisionGrid').replaceChildren(...(revision.length?revision.map(card):[empty('No prompts waiting for evidence or revision.')]));
+    $('pmExport').disabled=false;$('pmClear').disabled=false;
+  }catch{if(seq===renderSequence&&epoch===identityEpoch)clearSurface();}
 }
 
 function openOutcome(record) {
   outcomeRecord = record; $('pmOutcomeTitle').textContent = record.title; $('pmOutcomeMetric').replaceChildren(...laneContract(record.laneId).metrics.map((m) => { const o = document.createElement('option'); o.value = m; o.textContent = m; o.selected = m === record.northStar?.metric; return o; })); $('pmOutcomeResult').value = 'pending'; $('pmOutcomeValue').value = ''; $('pmOutcomeAttribution').value = 'unknown'; $('pmOutcomeExecutor').value = ''; $('pmOutcomeChannel').value = record.route?.channel || ''; $('pmOutcomeArtifact').value = ''; $('pmOutcomeEvidence').value = ''; $('pmOutcomeNote').value = ''; $('pmOutcomeDialog').showModal();
 }
 
-async function saveOutcome(event) {
-  event.preventDefault(); if (!outcomeRecord) return; const result = $('pmOutcomeResult').value; const executor = txt($('pmOutcomeExecutor').value); const channel = txt($('pmOutcomeChannel').value); const artifactRef = txt($('pmOutcomeArtifact').value); let executionRef = '';
-  if (executor || channel || artifactRef) { const updated = await recordExecution(outcomeRecord.id, {executor: executor || 'unknown', channel, artifactRef, status: result === 'miss' ? 'failed' : artifactRef ? 'published' : 'produced', note: txt($('pmOutcomeNote').value)}); executionRef = updated.executions.at(-1)?.id || ''; }
-  await recordOutcome(outcomeRecord.id, {metric: $('pmOutcomeMetric').value, value: txt($('pmOutcomeValue').value), founderIntentSatisfied: result === 'success' ? true : result === 'miss' ? false : null, attribution: $('pmOutcomeAttribution').value, channel, executionRef, evidenceRef: txt($('pmOutcomeEvidence').value) || artifactRef, note: txt($('pmOutcomeNote').value)}); $('pmOutcomeDialog').close(); outcomeRecord = null; await render();
+async function saveOutcome(event){
+  event.preventDefault();if(!outcomeRecord||!admittedView())return;
+  const epoch=identityEpoch,record=outcomeRecord;
+  const result=$('pmOutcomeResult').value,executor=txt($('pmOutcomeExecutor').value),channel=txt($('pmOutcomeChannel').value),artifactRef=txt($('pmOutcomeArtifact').value),note=txt($('pmOutcomeNote').value);
+  const outcome={metric:$('pmOutcomeMetric').value,value:txt($('pmOutcomeValue').value),founderIntentSatisfied:result==='success'?true:result==='miss'?false:null,attribution:$('pmOutcomeAttribution').value,channel,evidenceRef:txt($('pmOutcomeEvidence').value)||artifactRef,note};
+  try{
+    if(executor||channel||artifactRef){
+      const updated=await recordExecution(record.id,{executor:executor||'unknown',channel,artifactRef,status:result==='miss'?'failed':artifactRef?'published':'produced',note});
+      if(epoch!==identityEpoch||!admittedView())return;
+      outcome.executionRef=updated.executions.at(-1)?.id||'';
+    }
+    await recordOutcome(record.id,outcome);
+    if(epoch!==identityEpoch||!admittedView())return;
+    $('pmOutcomeDialog').close();outcomeRecord=null;await render();
+  }catch{if(epoch===identityEpoch){$('pmOutcomeTitle').textContent='Outcome not saved; check account access.';}}
 }
 
-async function capture(input) { try { return await recordGeneratedPrompt(input); } catch (error) { console.error('[PromptOS Prompt Memory] capture failed', error); return null; } }
+async function capture(input) { if(!admittedView())return null;try { return await recordGeneratedPrompt(input); } catch { return null; } }
 function captureCatalog(event) { if (event.detail?.event !== 'compile_ready') return; const promptText = txt($('catalogOutput')?.textContent); if (!promptText) return; const familyId = txt($('catalogDialogFamily')?.textContent) || event.detail.familyId || ''; const title = txt($('catalogDialogTitle')?.textContent) || `${familyId} prompt`; capture({promptText, title, laneId: inferLane({familyId}), workflowId: familyId, founderIntent: val('[data-catalog-input="goal"]') || title, channel: val('[data-catalog-input="channel"]'), source:{surface:'catalog', familyId, platform:event.detail.platform, stage:event.detail.stage}}); }
 function captureBuilder() { const promptText = txt($('builderOut')?.textContent); const task = val('#bTask'); const pack = val('#bPack'); if (promptText) capture({promptText,title:task.slice(0,80)||'Builder prompt',pack,category:pack,workflowId:`builder.${pack||'general'}`,founderIntent:task||'Builder prompt outcome',source:{surface:'builder',platform:val('#bPlatform').toLowerCase()||null}}); }
 function captureFreestyle() { const promptText = txt($('fsBody')?.textContent); if (!promptText || !$('fsPreview')?.classList.contains('on')) return; const title = txt($('fsTitle')?.textContent) || val('#fsAsk') || 'Freestyle prompt'; const category = txt($('fsSub')?.textContent).split('·')[0].trim(); capture({promptText,title,category,workflowId:`freestyle.${category||'general'}`,founderIntent:val('#fsAsk')||title,source:{surface:'freestyle'}}); }
@@ -91,14 +131,14 @@ function captureCustom() { const promptText = val('#cBody'); const title = val('
 
 function wireCapture() {
   window.addEventListener('promptos:catalog', captureCatalog); document.addEventListener('click', (event) => { const id = event.target?.closest?.('button')?.id || ''; if (['copyBuilder','saveBuilder'].includes(id)) captureBuilder(); if (['fsGenerate','fsRegenerate'].includes(id)) setTimeout(captureFreestyle,0); if (['fsCopy','fsSave'].includes(id)) captureFreestyle(); if (id === 'saveCustom') captureCustom(); }, true);
-  window.addEventListener('promptos:prompt-generated', (e) => e.detail && capture(e.detail)); window.addEventListener('promptos:prompt-executed', (e) => e.detail?.promptId && recordExecution(e.detail.promptId,e.detail).catch(console.error)); window.addEventListener('promptos:prompt-outcome', (e) => e.detail?.promptId && recordOutcome(e.detail.promptId,e.detail).catch(console.error));
+  window.addEventListener('promptos:prompt-generated', (e) => e.detail && capture(e.detail)); window.addEventListener('promptos:prompt-executed', (e) => e.detail?.promptId && recordExecution(e.detail.promptId,e.detail).catch(()=>{})); window.addEventListener('promptos:prompt-outcome', (e) => e.detail?.promptId && recordOutcome(e.detail.promptId,e.detail).catch(()=>{}));
 }
 
 function show() { document.querySelectorAll('.page').forEach((p) => p.classList.remove('on')); $('page-prompt-memory').classList.add('on'); document.querySelectorAll('.nav-item[data-page]').forEach((b) => b.classList.toggle('active', b.dataset.page === 'prompt-memory')); render(); }
-async function exportMemory() { const data = await exportPromptMemory(); const blob = new Blob([`${JSON.stringify(data,null,2)}\n`],{type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'promptos-prompt-memory.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),0); }
+async function exportMemory() { if(!admittedView())return;const epoch=identityEpoch;let data;try{data=await exportPromptMemory();}catch{return;}if(epoch!==identityEpoch||!admittedView())return; const blob = new Blob([`${JSON.stringify(data,null,2)}\n`],{type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'promptos-prompt-memory.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),0); }
 
 function mount() {
-  if ($('page-prompt-memory')) return; styles(); const main = document.querySelector('.main'); if (!main) return; main.appendChild(page()); document.body.appendChild(dialog()); nav(show); const lane = $('pmLane'); for (const item of Object.values(LANE_REGISTRY)) { const o = document.createElement('option'); o.value = item.id; o.textContent = `${item.title} · ${item.northStar}`; lane.appendChild(o); } lane.addEventListener('change',render); $('pmExport').addEventListener('click',exportMemory); $('pmClear').addEventListener('click',async()=>{if(confirm('Clear all Prompt Memory records stored in this browser? Export first if you need a backup.')){await clearPromptMemory();await render();}}); $('pmOutcomeForm').addEventListener('submit',saveOutcome); $('pmOutcomeClose').addEventListener('click',()=>$('pmOutcomeDialog').close()); $('pmOutcomeCancel').addEventListener('click',()=>$('pmOutcomeDialog').close()); window.addEventListener('promptos:prompt-memory-changed',render); wireCapture(); render();
+  if ($('page-prompt-memory')) return; styles(); const main = document.querySelector('.main'); if (!main) return; main.appendChild(page()); document.body.appendChild(dialog()); nav(show); const lane = $('pmLane'); for (const item of Object.values(LANE_REGISTRY)) { const o = document.createElement('option'); o.value = item.id; o.textContent = `${item.title} · ${item.northStar}`; lane.appendChild(o); } lane.addEventListener('change',render); $('pmExport').addEventListener('click',exportMemory); $('pmClear').addEventListener('click',async()=>{if(admittedView()&&confirm('Clear Prompt Memory for the currently verified account in this browser? Other account and older unscoped records will remain. Export first if needed.')){try{await clearPromptMemory();await render();}catch{/* Account changed or unavailable. */}}}); $('pmOutcomeForm').addEventListener('submit',saveOutcome); $('pmOutcomeClose').addEventListener('click',()=>$('pmOutcomeDialog').close()); $('pmOutcomeCancel').addEventListener('click',()=>$('pmOutcomeDialog').close()); window.addEventListener('promptos:prompt-memory-changed',render); for(const event of ['promptos:authed','promptos:guest','promptos:signedout','promptos:access-revoked'])window.addEventListener(event,()=>{identityEpoch++;clearSurface();});window.addEventListener('promptos:paid-workspace',render);wireCapture(); render();
 }
 
 window.PromptOSPromptMemory = Object.freeze({version:UI_VERSION,recordGeneratedPrompt,recordExecution,recordOutcome,listPrompts,exportPromptMemory,inferLane,laneContract,clearPromptMemory});

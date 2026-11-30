@@ -1,3 +1,4 @@
+import {enterGuestWorkspace} from './workspace-entry.mjs';
 import {mkdir, writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 
@@ -37,8 +38,23 @@ async function proveViewport(browser, {name, width, height}) {
   });
 
   await page.goto(BASE_URL, {waitUntil: 'domcontentloaded'});
-  await page.locator('#appShell').waitFor({state: 'visible'});
-  assert(await page.locator('#onboarding').isHidden(), `${name}: guest boot left onboarding visible`);
+  await page.locator('#welcomeScreen').waitFor({state: 'visible'});
+  assert(await page.locator('#onboarding').isHidden(), `${name}: onboarding skipped the welcome screen`);
+  await page.locator('[data-start-onboarding]').click();
+  await page.locator('#onboarding').waitFor({state: 'visible'});
+  assert(await page.locator('#welcomeScreen').isHidden(), `${name}: welcome screen remained after onboarding started`);
+  await enterGuestWorkspace(page);
+  const stateBoundary = await page.evaluate(() => {
+    const state = window.PromptOSState;
+    const malformed = JSON.parse('{"custom":[],"theme":"dark","__proto__":{"polluted":true}}');
+    const secret = state ? state.validateState({custom:[{id:'c_secret',title:'Token',sub:'',cat:'coding',platforms:['chatgpt'],body:'ghp_12345678901234567890'}],theme:'dark'}) : {findings:[]};
+    return {loaded:Boolean(state), schemaVersion:state?.SCHEMA_VERSION ?? null, prototypeRejected:state ? !state.validateState(malformed).ok : false, secretFound:Boolean(secret?.findings?.length)};
+  });
+  assert(stateBoundary.loaded && stateBoundary.schemaVersion === 1, `${name}: versioned prompt state boundary did not load`);
+  assert(stateBoundary.prototypeRejected, `${name}: prototype-bearing import was not rejected`);
+  assert(stateBoundary.secretFound, `${name}: secret scanner did not flag a token-like prompt`);
+
+  assert(await page.locator('#onboarding').isHidden(), `${name}: onboarding remained visible after paid admission`);
 
   await page.locator('#page-catalog.on').waitFor({state: 'visible'});
   const catalogSummary = await page.evaluate(() => window.__PROMPTOS_CATALOG_SUMMARY__);

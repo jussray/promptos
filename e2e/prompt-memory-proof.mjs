@@ -1,5 +1,6 @@
 import {mkdir, writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {enterGuestWorkspace,signInFixture} from './workspace-entry.mjs';
 
 const BASE_URL = process.env.PROMPTOS_BASE_URL || 'http://127.0.0.1:4173';
 const OUTPUT_DIR = process.env.PROMPTOS_MEMORY_PROOF_DIR || 'artifacts/promptos-prompt-memory-proof';
@@ -37,7 +38,7 @@ async function proveViewport(browser, {name, width, height}) {
   });
 
   await page.goto(BASE_URL, {waitUntil: 'domcontentloaded'});
-  await page.locator('#appShell').waitFor({state: 'visible'});
+  await enterGuestWorkspace(page);
   await waitForApi(page);
   await page.evaluate(async () => window.PromptOSPromptMemory.clearPromptMemory());
   await page.waitForFunction(async () => (await window.PromptOSPromptMemory.listPrompts()).length === 0);
@@ -108,11 +109,31 @@ async function proveViewport(browser, {name, width, height}) {
   // The proven card is the visual library surface; revision records remain outside it.
 
   await page.reload({waitUntil: 'domcontentloaded'});
-  await page.locator('#appShell').waitFor({state: 'visible'});
+  await enterGuestWorkspace(page);
   await waitForApi(page);
   await page.waitForFunction(async () => (await window.PromptOSPromptMemory.listPrompts({libraryVisibility: 'visual'})).length === 1);
   assert(await memoryCount(page, 'visual') === 1, `${name}: IndexedDB prompt memory did not survive reload`);
   assert(await memoryCount(page, 'revision') === 0, `${name}: reload changed library visibility`);
+
+  // Switch identities in the same browser profile: a second paid account must
+  // neither enumerate nor mutate the first account's local memory.
+  const firstId=await page.evaluate(async()=>(await window.PromptOSPromptMemory.listPrompts())[0].id);
+  await page.evaluate(()=>window.PromptOSAuth.signOut());
+  assert(await memoryCount(page)===0,`${name}: signed-out memory was readable`);
+  assert(await page.locator('#pmProvenGrid [data-prompt-memory-id]').count()===0,`${name}: private cards remained in DOM after sign-out`);
+  await signInFixture(page,'second-memory-owner');
+  await page.locator('#appShell').waitFor({state:'visible'});
+  assert(await memoryCount(page)===0,`${name}: second account saw first account memory`);
+  const rejected=await page.evaluate(async id=>{try{await window.PromptOSPromptMemory.recordOutcome(id,{founderIntentSatisfied:false});return false;}catch{return true;}},firstId);
+  assert(rejected,`${name}: cross-account outcome mutation was accepted`);
+  const other=await page.evaluate(async()=>window.PromptOSPromptMemory.recordGeneratedPrompt({title:'Second account fixture',promptText:'Private fixture for second account',ownerScope:'browser-local'}));
+  assert(other.id!==firstId,`${name}: second account record reused first identity`);
+  assert(await memoryCount(page)===1,`${name}: second account write was not isolated`);
+  await page.evaluate(()=>window.PromptOSAuth.signOut());
+  await signInFixture(page,'test-owner');
+  await page.locator('#appShell').waitFor({state:'visible'});
+  assert(await memoryCount(page,'visual')===1,`${name}: first account's record was not restored`);
+  assert(await memoryCount(page)===1,`${name}: second account leaked into first account`);
 
   const afterReload = await page.evaluate(async () => (await window.PromptOSPromptMemory.listPrompts())[0]);
   assert(afterReload.laneId === 'content.creation', `${name}: lane drifted after reload`);

@@ -2,8 +2,8 @@
  * auth.js — PromptOS Auth + Analytics + Persistence Truth
  *
  * Boot behaviour:
- *   • App opens immediately as Guest — no sign-in wall.
- *   • Google sign-in is optional (topbar chip shows “Sign in” button).
+ *   • Public welcome and five-template guest preview before authentication.
+ *   • Google sign-in and paid entitlement are required for the full workspace.
  *   • Signing in upgrades the session in-place.
  *
  * Persistence authority (app state — stars, custom prompts, theme):
@@ -49,6 +49,7 @@
   if (!Array.isArray(window.PROMPTS)) window.PROMPTS = [];
 
   var CLIENT_ID = '813638397474-6pibutsimcafimrcttq7idnmugsin01c.apps.googleusercontent.com';
+  var verifiedIdToken = null; // Verified by Worker on each paid action, not trusted in the browser.
   var ANALYTICS_ENDPOINT = '';
 
   var persistenceAuthority = Object.freeze({
@@ -252,6 +253,7 @@
   }
 
   function renderGuestChip() {
+    document.body.classList.remove('signed-in');
     var chip = qs('#userChip');
     if (!chip) return;
     chip.innerHTML = '';
@@ -286,6 +288,7 @@
   }
 
   function renderUserChip(user) {
+    document.body.classList.add('signed-in');
     var chip = qs('#userChip');
     if (!chip) return;
     chip.innerHTML = '';
@@ -326,16 +329,72 @@
     return el;
   }
 
-  function bootAsGuest() {
-    var ob = qs('#onboarding');
+  var accessGeneration = 0;
+  var currentAccess = null;
+
+  function lockWorkspace() {
     var app = qs('#appShell');
-    if (ob) ob.style.display = 'none';
-    if (app) app.style.display = '';
-    SESSION.user = null;
-    SESSION.startedAs = 'guest';
-    renderGuestChip();
-    logEvent('guest_session_started');
-    window.dispatchEvent(new CustomEvent('promptos:guest'));
+    if (app) { app.inert = true; app.style.display = 'none'; }
+    var modal = qs('#modalWrap');
+    if (modal) modal.classList.remove('open');
+    var catalogDialog = qs('#catalogDialog');
+    if (catalogDialog && catalogDialog.open && typeof catalogDialog.close === 'function') catalogDialog.close();
+    document.body.style.overflow = '';
+    document.body.classList.remove('paid-workspace');
+  }
+
+  function showWelcome() {
+    lockWorkspace();
+    if (qs('#welcomeScreen')) qs('#welcomeScreen').style.display = 'flex';
+    if (qs('#onboarding')) qs('#onboarding').style.display = 'none';
+    if (qs('#beginnerLibrary')) qs('#beginnerLibrary').hidden = true;
+    if (qs('#accountBilling')) qs('#accountBilling').hidden = true;
+  }
+
+  function showOnboarding(access) {
+    lockWorkspace();
+    if (qs('#welcomeScreen')) qs('#welcomeScreen').style.display = 'none';
+    if (qs('#onboarding')) qs('#onboarding').style.display = 'flex';
+    if (qs('#beginnerLibrary')) qs('#beginnerLibrary').hidden = access === 'paid';
+    if (qs('#accountBilling')) qs('#accountBilling').hidden = !verifiedIdToken;
+    var subscription = qs('#billingUpgrade');
+    if (subscription) {
+      var canCheckSubscription = access === 'free' && window.PromptOSBilling?.hasBillingEndpoint === true;
+      subscription.hidden = !canCheckSubscription;
+      subscription.disabled = !canCheckSubscription;
+    }
+  }
+
+  function showWorkspace() {
+    if (currentAccess !== 'paid' || !verifiedIdToken) return;
+    if (qs('#welcomeScreen')) qs('#welcomeScreen').style.display = 'none';
+    if (qs('#onboarding')) qs('#onboarding').style.display = 'none';
+    if (qs('#beginnerLibrary')) qs('#beginnerLibrary').hidden = true;
+    if (qs('#accountBilling')) qs('#accountBilling').hidden = true;
+    var app = qs('#appShell');
+    if (app) { app.inert = false; app.style.display = ''; }
+    document.body.classList.add('paid-workspace');
+  }
+
+  async function refreshWorkspace() {
+    var credential = verifiedIdToken;
+    var generation = ++accessGeneration;
+    if (!credential) return;
+    var access = null;
+    try {
+      if (window.PromptOSBilling) access = await window.PromptOSBilling.accessStatus();
+    } catch { /* Provider outage does not unlock any library. */ }
+    if (generation !== accessGeneration || credential !== verifiedIdToken) return;
+    var previous = currentAccess;
+    currentAccess = access;
+    if (access !== 'paid') {
+      showOnboarding(access === 'free' ? 'free' : null);
+      if (previous === 'paid') window.dispatchEvent(new CustomEvent('promptos:access-revoked'));
+      return;
+    }
+    renderUserChip(SESSION.user);
+    showWorkspace();
+    window.dispatchEvent(new CustomEvent('promptos:paid-workspace'));
   }
 
   function triggerGoogleSignIn() {
@@ -350,6 +409,10 @@
     if (!response || !response.credential) return;
     var payload = decodeJwt(response.credential);
     if (!payload) return;
+    accessGeneration++;
+    currentAccess = null;
+    verifiedIdToken = response.credential;
+    showOnboarding(null);
 
     var wasGuest = SESSION.startedAs === 'guest' && SESSION.user === null;
     SESSION.user = {
@@ -359,13 +422,17 @@
       picture: payload.picture || ''
     };
 
-    renderUserChip(SESSION.user);
     logEvent('google_signin_success');
     if (wasGuest) logEvent('guest_to_google_upgrade');
     window.dispatchEvent(new CustomEvent('promptos:authed', { detail: SESSION.user }));
+    refreshWorkspace();
   };
 
   function signOut() {
+    accessGeneration++;
+    currentAccess = null;
+    verifiedIdToken = null;
+    showWelcome();
     SESSION.user = null;
     SESSION.startedAs = 'guest';
     if (window.google && google.accounts && google.accounts.id) {
@@ -408,13 +475,47 @@
     document.head.appendChild(s);
   }
 
-  window.PromptOSAuth = { signOut: signOut, getUser: function () { return SESSION.user; }, isGuest: function () { return SESSION.user === null; } };
+  window.PromptOSAuth = { signOut: signOut, signIn: triggerGoogleSignIn, getIdToken: function () { return verifiedIdToken; }, getUser: function () { return SESSION.user; }, isGuest: function () { return SESSION.user === null; } };
   window.promptOSSignOut = signOut;
   window.promptOSSession = SESSION;
 
+  // Home sign-up card (guest only): delegates to the same Google sign-in the topbar chip uses.
+  document.addEventListener('click', function (e) {
+    var start = e.target && e.target.closest ? e.target.closest('[data-start-onboarding]') : null;
+    var googleButton = e.target && e.target.closest ? e.target.closest('[data-google-signin]') : null;
+    if (start) { if (currentAccess === 'paid') showWorkspace(); else showOnboarding(currentAccess); }
+    if (googleButton) triggerGoogleSignIn();
+  });
+
+  window.addEventListener('focus', refreshWorkspace);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) refreshWorkspace(); });
+  setInterval(function(){ if (verifiedIdToken) refreshWorkspace(); }, 60000);
+
+  function compileGuestPrompt(event) {
+    event.preventDefault();
+    var templates = [
+      'Explain this topic in plain language, with an example and three key takeaways.',
+      'Break this goal into manageable steps. Ask about missing requirements and suggest a first step.',
+      'Review this draft for clarity and organization. Preserve my meaning and explain suggested changes.',
+      'Review this work against the stated goal. Identify strengths, gaps and one practical improvement.',
+      'Draft a concise, respectful message about this topic. Include the purpose and next step.'
+    ];
+    var index = qs('#guestPromptTemplate').value;
+    var context = qs('#guestPromptContext').value.trim();
+    var output = qs('#guestPromptOutput');
+    if (!/^[0-4]$/.test(index) || !context || context.length > 1000) {
+      output.textContent = 'Choose a beginner template and enter up to 1000 characters of context.';
+      return;
+    }
+    output.textContent = templates[Number(index)] + '\n\nContext:\n' + context;
+  }
+
   function boot() {
-    initVisitorIdentification();
-    bootAsGuest();
+    qs('#guestPromptForm')?.addEventListener('submit', compileGuestPrompt);
+    qs('#billingRecheck')?.addEventListener('click', refreshWorkspace);
+    qs('#onboardingSignOut')?.addEventListener('click', signOut);
+    if (!document.querySelector('meta[name="promptos-no-visitor-tracking"]')) initVisitorIdentification();
+    showWelcome();
     renderPersistenceAuthority();
     loadGIS();
   }

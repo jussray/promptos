@@ -7,6 +7,8 @@ import {
   providerStates,
 } from './providers.js';
 import { executeOptimizerExperiment } from './optimizer-executor.js';
+import { handlePromptPaywall } from './prompt-paywall.js';
+import { billingCors } from './billing-cors.mjs';
 
 /**
  * PromptOS Analytics + bounded provider Worker.
@@ -73,6 +75,7 @@ async function runtimeProof(request, env) {
       provider,
       prompt: `Return exactly ${RUNTIME_PROOF_MARKER} and nothing else.`,
       sensitivity: 'standard',
+      source: 'founder',
     });
     if (result.text.trim() !== RUNTIME_PROOF_MARKER) {
       return json({ error: 'provider proof marker mismatch' }, 502);
@@ -97,10 +100,16 @@ export default {
     const url    = new URL(request.url);
     const method = request.method.toUpperCase();
 
+    if (url.pathname.startsWith('/billing/') || ['/prompts/admit','/prompts/library','/prompts/memory','/prompts/catalog','/prompts/compile','/prompts/builder','/prompts/freestyle','/prompts/quick','/prompts/quick/open'].includes(url.pathname)) {
+      const cors = billingCors(request);
+      if (!cors.allowed) return new Response(null, { status: 403, headers: cors.headers });
+      if (method === 'OPTIONS') return new Response(null, { status: 204, headers: cors.headers });
+      return handlePromptPaywall(request, env, url.pathname, cors.headers);
+    }
+
     if (method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
-
 
     if (url.pathname === '/runtime-identity' && method === 'GET') {
       if (!env.PROMPTOS_AI_OPERATOR_KEY) return json({ error: 'provider lane not configured' }, 503);
@@ -145,7 +154,7 @@ export default {
             throw new Error('unsupported Anthropic batch operation');
           }
         } else {
-          result = await invokeProvider(env, input);
+          result = await invokeProvider(env, { ...input, source: 'founder' });
         }
         return json({ service: 'promptos', result });
       } catch (error) {

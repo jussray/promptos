@@ -145,3 +145,21 @@ If those conditions are not met, keep working or leave the PR open with the exac
 Do not deploy, roll back production, run destructive migrations, alter auth/RLS, rotate or expose secrets, spend funds, publish externally, send external communications, delete user material, or change production routing without explicit approval for that exact action.
 
 Never delete Ray/Juss material without explicit approval for that specific deletion.
+
+## Reds rule — implant on sight (standing law, installed 2026-10-26)
+
+Any error or red that surfaces in this repository — CI/Actions failure,
+failing test, broken build, runtime defect — is diagnosed and fixed in the
+same flow it is seen, with the smallest reversible change, landed through
+this repo's normal gate and verified green on the exact head. A seen red is
+never parked as a report. Never merge over a blocked mandatory gate or a
+red exact head. A credential- or founder-gated red gets a full diagnosis
+plus the one unblocking action named — never silence, never a faked fix.
+Full charter: `.github/agents/reds-implant.agent.md`.
+
+
+## Accuracy-first speed and token efficiency
+
+For material work, load [the portable execution skill](skills/token-efficient-execution/SKILL.md) once per unchanged task; the current repository policy and verified FCR measurement protocol take precedence.
+
+Maintain reviewed portable skill instructions and versioned adoption receipts; do not create a competing benchmark authority. Use the approved FCR token-efficient execution measurement protocol at its verified revision. The DeepSeek comparison extension in FCR PR #1218 is a candidate, not approved policy. Compare equivalent tasks, record first useful answer and verified completion latency, median/p95, correctness, completion and total tokens including retries. Reject accuracy or mandatory-gate regressions. Batch independent reads, serialize dependent writes, reuse only current authorized evidence, and run focused then required checks. Unknown telemetry stays unknown. No paid benchmark, private fixture disclosure, or expanded authority is implied.
