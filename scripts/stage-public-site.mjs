@@ -16,6 +16,11 @@ if (!/^[0-9a-f]{40}$/.test(expectedHead)) {
   throw new Error('EXPECTED_HEAD_SHA must be an exact lowercase 40-character SHA');
 }
 
+// The legacy test artifact includes the complete premium runtime. Do not connect it to billing.
+if ((process.env.PROMPTOS_BILLING_API_URL || '').trim()) {
+  throw new Error('Paid billing configuration blocked: legacy static artifact exposes the premium catalog');
+}
+
 const publicFiles = [...PUBLIC_SITE_FILES];
 
 await rm(outputDir, { recursive: true, force: true });
@@ -27,18 +32,6 @@ for (const file of publicFiles) {
 
 const stagedIndexPath = path.join(outputDir, 'index.html');
 let index = await readFile(stagedIndexPath, 'utf8');
-const billingApiInput = (process.env.PROMPTOS_BILLING_API_URL || '').trim();
-if (billingApiInput) {
-  const billingApi = new URL(billingApiInput);
-  if (billingApi.protocol !== 'https:' || billingApi.username || billingApi.password ||
-      billingApi.search || billingApi.hash || !billingApi.hostname) {
-    throw new Error('PROMPTOS_BILLING_API_URL must be an HTTPS Worker endpoint without query or credentials');
-  }
-  const marker = '<meta name="promptos-billing-api" content="">';
-  if (!index.includes(marker)) throw new Error('public billing API configuration marker missing');
-  index = index.replace(marker,
-    '<meta name="promptos-billing-api" content="' + billingApi.href.replace(/\/$/, '') + '">');
-}
 
 if (index.includes('name="promptos-deploy-sha"')) {
   throw new Error('checked-in index.html must not contain a deployed SHA marker');
