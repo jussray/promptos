@@ -160,4 +160,6 @@ Full charter: `.github/agents/reds-implant.agent.md`.
 
 ## Accuracy-first speed and token efficiency
 
+For material work, load [the portable execution skill](skills/token-efficient-execution/SKILL.md) once per unchanged task; the current repository policy and verified FCR measurement protocol take precedence.
+
 Maintain reviewed portable skill instructions and versioned adoption receipts; do not create a competing benchmark authority. Use the approved FCR token-efficient execution measurement protocol at its verified revision. The DeepSeek comparison extension in FCR PR #1218 is a candidate, not approved policy. Compare equivalent tasks, record first useful answer and verified completion latency, median/p95, correctness, completion and total tokens including retries. Reject accuracy or mandatory-gate regressions. Batch independent reads, serialize dependent writes, reuse only current authorized evidence, and run focused then required checks. Unknown telemetry stays unknown. No paid benchmark, private fixture disclosure, or expanded authority is implied.
