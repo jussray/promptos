@@ -393,11 +393,7 @@
   }
 
   function triggerGoogleSignIn() {
-    if (window.google && google.accounts && google.accounts.id) {
-      google.accounts.id.prompt();
-    } else {
-      loadGIS(true);
-    }
+    return loadGIS(true);
   }
 
   window.__promptosGsiCallback = function (response) {
@@ -438,36 +434,62 @@
     window.dispatchEvent(new CustomEvent('promptos:signedout'));
   }
 
+  var gisInitialized = false;
+  var gisPromptPending = false;
+
   function initGIS() {
-    if (!window.google || !google.accounts || !google.accounts.id) {
-      setTimeout(initGIS, 150);
-      return;
-    }
+    if (!window.google || !google.accounts || !google.accounts.id) return false;
+    if (gisInitialized) return true;
     google.accounts.id.initialize({
       client_id: CLIENT_ID,
       callback: window.__promptosGsiCallback,
       auto_select: false,
       cancel_on_tap_outside: true
     });
+    gisInitialized = true;
+    return true;
   }
 
   function loadGIS(promptAfter) {
-    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
-    if (document.getElementById('gis-sdk')) {
-      if (promptAfter && window.google) google.accounts.id.prompt();
-      return;
+    var ready = !!(window.google && google.accounts && google.accounts.id);
+    if (!ready && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) return false;
+    if (promptAfter) gisPromptPending = true;
+    function deliverPrompt() {
+      if (gisPromptPending) {
+        gisPromptPending = false;
+        google.accounts.id.prompt();
+      }
     }
+    function failed(script) {
+      gisPromptPending = false;
+      if (script) script.remove();
+      console.error('[PromptOS auth] GIS SDK failed to load or initialize');
+    }
+    if (ready) {
+      try {
+        if (!initGIS()) return false;
+        deliverPrompt();
+        return true;
+      } catch (error) {
+        failed(document.getElementById('gis-sdk'));
+        return false;
+      }
+    }
+    if (document.getElementById('gis-sdk')) return true;
     var s = document.createElement('script');
     s.id = 'gis-sdk';
     s.src = 'https://accounts.google.com/gsi/client';
     s.async = true;
     s.defer = true;
     s.onload = function () {
-      initGIS();
-      if (promptAfter) setTimeout(function () { google.accounts.id.prompt(); }, 200);
+      try {
+        if (!initGIS()) { failed(s); return; }
+        deliverPrompt();
+      } catch (error) { failed(s); }
     };
-    s.onerror = function () { console.error('[PromptOS auth] GIS SDK failed to load'); };
+    s.onerror = function () { failed(s); };
     document.head.appendChild(s);
+    return true;
   }
 
   window.PromptOSAuth = { signOut: signOut, signIn: triggerGoogleSignIn, getIdToken: function () { return verifiedIdToken; }, getUser: function () { return SESSION.user; }, isGuest: function () { return SESSION.user === null; } };

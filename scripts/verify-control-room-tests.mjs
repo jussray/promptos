@@ -188,6 +188,8 @@ for (const file of promptModules) {
 
 const appRuntime = await readFile(APP_RUNTIME, 'utf8');
 const authRuntime = await readFile(AUTH_RUNTIME, 'utf8');
+const googleSigninPaidTests = spawnSync(process.execPath, ['--test', 'scripts/google-signin-paid-retry.test.mjs'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+if (googleSigninPaidTests.status !== 0) errors.push('Google sign-in / paid access regression failed: ' + (googleSigninPaidTests.stdout || googleSigninPaidTests.stderr || '').trim().slice(0, 800));
 const indexShell = await readFile('index.html', 'utf8');
 const browserRuntime = `${appRuntime}\n${authRuntime}\n${indexShell}`;
 const presentGistMarkers = FORBIDDEN_BROWSER_GIST_MARKERS.filter((marker) => browserRuntime.includes(marker));
