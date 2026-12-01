@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Public Worker origin must be verified and configured before checkout can run. -->
+<meta name="promptos-billing-api" content="">
+<meta name="promptos-durable-library" content="disabled">
 <title>Jussray PromptOS</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='rgb(79,152,163)'/%3E%3Ctext%20x='16'%20y='23'%20font-family='monospace'%20font-size='18'%20font-weight='800'%20fill='white'%20text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -380,6 +383,61 @@ body.signed-in .signup-card{display:none}
 @media(max-width:560px){.signup-actions{width:100%}.signup-google{flex:1;justify-content:center}}
 </style>
 <link rel="stylesheet" href="./styles/cinematic-direction.css">
+<style>
+/* ── Mockup pieces (additive, dark theme): 10 Established Prompts, status strip, wide two-column home.
+   Leaves the Nov 5 approved surface (hero, account card copy/behaviour, nav, cinematic CSS) as it is.
+   Rollback: delete this style block, the two marked sections in .main, and wireEstablished in parts/app.js. ── */
+.established,.status-strip{display:none}
+.main:has(.page.on:not(#page-catalog):not(#page-library)) :is(.established,.status-strip){display:none!important}
+[data-theme="dark"] .established{display:block;margin:0 0 14px;padding:clamp(14px,1.4vw,22px);border-radius:18px;border:1px solid var(--border-2);background:linear-gradient(135deg,rgba(9,24,48,.68),rgba(2,11,29,.74));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.est-head{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.est-head>svg{width:32px;height:32px;flex:0 0 auto;color:#cfe0ff}
+.est-head h2{font-family:var(--sans);font-size:clamp(17px,1.6vw,24px);font-weight:700;color:#fff;letter-spacing:-.01em;line-height:1.2}
+.est-head p{font-size:clamp(12px,1vw,14px);color:var(--text-muted)}
+.est-head .viewall{margin-left:auto}
+.est-list{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.est-row{width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid rgba(140,190,255,.2);background:rgba(12,20,46,.62);color:var(--text);transition:border-color var(--t),box-shadow var(--t)}
+.est-row:hover:not(:disabled),.est-row:focus-visible{border-color:var(--primary);box-shadow:0 0 16px var(--primary-dim)}
+.est-row:disabled{opacity:.55;cursor:not-allowed}
+.est-ic{width:38px;height:38px;display:grid;place-items:center}
+.est-ic svg{width:30px;height:30px;filter:drop-shadow(0 0 7px currentColor)}
+.est-text{display:flex;flex-direction:column;min-width:0}
+.est-text b{font-size:clamp(12.5px,1vw,14.5px);font-weight:700;color:#fff;letter-spacing:.02em}
+.est-text small{font-size:clamp(11.5px,.9vw,13px);color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.est-go{width:30px;height:30px;border-radius:50%;border:1px solid rgba(180,210,255,.4);display:grid;place-items:center;color:#eaf2ff}
+.est-go svg{width:15px;height:15px}
+.est-missing{font-size:11px;color:#ffb36b}
+[data-theme="dark"] .status-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.ss-item{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:11px 13px;border-radius:14px;border:1px solid var(--border-2);background:linear-gradient(135deg,rgba(9,24,48,.68),rgba(2,11,29,.74));color:var(--text);min-width:0}
+button.ss-item:hover{border-color:var(--primary)}
+.ss-item>svg{grid-row:1/3;width:24px;height:24px;color:var(--primary)}
+.ss-dot{grid-row:1/3;width:11px;height:11px;margin:0 6px;border-radius:50%;background:var(--primary);box-shadow:0 0 10px var(--primary)}
+.ss-item b{font-size:13.5px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-item small{font-size:12px;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* wide screens: frame widens; the account card takes the right column while it is shown (guests) */
+@media(min-width:1100px){
+  [data-theme="dark"] .app{max-width:1480px}
+  [data-theme="dark"] .main{display:grid;grid-template-columns:minmax(0,1fr);column-gap:22px;align-content:start}
+  [data-theme="dark"] .main>*{grid-column:1/-1}
+  html[data-theme="dark"] body:not(.signed-in) .main{grid-template-columns:minmax(0,1fr) minmax(300px,360px)}
+  html[data-theme="dark"] body:not(.signed-in) .main>.hero{grid-row:1}
+  html[data-theme="dark"] body:not(.signed-in) .main>:is(.askbar,.tiles,.established){grid-column:1;max-width:none;margin-left:0;margin-right:0}
+  html[data-theme="dark"] body:not(.signed-in) .main>.askbar{grid-row:2}
+  html[data-theme="dark"] body:not(.signed-in) .main>.tiles{grid-row:3}
+  html[data-theme="dark"] body:not(.signed-in) .main>.established{grid-row:4}
+  html[data-theme="dark"] body:not(.signed-in) .main>.signup-card{grid-column:2;grid-row:2/span 3;align-self:start;flex-direction:column;align-items:stretch;padding:22px}
+  html[data-theme="dark"] body:not(.signed-in) .main>.signup-card h3{font-size:22px}
+  html[data-theme="dark"] body:not(.signed-in) .main>.signup-card p{font-size:13.5px;margin-top:6px}
+  html[data-theme="dark"] body:not(.signed-in) .signup-actions{flex-direction:column;align-items:stretch}
+  html[data-theme="dark"] body:not(.signed-in) .signup-actions>*{justify-content:space-between;padding:12px 16px;font-size:14px}
+  html[data-theme="dark"] body:not(.signed-in) .signup-google{justify-content:center}
+  html[data-theme="dark"] body:not(.signed-in) .main>.status-strip{grid-row:5}
+  html[data-theme="dark"] body:not(.signed-in) .main>.home-panels{grid-row:6}
+}
+@media(max-width:1099px){[data-theme="dark"] .status-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.est-list{grid-template-columns:1fr}[data-theme="dark"] .status-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.est-text small{white-space:normal}.est-head .viewall{margin-left:44px}}
+</style>
 </head>
 <body>
 
@@ -388,14 +446,14 @@ body.signed-in .signup-card{display:none}
     <div style="color:var(--primary);font:700 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;">PromptOS · Welcome</div>
     <h1 id="welcomeTitle" tabindex="-1" style="margin:18px 0 14px;font-size:clamp(38px,8vw,72px);line-height:.98;letter-spacing:-.055em;">Turn a thought into something you can use.</h1>
     <p style="max-width:56ch;color:var(--text-muted);font-size:clamp(16px,2vw,19px);line-height:1.6;">Organize prompts, shape workflows, and keep useful instructions ready for the next time you need them.</p>
-    <button type="button" data-start-onboarding style="margin-top:28px;padding:13px 20px;border:0;border-radius:12px;background:linear-gradient(135deg,#38eaa0,#22c77f);color:#03140d;font:700 14px var(--sans);cursor:pointer;box-shadow:0 0 22px var(--primary-glow);">Start here <span aria-hidden="true">→</span></button>
-    <p style="margin-top:16px;color:var(--text-faint);font-size:12px;">Next, choose guest access or Google sign-in.</p>
+    <button type="button" data-start-onboarding style="margin-top:28px;padding:13px 20px;border:0;border-radius:12px;background:linear-gradient(135deg,#38eaa0,#22c77f);color:#03140d;font:700 14px var(--sans);cursor:pointer;box-shadow:0 0 22px var(--primary-glow);">Try 5 beginner prompts <span aria-hidden="true">→</span></button>
+    <p style="margin-top:16px;color:var(--text-faint);font-size:12px;">Try five beginner prompts without an account. Subscribe for advanced workflows and your personal library.</p>
   </section>
 </main>
 
 <!-- ═══════════════════════════════════════════════════════
-     ONBOARDING SCREEN — choose guest access or Google sign-in
-     auth.js advances to #appShell after guest choice or Google sign-in
+     ONBOARDING SCREEN — verified account and subscription
+     auth.js advances to #appShell only after server-confirmed paid access
      ═══════════════════════════════════════════════════════ -->
 <div id="onboarding" role="main" aria-label="PromptOS onboarding" style="display:none;min-height:100vh;background:var(--bg);align-items:center;justify-content:center;padding:24px;">
   <div style="width:min(460px,100%);display:flex;flex-direction:column;align-items:center;">
@@ -429,27 +487,56 @@ body.signed-in .signup-card{display:none}
         <div style="width:32px;height:32px;flex-shrink:0;border-radius:8px;background:rgba(253,171,67,.1);display:grid;place-items:center;font-size:15px;">☁️</div>
         <div>
           <div style="font-weight:600;font-size:13px;margin-bottom:2px;">Yours to keep</div>
-          <div style="color:var(--text-muted);font-size:12px;line-height:1.5;">Stars, custom prompts, and preferences stay in this browser session. Use Export / Import to back up or move them.</div>
+          <div style="color:var(--text-muted);font-size:12px;line-height:1.5;">Personal saving and import require a paid account. Persistent storage is not yet connected in this test build.</div>
         </div>
       </div>
     </div>
 
     <div style="width:100%;display:grid;gap:10px;margin-bottom:14px;">
-      <button type="button" data-continue-as-guest style="width:100%;padding:12px 16px;border:1px solid var(--border-2);border-radius:12px;background:var(--surface);color:var(--text);font:600 13px var(--sans);cursor:pointer;">Continue as guest</button>
       <button type="button" data-google-signin style="width:100%;padding:12px 16px;border:0;border-radius:12px;background:linear-gradient(135deg,#38eaa0,#22c77f);color:#03140d;font:700 13px var(--sans);cursor:pointer;">Continue with Google</button>
     </div>
 
+    <section id="beginnerLibrary" hidden aria-label="Free beginner prompt library" style="width:100%;margin:12px 0;">
+      <h2>Beginner library</h2>
+      <p>Try these five fixed templates. Basic compilation is free; advanced recipes and personal saving require a subscription.</p>
+      <details><summary>Understand a topic</summary><p>Explain [topic] in plain language, with an example and three key takeaways.</p></details>
+      <details><summary>Plan a project</summary><p>Help me break [goal] into manageable steps. Ask about missing requirements and suggest a first step.</p></details>
+      <details><summary>Improve my writing</summary><p>Review [draft] for clarity and organization. Preserve my meaning and explain your suggested changes.</p></details>
+      <details><summary>Learn from feedback</summary><p>Review [work] against [goal]. Identify strengths, gaps and one practical improvement.</p></details>
+      <details><summary>Write a clear message</summary><p>Draft a concise, respectful message about [topic]. Include the purpose and next step.</p></details>
+      <form id="guestPromptForm" style="display:grid;gap:10px;margin:16px 0;">
+        <label for="guestPromptTemplate">Choose a beginner template</label>
+        <select id="guestPromptTemplate"><option value="0">Understand a topic</option><option value="1">Plan a project</option><option value="2">Improve my writing</option><option value="3">Learn from feedback</option><option value="4">Write a clear message</option></select>
+        <label for="guestPromptContext">Your topic or context</label>
+        <textarea id="guestPromptContext" maxlength="1000" required rows="3"></textarea>
+        <button id="guestPromptCompile" class="mini-btn" type="submit">Compile beginner prompt</button>
+        <pre id="guestPromptOutput" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere;"></pre>
+        <button type="button" class="mini-btn" data-google-signin>Sign in to check your workspace access</button>
+      </form>
+    </section>
+    <section id="accountBilling" hidden style="width:100%;margin:12px 0;">
+        <p id="billingStatus" role="status" aria-live="polite">Verify your account to check access.</p>
+        <button type="button" class="mini-btn" id="billingUpgrade" hidden disabled>Check subscription availability</button>
+        <div id="billingConsent" hidden>
+          <p id="billingOfferSummary" role="status"></p>
+          <p><a id="billingTerms" target="_blank" rel="noopener noreferrer">Read subscription terms</a></p>
+          <p><label><input type="checkbox" id="billingRenewalConsent"> I accept the displayed terms and automatic monthly renewal in sandbox mode.</label></p>
+          <button type="button" class="mini-btn" id="billingCheckout" disabled>Continue to Stripe test checkout</button>
+        </div>
+      <button type="button" id="billingRecheck" class="mini-btn">Check account access</button>
+      <button type="button" id="onboardingSignOut" class="mini-btn">Sign out</button>
+    </section>
     <p style="font-size:11px;color:var(--text-faint);text-align:center;max-width:36ch;line-height:1.6;">
-      Google sign-in is optional. You can start in guest mode and choose whether to sign in later.
+      Guests and free accounts can try five beginner prompts. Full workspace access requires an active subscription.
     </p>
 
   </div>
 </div>
 
 <!-- ═══════════════════════════════════════════════════════
-     APP SHELL — hidden until auth.js clears sign-in
+     APP SHELL — hidden until server confirms paid access
      ═══════════════════════════════════════════════════════ -->
-<div id="appShell" style="display:none;">
+<div id="appShell" inert style="display:none;">
 <div class="app">
   <header class="topbar">
     <div class="logo"><span class="mark"><svg class="logo-cube" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="cglogo-cube" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9dffd6"/><stop offset="1" stop-color="#12a566"/></linearGradient><filter id="cflogo-cube" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#cflogo-cube)"><path d="M60 6 108 33v54L60 114 12 87V33Z" fill="rgba(20,120,80,.35)" stroke="url(#cglogo-cube)" stroke-width="3.4"/><path d="M60 6v54m0 0L12 33m48 27 48-27M60 60v54" stroke="url(#cglogo-cube)" stroke-width="2.2" fill="none"/><path d="M60 24 92 42v36L60 96 28 78V42Z" fill="rgba(5,30,22,.75)" stroke="#b6ffe0" stroke-width="1.8"/><path d="M60 24v36M28 42l32 18 32-18" stroke="#b6ffe0" stroke-width="1.3" fill="none"/></g></svg></span><span class="wordmark">Prompt<span class="os">OS</span></span></div>
@@ -476,7 +563,7 @@ body.signed-in .signup-card{display:none}
     <button class="nav-item" id="importBtn">⬆️ Import JSON</button>
     <input type="file" id="importFile" accept="application/json" hidden>
     <button class="nav-item" id="resetBtn">🗑 Reset saved state</button>
-    <div class="side-foot">Stars, custom prompts &amp; theme persist across sessions.</div>
+    <div class="side-foot">Session-only browser state. Use explicit export/import recovery. Never paste secrets.</div>
   </aside>
 
   <nav class="mobile-nav" id="mobileNav">
@@ -529,6 +616,30 @@ body.signed-in .signup-card{display:none}
           <button type="button" class="signup-soon" disabled>Email <em>Soon</em></button>
         </div>
       </section>
+      <!-- mockup pieces (additive): 10 established prompts, each opening a real library prompt by id -->
+      <section class="established" id="homeEstablished" aria-labelledby="estTitle">
+        <header class="est-head"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6 3h8l4 4v14H6Z'/><path d='M14 3v4h4M9 12h6M9 16h6'/></svg><div><h2 id="estTitle">10 Established Prompts</h2><p>Real prompts from the PromptOS library.</p></div><button type="button" class="viewall" data-go="library">View all →</button></header>
+        <ol class="est-list">
+          <li><button type="button" class="est-row" data-est="206"><span class="est-ic" style="color:#d08bff"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' fill='#d08bff' fill-opacity='.16'><path d='M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1Z'/><path d='M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1V5a2 2 0 0 1 3-1Z'/><path d='M8 9h2M14 13h2M8 15h2'/></svg></span><span class="est-text"><b>1. ULTRATHINK</b><small>High-effort one-turn pass on a hard irreversible call</small></span><span class="est-go"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 12h14M13 6l6 6-6 6'/></svg></span></button></li>
+          <li><button type="button" class="est-row" data-est="402"><span class="est-ic" style="color:#ffcf4d"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' fill='#ffcf4d' fill-opacity='.16'><path d='M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5Z'/><path d='M5 19h14'/></svg></span><span class="est-text"><b>2. GODMODE</b><small>Challenge, smallest fix, verify, report — per-seat format</small></span><span class="est-go"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 12h14M13 6l6 6-6 6'/></svg></span></button></li>
+          <li><button type="button" class="est-row" data-est="189"><span class="est-ic" style="color:#8f8bff"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' fill='#8f8bff' fill-opacity='.16'><path d='M5 20V12M10 20V8M15 20v-6M20 20V4'/></svg></span><span class="est-text"><b>3. MARKET MAP</b><small>What are they actually doing, not what they say</small></span><span class="est-go"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 12h14M13 6l6 6-6 6'/></svg></span></button></li>
+          <li><button type="button" class="est-row" data-est="198"><span class="est-ic" style="color:#b48cff"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' fill='#b48cff' fill-opacity='.16'><path d='M12 3 20 7.5v9L12 21l-8-4.5v-9Z'/><path d='M12 12 20 7.5M12 12 4 7.5M12 12v9'/></svg></span><span class="est-text"><b>4. PRODUCT BUILDER</b><small>Break a feature into a file-level task tree before writing code</small></span><span class="est-go"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 12h14M13 6l6 6-6 6'/></svg></span></button></li>
+          <li><button type="button" class="est-row" data-est="182"><span class="est-ic" style="color:#c48cff"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' fill='#c48cff' fill-opacity='.16'><path d='M4 8h3l2-3h6l2 3h3v11H4Z'/><circle cx='12' cy='13' r='3.5'/></svg></span><span class="est-text"><b>5. CONTENT ENGINE</b><small>Structure a Twitter/X thread that holds attention to the end</small></span><span class="est-go"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 12h14M13 6l6 6-6 6'/></svg></span></button></li>
+          <li><button type="button" class="est-row" data-est="175"><span class="est-ic" style="color:#3de6a5"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' fill='#3de6a5' fill-opacity='.16'><circle cx='12' cy='12' r='9'/><path d='M15 8.5c-.6-1-1.8-1.5-3-1.5-1.7 0-3 .9-3 2.3 0 3.2 6 1.7 6 5 0 1.4-1.4 2.4-3 2.4-1.4 0-2.6-.6-3.2-1.6M12 5.5v13'/></svg></span><span class="est-text"><b>6. MONEY ROUTER</b><small>Attack your pricing model before customers do</small></span><span class="est-go"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 12h14M13 6l6 6-6 6'/></svg></span></button></li>
+          <li><button type="button" class="est-row" data-est="204"><span class="est-ic" style="color:#6cb8ff"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' fill='#6cb8ff' fill-opacity='.16'><circle cx='11' cy='11' r='6.5'/><path d='m20 20-4.4-4.4'/></svg></span><span class="est-text"><b>7. AUDIT &amp; FIX</b><small>Deepest structural risk in the codebase — one high-effort pass</small></span><span class="est-go"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 12h14M13 6l6 6-6 6'/></svg></span></button></li>
+          <li><button type="button" class="est-row" data-est="177"><span class="est-ic" style="color:#a28cff"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' fill='#a28cff' fill-opacity='.16'><path d='M14 4c3 0 6 1 6 1s1 3 1 6c-2 3-6 6-9 7l-6-6c1-3 4-7 8-8Z'/><circle cx='15' cy='9' r='1.6'/><path d='M6 12l-3 1 2 3M12 18l-1 3-3-2M5 19l3-3'/></svg></span><span class="est-text"><b>8. LAUNCH PLAN</b><small>Kill the launch plan before it kills you</small></span><span class="est-go"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 12h14M13 6l6 6-6 6'/></svg></span></button></li>
+          <li><button type="button" class="est-row" data-est="88"><span class="est-ic" style="color:#5fe38e"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' fill='#5fe38e' fill-opacity='.16'><path d='M5 19c0-8 5-14 15-14 0 10-6 15-14 15'/><path d='M5 19 14 10'/></svg></span><span class="est-text"><b>9. GROWTH LOOP</b><small>ICE score your backlog, kill the tail</small></span><span class="est-go"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 12h14M13 6l6 6-6 6'/></svg></span></button></li>
+          <li><button type="button" class="est-row" data-est="197"><span class="est-ic" style="color:#b9a0ff"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' fill='#b9a0ff' fill-opacity='.16'><circle cx='12' cy='8' r='4'/><path d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/></svg></span><span class="est-text"><b>10. FUTURE YOU</b><small>Set direction for the year, not just goals</small></span><span class="est-go"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 12h14M13 6l6 6-6 6'/></svg></span></button></li>
+        </ol>
+      </section>
+      <!-- status strip: live counts from the running app, nothing hard-coded -->
+      <nav class="status-strip" aria-label="PromptOS status">
+        <div class="ss-item"><i class="ss-dot" aria-hidden="true"></i><b>PromptOS Status</b><small>Session only</small></div>
+        <button type="button" class="ss-item" data-go="catalog"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='4' y='4' width='16' height='16' rx='3'/><path d='M9 4v16M4 10h5'/></svg><b>Prompt Catalog</b><small id="ssCatalog">Loading catalog…</small></button>
+        <button type="button" class="ss-item" data-go="mission"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='5.5' r='2.4'/><circle cx='5.5' cy='18' r='2.4'/><circle cx='18.5' cy='18' r='2.4'/><path d='m11 7.7-4.4 8M13 7.7l4.4 8'/></svg><b>Workflows</b><small>Mission compiler</small></button>
+        <button type="button" class="ss-item" data-go="library" data-q="agent"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='5' y='8' width='14' height='11' rx='3'/><path d='M12 4v4M9 13h.01M15 13h.01M3 13v2M21 13v2'/></svg><b>Agents</b><small>Agent prompts</small></button>
+        <button type="button" class="ss-item" data-go="builder"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5Z'/></svg><b>Tools</b><small>Builder &amp; benchmarks</small></button>
+      </nav>
       <div class="home-panels">
         <section class="hpanel" aria-label="Recent prompts">
           <h3>Recent Prompts <button type="button" class="viewall" id="viewAll">View all →</button></h3>
@@ -665,7 +776,8 @@ body.signed-in .signup-card{display:none}
       <div class="page-head">
         <div class="crumb">promptos <span>/</span> <b>my-prompts</b></div>
         <h2>My Prompts</h2>
-        <p>Your own prompts, saved to this app's storage. They show up in the Library under the <b>custom</b> filter.</p>
+        <p id="personalLibraryStatus">Save and import personal prompts with a verified paid account. The beginner library is free; this workspace requires paid access. Custom prompts currently remain session-only, with Export / Import for backup.</p>
+
       </div>
       <div class="split">
         <div class="panel">
@@ -721,22 +833,22 @@ body.signed-in .signup-card{display:none}
 </div><!-- /#appShell -->
 
 <!-- MODAL -->
-<div class="modal-wrap" id="modalWrap" role="dialog" aria-modal="true">
+<div class="modal-wrap" id="modalWrap" role="dialog" aria-modal="true" aria-labelledby="mTitle" aria-describedby="mSub" tabindex="-1">
   <div class="modal">
     <div class="modal-head">
       <div style="flex:1;min-width:0">
         <h3 id="mTitle"></h3>
         <div class="sub" id="mSub"></div>
       </div>
-      <button class="star-btn" id="mStar" title="Star">☆</button>
-      <button class="icon-btn" id="mClose" aria-label="Close">✕</button>
+      <button class="star-btn" id="mStar" type="button" title="Star" aria-label="Add prompt to starred" aria-pressed="false">☆</button>
+      <button class="icon-btn" id="mClose" type="button" aria-label="Close prompt details">✕</button>
     </div>
     <div class="modal-note" id="mNote" hidden><b>When to use</b><span id="mNoteText"></span></div>
     <div class="ptabs" id="mTabs"></div>
     <div class="modal-body"><pre id="mBody"></pre></div>
     <div class="modal-foot">
-      <button class="mini-btn solid" id="mCopy">Copy this version</button>
-      <button class="mini-btn push" id="mClose2">Close</button>
+      <button class="mini-btn solid" id="mCopy" type="button">Copy this version</button>
+      <button class="mini-btn push" id="mClose2" type="button">Close</button>
     </div>
   </div>
 </div>
@@ -745,6 +857,8 @@ body.signed-in .signup-card{display:none}
 
 <!-- auth.js MUST load first — it controls #onboarding / #appShell visibility -->
 <script src="./parts/auth.js"></script>
+<script src="./parts/state.js"></script>
+<script src="./parts/billing.js"></script>
 <script src="./parts/p05-new-prompts.js"></script>
 <script src="./parts/p06-gap-prompts.js"></script>
 <script src="./parts/p07-ship-ultrathink-skills.js"></script>
@@ -752,5 +866,6 @@ body.signed-in .signup-card{display:none}
 <script src="./parts/p09-cont-design.js"></script>
 <script src="./parts/p10-cont-ops-growth.js"></script>
 <script src="./parts/app.js"></script>
+<script type="module" src="./parts/ai-mastery-v6-ui.js"></script>
 </body>
 </html>

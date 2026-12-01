@@ -1,0 +1,65 @@
+name: PromptOS CI Autofix
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/promptos-ci-autofix.yml'
+      - 'scripts/promptos-ci-autofix.mjs'
+      - 'test/promptos-ci-autofix.node-test.mjs'
+  workflow_run:
+    workflows: ['PromptOS Control Room Tests']
+    branches: [main]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24'
+      - name: Verify exact head and recovery contract
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --test test/promptos-ci-autofix.node-test.mjs
+  recover:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.repository == 'jussray/promptos' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt == 1
+    permissions:
+      contents: read
+      actions: write
+    concurrency:
+      group: promptos-ci-autofix-${{ github.event.workflow_run.id }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24'
+      - name: Verify policy on trusted default-branch checkout
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node --test test/promptos-ci-autofix.node-test.mjs
+      - name: Classify exact failed run and retry infrastructure once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/promptos-ci-autofix.mjs
