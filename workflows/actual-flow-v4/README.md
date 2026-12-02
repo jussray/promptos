@@ -1,9 +1,10 @@
 # ACTUAL-FLOW V4: repository-bound engineering proof
 
-This is a **founder-requested project export candidate** for PromptOS. It reuses
+ACTUAL-FLOW V4 version 4.0.0 is **approved and registered in PromptOS main**
+as a source-controlled workflow definition. It reuses
 `workflows/continuity/continuity-fingerprint.mjs` without altering the approved
-ULTRATHINK workflow or replacing Founder Control Room. The candidate registers
-version 4.0.0 for PromptOS only when its change passes review and merges into main.
+ULTRATHINK workflow or replacing Founder Control Room. Registration does **not**
+prove ChatGPT Sites installation, runtime activation, deployment or publication.
 An approved workflow *definition* never authorizes agent execution or publication.
 
 ## Purpose
@@ -127,7 +128,7 @@ fingerprinting or cross-site tracking is introduced here.
 
 ## Approval, lifecycle and rollback
 
-- The export candidate adds a source-controlled approved entry to `workflows/registry.json`; this does not take effect on `main` until a separately approved, green merge.
+- The source-controlled approved entry is present on `main` in `workflows/registry.json`; it does not authorize or prove an active ChatGPT Sites runtime or public deployment.
 - No merge/push/deploy is implied by completing any evidence check.
 - A changed head, scope, evidence classification, goal, or next gate invalidates
   the predecessor proof for present-tense claims.
