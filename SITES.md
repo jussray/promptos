@@ -82,7 +82,7 @@ Stop on unverified Site identity, stale repository head, unreadable authority fi
 ## ACTUAL-FLOW V4 source export
 
 This project has one canonical ACTUAL-FLOW V4 definition at
-`workflows/actual-flow-v4.workflow.json` and a proposed version-controlled
+`workflows/actual-flow-v4.workflow.json` and an approved, main-merged
 registry entry in `workflows/registry.json`. The audited, deterministic
 exporter is `workflows/actual-flow-v4/export-project.mjs` with verification at
 `workflows/actual-flow-v4/verify-export.mjs`.
