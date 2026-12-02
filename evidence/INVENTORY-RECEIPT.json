@@ -1,0 +1,11 @@
+{
+  "application": "promptos",
+  "repository": "jussray/promptos",
+  "commitSHA": "dd0bb74979269072b6e37e4486badfe0169c5b58",
+  "criterion": "Ecosystem onboarding inventory: repository inventoried at an exact head with root structure and component presence read from the portfolio audit matrix; staged export set generated from the house skill sources.",
+  "observedAt": "2026-12-02T11:33:13Z",
+  "evidenceHash": "e5f51e929764bcefe9f9765c66ae48f00fefdf298dc9e64416fd5914ce08b468",
+  "evidenceSource": "Portfolio audit lane matrix (lanes/intelligence.json) \u2014 GitHub connector readbacks at the named head; exact payload preserved in coverage/matrix-snapshot.json",
+  "status": "INFERRED",
+  "authorizationGranted": false
+}
