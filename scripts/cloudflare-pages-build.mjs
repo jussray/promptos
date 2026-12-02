@@ -8,10 +8,11 @@ const SHA = /^[0-9a-f]{40}$/;
 const PREMIUM_MARKERS = /\b(?:appShell|billingCheckout|saveCustom|importBtn|promptos-billing-api|catalog-runtime|parts\/app\.js|localStorage|sessionStorage|indexedDB)\b/i;
 
 /** A Cloudflare build is not founder release approval. Require an exact SHA lease. */
-export function resolvePagesBuildContext(env) {
+export function resolvePagesBuildContext(env, checkedOutHead) {
   const candidate = env.CF_PAGES_COMMIT_SHA || '';
   if (env.CF_PAGES_BRANCH !== 'main') throw new Error('Preview or non-main Pages publication is forbidden');
   if (!SHA.test(candidate)) throw new Error('CF_PAGES_COMMIT_SHA must be a lowercase 40-character SHA');
+  if (checkedOutHead !== candidate) throw new Error('Cloudflare Pages commit must match the actual checked-out Git HEAD');
   if (env.PROMPTOS_APPROVED_SHA !== candidate) throw new Error('PROMPTOS_APPROVED_SHA must equal the exact source commit');
   if (env.EXPECTED_HEAD_SHA && env.EXPECTED_HEAD_SHA !== candidate) throw new Error('EXPECTED_HEAD_SHA conflicts with Pages source commit');
   if ((env.PROMPTOS_BILLING_API_URL || '').trim()) throw new Error('Billing is forbidden in the public guest artifact');
@@ -52,10 +53,14 @@ export async function buildGuestPagesArtifact({
   scriptPath = path.join(path.dirname(fileURLToPath(import.meta.url)), 'stage-guest-preview.mjs'),
   env = process.env,
 } = {}) {
-  const { expectedHeadSha } = resolvePagesBuildContext(env);
+  const git = spawnSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8' });
+  if (git.error || git.status !== 0) throw new Error('Cannot verify checked-out Cloudflare Pages commit');
+  const { expectedHeadSha } = resolvePagesBuildContext(env, git.stdout.trim());
+  const guestDir = path.join(cwd, '_guest_site');
   const destination = path.join(cwd, '_site');
   const existing = await checkDirectory(destination, [], 'Pages output');
   if (existing.length !== 0) throw new Error('Pages output must be empty');
+  await checkDirectory(guestDir, [], 'guest staging');
   const run = spawnSync(process.execPath, [scriptPath], {
     cwd,
     env: { ...env, EXPECTED_HEAD_SHA: expectedHeadSha },
@@ -65,7 +70,6 @@ export async function buildGuestPagesArtifact({
   if (run.error) throw run.error;
   if (run.status !== 0) throw new Error(`Isolated guest staging failed: ${run.stderr?.slice(0, 400) || run.status}`);
 
-  const guestDir = path.join(cwd, '_guest_site');
   const guestFiles = await checkDirectory(guestDir, ['index.html'], 'guest staging');
   if (guestFiles.length !== 1) throw new Error('Guest staging must contain exactly index.html');
   const guestPath = path.join(guestDir, 'index.html');
