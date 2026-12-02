@@ -1,41 +1,115 @@
-import test from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolvePagesBuildContext, inspectGuestDestination } from './cloudflare-pages-build.mjs';
+import { resolvePagesBuildContext, validateGuestPage } from './cloudflare-pages-build.mjs';
 
-const SHA = 'a'.repeat(40);
-const valid = {
-  CF_PAGES_BRANCH: 'main',
-  CF_PAGES_COMMIT_SHA: SHA,
-  PROMPTOS_APPROVED_SHA: SHA,
-};
+const sha = 'a'.repeat(40);
+const base = { CF_PAGES_BRANCH: 'main', CF_PAGES_COMMIT_SHA: sha, PROMPTOS_APPROVED_SHA: sha };
+const cleanPage = `<!doctype html><meta name="promptos-deploy-sha" content="${sha}"><section id="beginnerLibrary">${'<details><summary>Topic</summary><p>Instruction</p></details>'.repeat(5)}<select>${Array.from({length:5},(_,i)=>`<option value="${i}">Topic ${i}</option>`).join('')}</select><button id="guestPromptCompile">Compile</button><pre id="guestPromptOutput"></pre></section><p>Subscription access is not available in this preview.</p>`;
 
-test('accepts only a pinned exact main commit for guest-only output', () => {
-  assert.deepEqual(resolvePagesBuildContext(valid, SHA), {
-    sha: SHA, outputDir: '_site', kind: 'guest-only', paidReleaseReady: false,
-  });
-});
-
-test('blocks unapproved previews, stale source, and contradictory release variables', () => {
-  for (const env of [
+test('requires explicit, exact approved main SHA', () => {
+  assert.deepEqual(resolvePagesBuildContext(base, sha), { expectedHeadSha: sha });
+  for (const patch of [
     { CF_PAGES_BRANCH: 'preview' },
     { CF_PAGES_BRANCH: '' },
     { CF_PAGES_COMMIT_SHA: 'b'.repeat(40) },
-    { CF_PAGES_COMMIT_SHA: '' },
+    { CF_PAGES_COMMIT_SHA: 'not-a-sha' },
     { PROMPTOS_APPROVED_SHA: '' },
     { PROMPTOS_APPROVED_SHA: 'b'.repeat(40) },
     { EXPECTED_HEAD_SHA: 'b'.repeat(40) },
-    { PROMPTOS_BILLING_API_URL: 'https://billing.example.invalid' },
+    { PROMPTOS_BILLING_API_URL: 'https://billing.example.test' },
   ]) {
-    assert.throws(() => resolvePagesBuildContext({ ...valid, ...env }, SHA));
+    assert.throws(() => resolvePagesBuildContext({ ...base, ...patch }, sha), JSON.stringify(patch));
   }
-  assert.throws(() => resolvePagesBuildContext(valid, 'b'.repeat(40)));
-  assert.throws(() => resolvePagesBuildContext(valid, ''));
+  assert.throws(() => resolvePagesBuildContext(base, 'b'.repeat(40)), /actual checked-out Git HEAD/);
+  assert.throws(() => resolvePagesBuildContext(base, ''), /actual checked-out Git HEAD/);
 });
 
-test('never replaces arbitrary output files, symlinks, or non-directories', () => {
-  assert.equal(inspectGuestDestination({ isDirectory: true, isSymbolicLink: false, entries: [] }), true);
-  assert.throws(() => inspectGuestDestination({ isDirectory: true, isSymbolicLink: false, entries: ['index.html'] }));
-  assert.throws(() => inspectGuestDestination({ isDirectory: true, isSymbolicLink: false, entries: ['parts'] }));
-  assert.throws(() => inspectGuestDestination({ isDirectory: true, isSymbolicLink: true, entries: [] }));
-  assert.throws(() => inspectGuestDestination({ isDirectory: false, isSymbolicLink: false, entries: [] }));
+test('accepts exactly five isolated guest templates', () => {
+  assert.doesNotThrow(() => validateGuestPage(cleanPage, sha));
+});
+
+test('rejects any leaked premium runtime, remote network dependency, stale SHA, or extra guest prompt', () => {
+  for (const bad of [
+    cleanPage.replace('</section>', '<details><summary>Extra</summary><p>X</p></details></section>'),
+    cleanPage.replace('</section>', '<script src="parts/app.js"></script></section>'),
+    cleanPage.replace('</section>', '<script>fetch("https://example.test")</script></section>'),
+    cleanPage.replace('</section>', '<div id="appShell"></div></section>'),
+    cleanPage.replace(`content="${sha}"`, `content="${'b'.repeat(40)}"`),
+  ]) {
+    assert.throws(() => validateGuestPage(bad, sha));
+  }
+});
+
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+import { buildGuestPagesArtifact } from './cloudflare-pages-build.mjs';
+
+function fixtureRelease(cwd) {
+  const git = (...args) => {
+    const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  git('init', '--quiet');
+  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', '-c', 'commit.gpgsign=false', 'commit', '--allow-empty', '-m', 'fixture');
+  const head = git('rev-parse', 'HEAD');
+  return { env: { ...base, CF_PAGES_COMMIT_SHA: head, PROMPTOS_APPROVED_SHA: head }, html: cleanPage.replace(sha, head) };
+}
+
+test('Cloudflare build publishes exactly one guest-only HTML file and refuses overwrites', async () => {
+  const work = await mkdtemp(path.join(os.tmpdir(), 'promptos-cloudflare-guest-'));
+  try {
+    const { env, html } = fixtureRelease(work);
+    const stage = path.join(work, 'fake-guest-stage.mjs');
+    await writeFile(stage, `import {mkdir,writeFile} from 'node:fs/promises';import path from 'node:path';const dir=path.join(process.cwd(),'_guest_site');await mkdir(dir,{recursive:true});await writeFile(path.join(dir,'index.html'),${JSON.stringify(html)});`);
+    const receipt = await buildGuestPagesArtifact({ cwd: work, scriptPath: stage, env });
+    assert.equal(receipt.liveDeploymentVerified, false);
+    assert.deepEqual(await readdir(path.join(work, '_site')), ['index.html']);
+    assert.equal(await readFile(path.join(work, '_site', 'index.html'), 'utf8'), html);
+    await assert.rejects(() => buildGuestPagesArtifact({ cwd: work, scriptPath: stage, env }), /Unexpected Pages output files/);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test('Cloudflare build refuses source artifacts containing extra files', async () => {
+  const work = await mkdtemp(path.join(os.tmpdir(), 'promptos-cloudflare-guest-mutant-'));
+  try {
+    const { env, html } = fixtureRelease(work);
+    const stage = path.join(work, 'fake-extra-stage.mjs');
+    await writeFile(stage, `import {mkdir,writeFile} from 'node:fs/promises';import path from 'node:path';const dir=path.join(process.cwd(),'_guest_site');await mkdir(dir,{recursive:true});await writeFile(path.join(dir,'index.html'),${JSON.stringify(html)});await writeFile(path.join(dir,'premium.js'),'not-for-guests');`);
+    await assert.rejects(() => buildGuestPagesArtifact({ cwd: work, scriptPath: stage, env }), /Unexpected guest staging files/);
+    assert.deepEqual(await readdir(path.join(work, '_site')), []);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test('a mismatched checkout cannot stage or publish even with matching lease variables', async () => {
+  const work = await mkdtemp(path.join(os.tmpdir(), 'promptos-stale-head-'));
+  try {
+    fixtureRelease(work);
+    await assert.rejects(() => buildGuestPagesArtifact({ cwd: work, env: base }), /actual checked-out Git HEAD/);
+    assert.deepEqual(await readdir(work), ['.git']);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test('pre-existing guest artifact is preserved and no staging command runs', async () => {
+  const work = await mkdtemp(path.join(os.tmpdir(), 'promptos-preserve-guest-'));
+  try {
+    const { env } = fixtureRelease(work);
+    const guest = path.join(work, '_guest_site');
+    await mkdir(guest);
+    const target = path.join(guest, 'index.html');
+    await writeFile(target, 'existing user artifact');
+    await assert.rejects(() => buildGuestPagesArtifact({ cwd: work, scriptPath: path.join(work, 'must-not-run.mjs'), env }), /Unexpected guest staging files/);
+    assert.equal(await readFile(target, 'utf8'), 'existing user artifact');
+    assert.deepEqual(await readdir(path.join(work, '_site')), []);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
 });
