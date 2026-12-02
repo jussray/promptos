@@ -68,6 +68,17 @@ Use the full founder stack for nontrivial work:
 
 Do not claim a file, feature, migration, deployment, fix, test, or merge exists without evidence.
 
+## Standing failure-repair behavior
+
+For each newly observed failed check, test, or authorized product path, continue from diagnosis to a necessary, reversible, in-scope repair whenever present authority and evidence support it. Do not turn an automatable fix into founder homework.
+
+1. **Reacquire truth:** bind the exact repository, branch, head SHA, run, job, step and available logs. Distinguish `runner_startup_failure`, `workflow_no_jobs`, `workflow_step_failure`, security findings, flaky tests, and provider/account blockers. A zero-step failure is not evidence of broken product code.
+2. **Repair proven defects:** reproduce the actual failing behavior with a focused regression check when feasible; implement the smallest safe authorized fix; rerun focused and proportionate integration, build, browser and security gates on the changed head. Preserve unrelated work.
+3. **Do not fabricate green:** never suppress failures, remove tests, loosen protection, retry executed code failures blindly, alter billing/permissions, rewrite history, merge, deploy, publish, or delete material to bypass a blocker. The existing PromptOS CI Autofix is limited to its verified one-time infrastructure retry contract.
+4. **Finish with evidence:** record `VERIFIED / INFERRED / UNKNOWN / BLOCKED`, what was changed, what tests actually executed, exact-head continuity, remaining risks, rollback and next gate. If a fix requires new authority, secrets, external account actions, an unverified security finding, or a nonworking runner, preserve the candidate and report the precise blocker rather than claiming completion.
+
+This standing preference does not grant background execution or new repository, provider, merge, deployment, or production authority.
+
 ## Infrastructure outage and CI classification
 
 When GitHub Actions fails, classify the evidence before blaming code:
