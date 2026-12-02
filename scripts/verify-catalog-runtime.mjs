@@ -1,3 +1,4 @@
+import './verify-portfolio-release-workflow.mjs';
 import assert from 'node:assert/strict';
 import {
   adversarialChallengePrompts,
