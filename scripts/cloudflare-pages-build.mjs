@@ -30,8 +30,9 @@ async function ensureEmptyOutputDirectory(directory) {
     if (error.code !== 'EEXIST') throw error;
   }
   const stats = await lstat(directory);
+  if (!stats.isDirectory() || stats.isSymbolicLink()) throw new Error('Unsafe guest output directory');
   const entries = await readdir(directory);
-  inspectGuestDestination({ isDirectory: stats.isDirectory(), isSymbolicLink: stats.isSymbolicLink(), entries });
+  inspectGuestDestination({ isDirectory: true, isSymbolicLink: false, entries });
 }
 
 export async function buildCloudflarePages(root = process.cwd(), env = process.env) {
