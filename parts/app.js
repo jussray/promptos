@@ -1,7 +1,7 @@
 /* PromptOS — Full App Runtime
    State: stars, custom prompts, theme, last tab
    Persistence: session-only browser state with explicit Export / Import recovery
-   Canonical runtime persistence authority: Founder Control Room (not connected here)
+   Browser UI state is session-only; paid account storage is provider-gated; FCR capability is separate
 */
 (function(){
 'use strict';

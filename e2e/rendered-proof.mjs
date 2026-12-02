@@ -42,6 +42,7 @@ async function proveViewport(browser, {name, width, height}) {
   assert(await page.locator('#onboarding').isHidden(), `${name}: onboarding skipped the welcome screen`);
   await page.locator('[data-start-onboarding]').click();
   await page.locator('#onboarding').waitFor({state: 'visible'});
+  assert(await page.locator('#gsiOfficialButton').count() === 1, `${name}: official Google button mount missing`);
   assert(await page.locator('#welcomeScreen').isHidden(), `${name}: welcome screen remained after onboarding started`);
   await enterGuestWorkspace(page);
   const stateBoundary = await page.evaluate(() => {
@@ -63,6 +64,7 @@ async function proveViewport(browser, {name, width, height}) {
   assert(commandSummary?.categories?.length === 9, `${name}: public command categories drifted`);
   assert(commandSummary?.authority === 'founder-control-room', `${name}: public command authority plane drifted`);
   assert(commandSummary?.executionAuthority === false, `${name}: public command palette incorrectly claims execution authority`);
+  assert(commandSummary?.productSurface === 'standalone-promptos' && commandSummary?.fcrConnected === false, `${name}: FCR capability boundary conflated with standalone`);
 
   const commandInput = page.locator('#commandInput');
   const commandProject = page.locator('#commandProject');
@@ -72,7 +74,7 @@ async function proveViewport(browser, {name, width, height}) {
   await page.locator('#commandRoute[data-state="resolved"]').waitFor({state:'visible'});
   assert((await page.locator('#commandRouteCapability').textContent())?.trim() === 'legal-navigation', `${name}: contract command capability did not resolve`);
   assert((await page.locator('#commandRouteSpecialist').textContent())?.trim() === 'truth-weaver', `${name}: contract command did not route to Truth Weaver`);
-  assert((await page.locator('#commandRouteAuthority').textContent())?.trim() === 'founder-control-room', `${name}: command route bypassed FCR authority`);
+  assert((await page.locator('#commandRouteAuthority').textContent())?.trim() === 'Advisory only · FCR not connected', `${name}: command route claims connected FCR authority`);
   assert((await page.locator('#commandRouteArgs').textContent())?.trim() === 'vendor NDA', `${name}: command arguments were not preserved`);
 
   await commandProject.fill("Se'kret Bip");
@@ -101,7 +103,7 @@ async function proveViewport(browser, {name, width, height}) {
   await persistenceStatus.waitFor({state: 'visible'});
   const persistenceText = (await persistenceStatus.textContent())?.trim() || '';
   assert(persistenceText.includes('Session only'), `${name}: persistence status did not disclose session-only state`);
-  assert(persistenceText.includes('FCR') && persistenceText.includes('not connected'), `${name}: persistence status overstated FCR runtime persistence`);
+  assert(persistenceText.includes('account storage separate'), `${name}: browser persistence conflates account storage`);
 
   for (const selector of ['#syncToken', '#syncConnect', '#syncPush', '#syncPull']) {
     assert(await page.locator(selector).count() === 0, `${name}: legacy browser Gist control remains: ${selector}`);
@@ -112,7 +114,9 @@ async function proveViewport(browser, {name, width, height}) {
   assert(!bodyText.includes('persist across sessions'), `${name}: stale cross-session persistence claim is still visible`);
 
   const persistenceAuthority = await page.evaluate(() => window.__PROMPTOS_PERSISTENCE_AUTHORITY__);
-  assert(persistenceAuthority?.canonicalAuthority === 'Founder Control Room', `${name}: FCR is not declared as canonical persistence authority`);
+  assert(persistenceAuthority?.canonicalAuthority === 'browser-session', `${name}: browser state authority is wrong`);
+  assert(persistenceAuthority?.productBoundary === 'standalone-promptos' && persistenceAuthority?.fcrCapabilityConnected === false, `${name}: standalone runtime claims FCR capability access`);
+  assert(persistenceAuthority?.paidLibrary === 'provider-gated', `${name}: paid account storage boundary missing`);
   assert(persistenceAuthority?.runtimePersistence === 'not-connected', `${name}: runtime persistence should remain not-connected until a real FCR path exists`);
   assert(persistenceAuthority?.browserState === 'session-only', `${name}: browser state is not truthfully marked session-only`);
   assert(persistenceAuthority?.browserGitHubTokenAccepted === false, `${name}: browser GitHub token acceptance is not explicitly disabled`);

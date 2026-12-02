@@ -7,9 +7,9 @@
  *   • Signing in upgrades the session in-place.
  *
  * Persistence authority (app state — stars, custom prompts, theme):
- *   • Current browser app state is session-only.
- *   • Founder Control Room is the canonical runtime persistence authority.
- *   • FCR runtime persistence is not connected from this browser product yet.
+ *   • Guest stars and theme are session-only; paid account library storage is separately provider-gated.
+ *   • Founder Control Room is a separate capability, not this standalone app's storage authority.
+ *   • No FCR runtime is connected to the standalone browser product.
  *   • Browser GitHub/Gist credentials are not accepted or implemented.
  *   • JSON Export / Import remains explicit backup and recovery.
  *   This is unrelated to visitor analytics identification below — a device
@@ -53,7 +53,10 @@
   var ANALYTICS_ENDPOINT = '';
 
   var persistenceAuthority = Object.freeze({
-    canonicalAuthority: 'Founder Control Room',
+    canonicalAuthority: 'browser-session',
+    productBoundary: 'standalone-promptos',
+    fcrCapabilityConnected: false,
+    paidLibrary: 'provider-gated',
     runtimePersistence: 'not-connected',
     browserState: 'session-only',
     browserGitHubTokenAccepted: false,
@@ -79,7 +82,7 @@
       status.setAttribute('role', 'status');
       status.setAttribute('aria-live', 'polite');
       status.style.cssText = 'font-family:var(--mono);font-size:11px;line-height:1.5;color:var(--text-muted);padding:8px 9px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-2)';
-      status.textContent = 'Session only · FCR runtime persistence not connected';
+      status.textContent = 'Session only · account storage separate';
 
       var recovery = document.createElement('div');
       recovery.style.cssText = 'font-size:10px;color:var(--text-faint);margin-top:8px;line-height:1.5';
@@ -100,7 +103,7 @@
       mobileStatus.setAttribute('aria-live', 'polite');
       mobileStatus.setAttribute('data-persistence-authority', 'session-only');
       mobileStatus.style.cssText = 'font-family:var(--mono);font-size:10.5px;line-height:1;white-space:nowrap;flex-shrink:0;padding:8px 11px;border:1px solid var(--border);border-radius:var(--r-full);background:var(--surface-2);color:var(--text-muted)';
-      mobileStatus.textContent = 'Session only · FCR not connected';
+      mobileStatus.textContent = 'Session only · account storage separate';
       mobileNav.insertBefore(mobileStatus, mobileNav.firstChild);
     }
   }
@@ -381,6 +384,7 @@
       subscription.hidden = !canCheckSubscription;
       subscription.disabled = !canCheckSubscription;
     }
+    renderGoogleButton();
   }
 
   function showWorkspace() {
@@ -415,7 +419,31 @@
     window.dispatchEvent(new CustomEvent('promptos:paid-workspace'));
   }
 
+  // The GIS button is the user-initiated path when One Tap is suppressed.
+  function renderGoogleButton() {
+    var mount = qs('#gsiOfficialButton');
+    if (!mount) return false;
+    if (mount.dataset.gsiRendered === 'true') return true;
+    var onboarding = qs('#onboarding');
+    if (!onboarding || onboarding.style.display !== 'flex') return false;
+    var id = window.google && window.google.accounts && window.google.accounts.id;
+    if (!id || typeof id.renderButton !== 'function') return false;
+    try {
+      id.renderButton(mount, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: 280 });
+      if (!mount.firstElementChild) return false;
+      mount.dataset.gsiRendered = 'true';
+      var fallback = qs('#onboarding [data-google-signin]');
+      if (fallback) fallback.hidden = true;
+      return true;
+    } catch (error) {
+      console.warn('[PromptOS auth] Google button unavailable', error);
+      return false;
+    }
+  }
+
   function triggerGoogleSignIn() {
+    showOnboarding(currentAccess);
+    if (renderGoogleButton()) return;
     if (window.google && google.accounts && google.accounts.id) {
       google.accounts.id.prompt();
     } else {
@@ -472,12 +500,13 @@
       auto_select: false,
       cancel_on_tap_outside: true
     });
+    renderGoogleButton();
   }
 
   function loadGIS(promptAfter) {
     if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
     if (document.getElementById('gis-sdk')) {
-      if (promptAfter && window.google) google.accounts.id.prompt();
+      if (promptAfter && window.google && !renderGoogleButton()) google.accounts.id.prompt();
       return;
     }
     var s = document.createElement('script');
@@ -487,7 +516,7 @@
     s.defer = true;
     s.onload = function () {
       initGIS();
-      if (promptAfter) setTimeout(function () { google.accounts.id.prompt(); }, 200);
+      if (promptAfter && !renderGoogleButton()) setTimeout(function () { google.accounts.id.prompt(); }, 200);
     };
     s.onerror = function () { console.error('[PromptOS auth] GIS SDK failed to load'); };
     document.head.appendChild(s);
