@@ -178,6 +178,14 @@
         (body && result.revision !== body.revision + 1)) throw new Error('invalid library response');
     return result;
   }
+  async function memoryRequest(method, body) {
+    if (!durableLibrary) throw new Error('account memory not enabled');
+    var result = await call('/prompts/memory',method,body);
+    if (!Number.isSafeInteger(result?.revision) || result.revision < 0 ||
+        !Array.isArray(result.prompts) || result.prompts.length > 50 ||
+        (body && result.revision !== body.revision + 1)) throw new Error('invalid memory response');
+    return result;
+  }
   window.PromptOSBilling = Object.freeze({ admit: admit, refresh: refresh, accessStatus: accessStatus, upgrade: upgrade,
     durableLibrary: durableLibrary,
     hasBillingEndpoint: Boolean(apiBase),
@@ -187,6 +195,8 @@
     buildAdvanced: function(data){ return call('/prompts/builder','POST',data); },
     generateFreestyle: function(data){ return call('/prompts/freestyle','POST',data); },
     compileCatalog: function(recipeId,inputs){ return call('/prompts/compile','POST',{recipeId:recipeId,inputs:inputs}); },
+    readMemory: function(){ return memoryRequest('GET'); },
+    writeMemory: function(action){ return memoryRequest('POST',action); },
     readLibrary: function(){ return libraryRequest('GET'); },
     writeLibrary: function(revision,prompts){ return libraryRequest('POST',{revision:revision,prompts:prompts}); }
   });
