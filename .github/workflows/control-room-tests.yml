@@ -34,6 +34,8 @@ on:
       - "scripts/verify-ai-mastery-v6.mjs"
       - "scripts/verify-catalog-runtime.mjs"
       - "scripts/generate-catalog.mjs"
+      - "scripts/cloudflare-pages-build.mjs"
+      - "scripts/cloudflare-pages-build.test.mjs"
       - "scripts/stage-public-site.mjs"
       - "scripts/public-site-files.mjs"
       - "scripts/staged-reference-check.mjs"
@@ -118,6 +120,8 @@ jobs:
         run: node --test test/guest-five-preview.test.mjs test/saved-prompt-lock.test.mjs
       - name: Verify isolated guest-only artifact and premium boundary
         run: node --test test/guest-public-artifact.test.mjs test/public-release-boundary.test.mjs
+      - name: Verify Cloudflare Pages exact-lease guest-only build contract
+        run: node --test scripts/cloudflare-pages-build.test.mjs
       - name: Stage isolated guest-only release candidate
         run: node scripts/stage-guest-preview.mjs
       - name: Verify portable Juss OS command contract
