@@ -3,7 +3,7 @@ name: PromptOS Control Room Tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, fix/paid-user-prompts-20261018]
     paths:
       - "README.md"
       - "AGENTS.md"
