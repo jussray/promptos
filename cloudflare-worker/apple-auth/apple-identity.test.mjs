@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {webcrypto} from 'node:crypto';
+import {verifyAppleIdentity} from './apple-identity.mjs';
+const {subtle}=webcrypto;
+const pair=await subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
+const jwk={...await subtle.exportKey('jwk',pair.publicKey),kid:'fixture',alg:'RS256',use:'sig'};
+const now=1800000000, audience='fixture.promptos.web', nonce='a'.repeat(64);
+const base={iss:'https://appleid.apple.com',aud:audience,sub:'fixture-user',iat:now-5,exp:now+300,nonce};
+const encode=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
+async function token(claims={},header={}){const content=encode({alg:'RS256',kid:'fixture',...header})+'.'+encode({...base,...claims});const sig=await subtle.sign('RSASSA-PKCS1-v1_5',pair.privateKey,new TextEncoder().encode(content));return content+'.'+Buffer.from(sig).toString('base64url');}
+const options={audience,nonce,keys:[jwk],now};
+test('signed Apple identity yields distinct issuer-scoped subject, never paid authority',async()=>{assert.deepEqual(await verifyAppleIdentity(await token(),options),{subject:'https://appleid.apple.com#fixture-user',expiresAt:now+300});});
+test('reject wrong issuer or audience',async()=>{for(const claims of [{iss:'https://accounts.google.com'},{aud:'other-app'},{aud:[audience,'other-app']}])assert.equal(await verifyAppleIdentity(await token(claims),options),null);});
+test('reject mismatched or missing nonce',async()=>{for(const claims of [{nonce:'b'.repeat(64)},{nonce:undefined}])assert.equal(await verifyAppleIdentity(await token(claims),options),null);});
+test('reject expired, future-issued and malformed timestamps',async()=>{for(const claims of [{exp:now},{iat:now+61},{iat:undefined},{nbf:now+1},{exp:'1800000300'}])assert.equal(await verifyAppleIdentity(await token(claims),options),null);});
+test('reject wrong key or algorithm',async()=>{for(const header of [{kid:'unknown'},{alg:'none'},{alg:'HS256'}])assert.equal(await verifyAppleIdentity(await token({},header),options),null);});
+test('reject tampered signed payload',async()=>{const signed=await token();const [h,,s]=signed.split('.');assert.equal(await verifyAppleIdentity(h+'.'+encode({...base,sub:'other'})+'.'+s,options),null);});
+test('reject unconfigured identity and ambiguous key selection',async()=>{const signed=await token();for(const config of [{audience:''},{nonce:''},{keys:[jwk,jwk]},{keys:[]}])assert.equal(await verifyAppleIdentity(signed,{...options,...config}),null);});
+test('email and client paid claims cannot link accounts or grant privileges',async()=>{assert.deepEqual(await verifyAppleIdentity(await token({email:'same@example.test',email_verified:true,paid:true,role:'founder'}),options),{subject:'https://appleid.apple.com#fixture-user',expiresAt:now+300});});
