@@ -1,7 +1,7 @@
 import base from './worker.mjs';
 import {handleAppleBrowserRequest} from '../cloudflare-worker/apple-auth/browser.mjs';
 const origin='https://promptos.jussco.company',account='/account/apple',logout=account+'/logout';
-const headers={'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
+const headers={'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://appleid.apple.com; frame-ancestors 'none'; base-uri 'none'"};
 const plain=status=>new Response(null,{status,headers});
 const enabled=env=>env?.PROMPTOS_APPLE_BROWSER_ENABLED==='true'&&typeof env.APPLE_AUTH_STATE?.get==='function'&&typeof env.APPLE_AUTH_STATE?.idFromName==='function';
 const sessionCookiePresent=request=>/(?:^|;\s*)__Host-promptos_apple_session=/.test(request.headers.get('cookie')||'');

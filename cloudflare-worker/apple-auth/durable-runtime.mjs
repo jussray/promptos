@@ -2,7 +2,7 @@
 // separate Durable Object namespace can start, complete or revoke sessions.
 import {verifyAppleSessionRequest} from './private-verifier.mjs';
 import {createAppleSessionStore} from './session.mjs';
-import {startAppleTransaction} from './transaction.mjs';
+import {startAppleTransaction,claimAppleTransaction} from './transaction.mjs';
 import {completeAppleCallback} from './callback.mjs';
 const VERIFY='https://promptos-apple-auth.internal/verify';
 const STATE='https://promptos-apple-state.internal';
@@ -21,7 +21,7 @@ export class PromptOSAppleAuthState {
   async fetch(request){
     if(request.url===VERIFY)return verifyAppleSessionRequest(request,this.env,this.sessions);
     const path=request.url.slice(STATE.length);
-    if(!['/start','/complete','/revoke','/session'].includes(path)||request.url!==STATE+path)return json({error:'not_found'},404);
+    if(!['/start','/complete','/revoke','/session','/cancel'].includes(path)||request.url!==STATE+path)return json({error:'not_found'},404);
     if(request.method!=='POST')return json({error:'method_not_allowed'},405);
     try{
       if(path==='/session'){
@@ -35,6 +35,13 @@ export class PromptOSAppleAuthState {
       if(path==='/revoke'){
         const token=tokenOf(request);if(!token)return json({error:'invalid_identity'},401);
         await this.sessions.revoke(token);return new Response(null,{status:204,headers:{'cache-control':'no-store'}});
+      }
+      if(path==='/cancel'){
+        if(this.env.PROMPTOS_APPLE_SESSION_ISSUE_ENABLED!=='true')return missing();
+        const body=await input(request,['browserBinding','state']);if(!body)return json({error:'invalid_request'},400);
+        const claimed=await claimAppleTransaction(this.storage,body);
+        if(!claimed)return json({error:'invalid_identity'},401);
+        return new Response(null,{status:204,headers:{'cache-control':'no-store'}});
       }
       const audience=this.env.PROMPTOS_APPLE_SERVICES_ID,clientSecret=this.env.PROMPTOS_APPLE_CLIENT_SECRET;
       if(this.env.PROMPTOS_APPLE_SESSION_ISSUE_ENABLED!=='true'||typeof audience!=='string'||!/^[-.A-Za-z0-9]{1,255}$/.test(audience)||typeof clientSecret!=='string'||clientSecret.length>8192||!/^[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+$/.test(clientSecret))return missing();

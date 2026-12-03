@@ -43,6 +43,12 @@ export async function handleAppleBrowserRequest(request,env){
   const browserBinding=readCookie(request,TX);
   if(!browserBinding||request.headers.get('content-type')?.split(';')[0].trim()!=='application/x-www-form-urlencoded')return result(400);
   const data=new URLSearchParams(await boundedText(request,8192));
+  if(data.has('error')){
+   if(data.getAll('state').length!==1||data.getAll('error').length!==1||[...data.keys()].some(k=>!['state','error'].includes(k))||data.get('error')!=='user_cancelled_authorize'||!validHex(data.get('state')))return result(400);
+   const cancelled=await stateFetch(env,'/cancel',{browserBinding,state:data.get('state')});
+   if(cancelled.redirected||cancelled.status!==204)return result(cancelled.status===401?401:503);
+   return result(303,ORIGIN+'/account/apple',[cookie(TX,'',0)]);
+  }
   if(data.getAll('state').length!==1||data.getAll('code').length!==1||[...data.keys()].some(k=>!['state','code'].includes(k)))return result(400);
   const state=data.get('state'),code=data.get('code');if(!validHex(state)||!code||code.length>4096||!/^[-_.A-Za-z0-9]+$/.test(code))return result(400);
   const r=await stateFetch(env,'/complete',{browserBinding,state,code});if(r.redirected||r.status!==200)return result(r.status===401?401:503);
