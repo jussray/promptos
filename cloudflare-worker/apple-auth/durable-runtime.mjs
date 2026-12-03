@@ -21,9 +21,17 @@ export class PromptOSAppleAuthState {
   async fetch(request){
     if(request.url===VERIFY)return verifyAppleSessionRequest(request,this.env,this.sessions);
     const path=request.url.slice(STATE.length);
-    if(!['/start','/complete','/revoke'].includes(path)||request.url!==STATE+path)return json({error:'not_found'},404);
+    if(!['/start','/complete','/revoke','/session'].includes(path)||request.url!==STATE+path)return json({error:'not_found'},404);
     if(request.method!=='POST')return json({error:'method_not_allowed'},405);
     try{
+      if(path==='/session'){
+        if(this.env.PROMPTOS_APPLE_SESSION_ISSUE_ENABLED!=='true')return missing();
+        const token=tokenOf(request);if(!token)return json({error:'invalid_identity'},401);
+        const identity=await this.sessions.verify(token);
+        if(!identity)return json({error:'invalid_identity'},401);
+        // Browser session presence only: never return subject, token, or entitlements.
+        return new Response(null,{status:204,headers:{'cache-control':'no-store'}});
+      }
       if(path==='/revoke'){
         const token=tokenOf(request);if(!token)return json({error:'invalid_identity'},401);
         await this.sessions.revoke(token);return new Response(null,{status:204,headers:{'cache-control':'no-store'}});

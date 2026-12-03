@@ -13,7 +13,7 @@ export {boundedText} from './bounded-text.mjs';
 async function stateFetch(env,path,body,token){const req=new Request(STATE+path,{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify(body),redirect:'manual',signal:AbortSignal.timeout(20000)});return env.APPLE_AUTH_STATE.get(env.APPLE_AUTH_STATE.idFromName('promptos-apple-auth-v1')).fetch(req);}
 export async function handleAppleBrowserRequest(request,env){
  const u=new URL(request.url),p=u.pathname;
- if(!['/auth/apple/start','/auth/apple/callback','/auth/apple/logout'].includes(p))return null;
+ if(!['/auth/apple/start','/auth/apple/callback','/auth/apple/logout','/auth/apple/session'].includes(p))return null;
  if(u.href!==ORIGIN+p)return result(404);
  if(request.method!=='POST')return result(405);
  if(env?.PROMPTOS_APPLE_BROWSER_ENABLED!=='true'||typeof env.APPLE_AUTH_STATE?.get!=='function'||typeof env.APPLE_AUTH_STATE?.idFromName!=='function')return result(503);
@@ -27,6 +27,13 @@ export async function handleAppleBrowserRequest(request,env){
    if(!validHex(v.state)||!validHex(v.nonce)||typeof v.audience!=='string'||!/^[-.A-Za-z0-9]{1,255}$/.test(v.audience))return result(503);
    const a=new URL(APPLE+'/auth/authorize');a.search=new URLSearchParams({client_id:v.audience,redirect_uri:ORIGIN+'/auth/apple/callback',response_type:'code',response_mode:'form_post',state:v.state,nonce:v.nonce}).toString();
    return result(303,a.href,[cookie(TX,browserBinding,300)]);
+  }
+  if(p.endsWith('/session')){
+   const session=readCookie(request,SESSION);
+   if(!session)return result(401);
+   const r=await stateFetch(env,'/session',{},session);
+   if(r.redirected)return result(503);
+   return result(r.status===204?204:r.status===401?401:503);
   }
   if(p.endsWith('/logout')){
    const session=readCookie(request,SESSION);
