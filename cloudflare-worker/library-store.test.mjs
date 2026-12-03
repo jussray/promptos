@@ -80,3 +80,37 @@ test('candidate configuration has no public routes, production binding or enable
   const provider=JSON.parse(readFileSync(new URL('../wrangler.provider.jsonc',import.meta.url),'utf8'));
   assert(!provider.services.some(s=>s.binding==='PROMPTOS_LIBRARY_STORE'));
 });
+
+test('Apple-linked account uses the same provider-verified identity across paid admission and private storage',async()=>{
+  const {handlePromptPaywall}=await import('./prompt-paywall.js');
+  const f=fixture(), origin='https://abcdefghijklmnopqrst.supabase.co', issuer=origin+'/auth/v1';
+  const a='01234567-89ab-4def-8123-456789abcdef', b='11234567-89ab-4def-8123-456789abcdef';
+  const credential=await token(a,{iss:issuer,aud:'authenticated',role:'authenticated'});
+  const wrong=await token(b,{iss:issuer,aud:'authenticated',role:'authenticated'});
+  Object.assign(f.env,{PROMPTOS_APPLE_SESSION_ENABLED:'true',PROMPTOS_SUPABASE_URL:origin,PROMPTOS_SUPABASE_ANON_KEY:'fixture-public-key'});
+  const previous=globalThis.fetch;
+  globalThis.fetch=async(url,options)=>{
+    assert.equal(String(url),issuer+'/user');
+    assert.equal(options.redirect,'error');
+    if(options.headers.authorization!=='Bearer '+credential)return Response.json({error:'invalid'}, {status:401});
+    return Response.json({id:a,aud:'authenticated',is_anonymous:false,email_confirmed_at:new Date(Date.now()-1000).toISOString(),app_metadata:{providers:['apple']}});
+  };
+  const admit=(env=f.env)=>handlePromptPaywall(new Request('https://promptos.example/prompts/admit',{method:'POST',headers:{Authorization:'Bearer '+credential}}),env,'/prompts/admit',{});
+  try{
+    assert.equal((await admit({...f.env,PROMPTOS_APPLE_SESSION_ENABLED:'false'})).status,401);
+    const admitted=await admit();
+    assert.equal(admitted.status,200);
+    assert.equal((await admitted.json()).subject,issuer+'#'+a);
+    const saved=await worker.fetch(request('POST',credential,issuer+'#'+a,{revision:0,prompts:[prompt]}),f.env);
+    assert.equal(saved.status,200);
+    assert.equal((await worker.fetch(request('GET',credential,issuer+'#'+b),f.env)).status,403);
+    assert.equal((await worker.fetch(request('GET',wrong,issuer+'#'+b),f.env)).status,401);
+    assert.equal(f.accounts.size,1);
+    f.setPaid(false);
+    assert.equal((await admit()).status,402);
+    assert.equal((await worker.fetch(request('GET',credential,issuer+'#'+a),f.env)).status,402);
+    f.setOutage(true);
+    assert.equal((await admit()).status,503);
+    assert.equal((await worker.fetch(request('GET',credential,issuer+'#'+a),f.env)).status,503);
+  }finally{globalThis.fetch=previous;}
+});
