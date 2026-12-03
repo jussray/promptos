@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {handleAppleBrowserRequest} from './browser.mjs';
+import {handleAppleBrowserRequest,boundedText} from './browser.mjs';
 const base='https://promptos.jussco.company', apple='https://appleid.apple.com';
 const state='a'.repeat(64),nonce='b'.repeat(64),binding='c'.repeat(64),token='d'.repeat(64);
 const txCookie='__Host-promptos_apple_tx='+binding,sessionCookie='__Host-promptos_apple_session='+token;
@@ -15,3 +15,18 @@ test('callback receives code in form body and issues HttpOnly cookie without exp
 test('callback denies absent or duplicate cookies, duplicate form values, wrong origin, and URL query',async()=>{const f=fixture();for(const r of [callback(undefined,''),callback(undefined,txCookie+'; '+txCookie),callback('state='+state+'&state='+state+'&code=x'),callback(undefined,txCookie,'https://evil.example'),post('/auth/apple/callback?code=x',apple)])assert.ok([400,403,404].includes((await handleAppleBrowserRequest(r,f.env)).status));assert.equal(f.calls.length,0);});
 test('logout revokes only cookie-bound session and clears both cookies',async()=>{const f=fixture();const r=await handleAppleBrowserRequest(post('/auth/apple/logout',base,{cookie:sessionCookie}),f.env);assert.equal(r.status,204);assert.equal(f.calls[0].headers.get('authorization'),'Bearer '+token);assert.match(r.headers.get('set-cookie'),/__Host-promptos_apple_session=; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=0/);});
 test('upstream failure never issues a browser session or follows redirect',async()=>{const f=fixture();f.env.APPLE_AUTH_STATE.get=()=>({fetch:async()=>new Response(null,{status:302,headers:{location:'https://evil.example/'}})});const r=await handleAppleBrowserRequest(callback(),f.env);assert.equal(r.status,503);assert.equal(r.headers.get('set-cookie'),null);assert.equal(r.headers.get('location'),null);});
+
+test('bounded reads reject stalled streams even when cancellation never settles', {timeout:500}, async()=>{
+  let cancelled=false;
+  const response=new Response(new ReadableStream({cancel(){cancelled=true;return new Promise(()=>{});}}));
+  await assert.rejects(boundedText(response,32,20),/body_timeout/);
+  assert.equal(cancelled,true);
+});
+test('oversized response rejects without awaiting stalled cancellation', {timeout:500}, async()=>{
+  const response=new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(33));},cancel(){return new Promise(()=>{});}}));
+  await assert.rejects(boundedText(response,32,100),/oversized/);
+});
+test('bounded reads preserve valid multibyte text and byte limits',async()=>{
+  assert.equal(await boundedText(new Response('é'),2,100),'é');
+  await assert.rejects(boundedText(new Response('é'),1,100),/oversized/);
+});
