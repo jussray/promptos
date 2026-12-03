@@ -13,3 +13,15 @@ test('logout requires same origin, redirects only after revocation, preserves co
 test('account routes reject other hosts, query parameters and wrong methods',async()=>{const f=fixture();for(const url of ['https://untrusted.invalid/account/apple',page+'?x=1'])assert.equal((await candidate.fetch(new Request(url),f.env)).status,404);assert.equal((await candidate.fetch(new Request(page,{method:'POST'}),f.env)).status,405);assert.equal(f.calls.length,0);});
 
 test('account form policy allows only self and the intended Apple authorization origin',async()=>{const f=fixture();const r=await candidate.fetch(new Request(page),f.env);const directive=r.headers.get('content-security-policy').split(';').map(s=>s.trim()).find(s=>s.startsWith('form-action '));assert.equal(directive,"form-action 'self' https://appleid.apple.com");});
+
+test('Apple account status is read only and never exposes its session token',async()=>{
+ const f=fixture();const billingCalls=[];
+ Object.assign(f.env,{PROMPTOS_APPLE_ENTITLEMENTS_ENABLED:'true',PROMPTOS_APPLE_JUSSPAY:{fetch:async req=>{billingCalls.push(req);return Response.json({entitlements:[{product:'promptos',until:Math.floor(Date.now()/1000)+60,entitlements:['promptos.personal_prompts']}]});}}});
+ const html=await (await candidate.fetch(new Request(page,{headers:{cookie}}),f.env)).text();
+ assert.match(html,/PromptOS subscription access is active/);assert.ok(!html.includes(token));assert.equal(billingCalls.length,1);
+ assert.equal(billingCalls[0].url,'https://jusspay.internal/entitlements/promptos/apple');assert.equal(billingCalls[0].method,'GET');
+ const guest=await (await candidate.fetch(new Request(page),f.env)).text();assert.doesNotMatch(guest,/subscription access is active/);assert.equal(billingCalls.length,1);
+ const disabled=await (await candidate.fetch(new Request(page,{headers:{cookie}}),{...f.env,PROMPTOS_APPLE_ENTITLEMENTS_ENABLED:'false'})).text();assert.doesNotMatch(disabled,/subscription access is active/);assert.equal(billingCalls.length,1);
+ const invalid=fixture(401);Object.assign(invalid.env,{PROMPTOS_APPLE_ENTITLEMENTS_ENABLED:'true',PROMPTOS_APPLE_JUSSPAY:f.env.PROMPTOS_APPLE_JUSSPAY});
+ assert.doesNotMatch(await (await candidate.fetch(new Request(page,{headers:{cookie}}),invalid.env)).text(),/subscription access is active/);assert.equal(billingCalls.length,1);
+});
