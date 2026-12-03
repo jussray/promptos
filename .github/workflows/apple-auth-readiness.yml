@@ -7,12 +7,14 @@ on:
       - 'cloudflare-worker/apple-auth/**'
       - 'wrangler.apple-auth.candidate.jsonc'
       - 'wrangler.apple-front-door.candidate.jsonc'
+      - 'front-door/apple-candidate.mjs'
       - '.github/workflows/apple-auth-readiness.yml'
   pull_request:
     paths:
       - 'cloudflare-worker/apple-auth/**'
       - 'wrangler.apple-auth.candidate.jsonc'
       - 'wrangler.apple-front-door.candidate.jsonc'
+      - 'front-door/apple-candidate.mjs'
       - '.github/workflows/apple-auth-readiness.yml'
 
 permissions:

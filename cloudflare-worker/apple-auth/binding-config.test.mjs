@@ -17,3 +17,14 @@ test('identity activation remains disabled and storage belongs to isolated candi
  assert.deepEqual(c.durable_objects.bindings,[{name:'APPLE_AUTH_STATE',class_name:'PromptOSAppleAuthState'}]);
  assert.deepEqual(c.migrations,[{tag:'apple-auth-v1',new_sqlite_classes:['PromptOSAppleAuthState']}]);
 });
+
+test('front door is isolated, disabled and targets the same private state namespace',()=>{
+ const front=JSON.parse(readFileSync(new URL('../../wrangler.apple-front-door.candidate.jsonc',import.meta.url),'utf8'));
+ assert.equal(front.workers_dev,false);
+ assert.equal(front.preview_urls,false);
+ assert.deepEqual(front.routes,[]);
+ assert.deepEqual(front.vars,{PROMPTOS_APPLE_BROWSER_ENABLED:'false'});
+ assert.deepEqual(front.durable_objects.bindings,[{name:'APPLE_AUTH_STATE',class_name:'PromptOSAppleAuthState',script_name:config().name}]);
+ assert.notEqual(front.name,config().name);
+ assert.equal(front.main,'front-door/apple-candidate.mjs');
+});

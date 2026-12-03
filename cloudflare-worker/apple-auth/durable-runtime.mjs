@@ -33,7 +33,7 @@ export class PromptOSAppleAuthState {
       const fields=path==='/start'?['browserBinding']:['browserBinding','state','code'];
       const body=await input(request,fields);if(!body)return json({error:'invalid_request'},400);
       if(!/^[A-Za-z0-9_-]{32,256}$/.test(body.browserBinding))return json({error:'invalid_request'},400);
-      if(path==='/start')return json(await startAppleTransaction(this.storage,{audience,redirectUri:RETURN,browserBinding:body.browserBinding}));
+      if(path==='/start')return json({...await startAppleTransaction(this.storage,{audience,redirectUri:RETURN,browserBinding:body.browserBinding}),audience});
       const identity=await completeAppleCallback({storage:this.storage,audience,clientSecret,fetchImpl:this.fetchImpl,...body});
       if(!identity)return json({error:'invalid_identity'},401);
       return json(await this.sessions.issue(identity));
