@@ -10,6 +10,7 @@
  * Checkout is intentionally unavailable until the $1 first-billing-period
  * contract is supported and verified in JussPay itself.
  */
+import { verifyAppleSession } from './apple-session.mjs';
 import { handleIntroBilling } from './intro-billing.mjs';
 import { handlePrivateLibrary } from './private-library.mjs';
 import { handlePaidCatalog } from './paid-catalog.mjs';
@@ -42,6 +43,9 @@ export async function verifyIdentity(request, env) {
     if (parts.length !== 3) return false;
     const header = JSON.parse(text64(parts[0]));
     const claims = JSON.parse(text64(parts[1]));
+    if (typeof claims.iss === 'string' && !GOOGLE_ISSUERS.includes(claims.iss)) {
+      return await verifyAppleSession(request, claims, env);
+    }
     if (header.alg !== 'RS256' || !header.kid || typeof claims.sub !== 'string' || !claims.sub) return false;
     const now = Math.floor(Date.now() / 1000);
     const audience = env.PROMPTOS_GOOGLE_CLIENT_ID || GOOGLE_AUDIENCE;
