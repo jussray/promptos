@@ -1,5 +1,5 @@
 {
-  "name": "promptos-apple-auth-sandbox",
+  "name": "promptos-apple-verifier-sandbox",
   "main": "cloudflare-worker/apple-auth/durable-runtime.mjs",
   "compatibility_date": "2026-07-15",
   "workers_dev": false,

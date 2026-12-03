@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const config=()=>JSON.parse(readFileSync(new URL('../../wrangler.apple-auth.candidate.jsonc',import.meta.url),'utf8'));
+test('private Apple verifier matches the JussPay candidate service target',()=>{
+ const c=config();
+ assert.equal(c.name,'promptos-apple-verifier-sandbox');
+ assert.equal(c.main,'cloudflare-worker/apple-auth/durable-runtime.mjs');
+ assert.equal(c.workers_dev,false);
+ assert.equal(c.preview_urls,false);
+ assert.deepEqual(c.routes,[]);
+ assert.deepEqual(c.observability,{enabled:false});
+});
+test('identity activation remains disabled and storage belongs to isolated candidate',()=>{
+ const c=config();
+ assert.deepEqual(c.vars,{PROMPTOS_APPLE_SESSION_VERIFY_ENABLED:'false',PROMPTOS_APPLE_SESSION_ISSUE_ENABLED:'false'});
+ assert.deepEqual(c.durable_objects.bindings,[{name:'APPLE_AUTH_STATE',class_name:'PromptOSAppleAuthState'}]);
+ assert.deepEqual(c.migrations,[{tag:'apple-auth-v1',new_sqlite_classes:['PromptOSAppleAuthState']}]);
+});

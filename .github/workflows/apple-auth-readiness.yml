@@ -5,10 +5,14 @@ on:
     branches: [feat/apple-identity-20261203, main]
     paths:
       - 'cloudflare-worker/apple-auth/**'
+      - 'wrangler.apple-auth.candidate.jsonc'
+      - 'wrangler.apple-front-door.candidate.jsonc'
       - '.github/workflows/apple-auth-readiness.yml'
   pull_request:
     paths:
       - 'cloudflare-worker/apple-auth/**'
+      - 'wrangler.apple-auth.candidate.jsonc'
+      - 'wrangler.apple-front-door.candidate.jsonc'
       - '.github/workflows/apple-auth-readiness.yml'
 
 permissions:
