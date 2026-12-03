@@ -23,7 +23,9 @@ test('front door is isolated, disabled and targets the same private state namesp
  assert.equal(front.workers_dev,false);
  assert.equal(front.preview_urls,false);
  assert.deepEqual(front.routes,[]);
- assert.deepEqual(front.vars,{PROMPTOS_APPLE_BROWSER_ENABLED:'false'});
+ assert.deepEqual(front.vars,{PROMPTOS_APPLE_BROWSER_ENABLED:'false',PROMPTOS_APPLE_ENTITLEMENTS_ENABLED:'false'});
+ assert.deepEqual(front.services,[{binding:'PROMPTOS_APPLE_JUSSPAY',service:'jusspay-promptos-apple-candidate'}]);
+ assert.deepEqual(front.observability,{enabled:false});
  assert.deepEqual(front.durable_objects.bindings,[{name:'APPLE_AUTH_STATE',class_name:'PromptOSAppleAuthState',script_name:config().name}]);
  assert.notEqual(front.name,config().name);
  assert.equal(front.main,'front-door/apple-candidate.mjs');
