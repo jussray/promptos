@@ -9,6 +9,11 @@ function result(status,location,cookies=[]){const h=headers();if(location)h.set(
 const cookie=(name,value,age)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite='+(name===TX?'None':'Lax')+'; Max-Age='+age;
 function readCookie(request,name){const raw=request.headers.get('cookie')||'';if(raw.length>8192)return null;const matches=raw.split(';').map(s=>s.trim()).filter(s=>s.startsWith(name+'='));if(matches.length!==1)return null;const value=matches[0].slice(name.length+1);return validHex(value)?value:null;}
 import {boundedText} from './bounded-text.mjs';
+import {readAppleEntitlement} from './apple-entitlements.mjs';
+export async function readAppleAccountEntitlement(request,env){
+ if(request.url!==ORIGIN+'/account/apple'||request.method!=='GET'||env?.PROMPTOS_APPLE_BROWSER_ENABLED!=='true')return 'disabled';
+ return readAppleEntitlement(readCookie(request,SESSION),env);
+}
 export {boundedText} from './bounded-text.mjs';
 async function stateFetch(env,path,body,token){const req=new Request(STATE+path,{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify(body),redirect:'manual',signal:AbortSignal.timeout(20000)});return env.APPLE_AUTH_STATE.get(env.APPLE_AUTH_STATE.idFromName('promptos-apple-auth-v1')).fetch(req);}
 export async function handleAppleBrowserRequest(request,env){
