@@ -1,15 +1,16 @@
 import base from './worker.mjs';
-import {handleAppleBrowserRequest} from '../cloudflare-worker/apple-auth/browser.mjs';
+import {handleAppleBrowserRequest,readAppleAccountEntitlement} from '../cloudflare-worker/apple-auth/browser.mjs';
 const origin='https://promptos.jussco.company',account='/account/apple',logout=account+'/logout';
 const headers={'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://appleid.apple.com; frame-ancestors 'none'; base-uri 'none'"};
 const plain=status=>new Response(null,{status,headers});
 const enabled=env=>env?.PROMPTOS_APPLE_BROWSER_ENABLED==='true'&&typeof env.APPLE_AUTH_STATE?.get==='function'&&typeof env.APPLE_AUTH_STATE?.idFromName==='function';
 const sessionCookiePresent=request=>/(?:^|;\s*)__Host-promptos_apple_session=/.test(request.headers.get('cookie')||'');
-function page(status,reset){
+function page(status,reset,billing='disabled'){
  const signed=status===204,unavailable=status!==204&&status!==401;
  const message=signed?'Signed in with Apple':unavailable?'Apple sign-in is temporarily unavailable.':reset?'Your session has expired. Reset it to sign in again.':'Sign in to your PromptOS account.';
+ const billingMessage=signed?({active:'PromptOS subscription access is active.',inactive:'No active PromptOS subscription was found for this account.',unavailable:'Subscription status is temporarily unavailable.'}[billing]||''):'';
  const form=signed||reset?'<form method="post" action="/account/apple/logout"><button type="submit">Sign out / reset session</button></form>':unavailable?'':'<form method="post" action="/auth/apple/start"><button type="submit">Sign in with Apple</button></form>';
- return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Apple account | PromptOS</title><style>body{font:1rem system-ui;background:#0f0e0d;color:#ebe8e3;margin:0}main{max-width:36rem;margin:4rem auto;padding:1.5rem}button{font:inherit;padding:.8rem 1rem;border:1px solid #aaa;border-radius:.6rem;background:#fff;color:#111}a{color:#8ad4db}</style><main><a href="/">Back to PromptOS</a><h1>Apple account</h1><p>'+message+'</p>'+form+'<p>Sign-in does not grant paid access.</p></main></html>',{status:unavailable?503:200,headers});
+ return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Apple account | PromptOS</title><style>body{font:1rem system-ui;background:#0f0e0d;color:#ebe8e3;margin:0}main{max-width:36rem;margin:4rem auto;padding:1.5rem}button{font:inherit;padding:.8rem 1rem;border:1px solid #aaa;border-radius:.6rem;background:#fff;color:#111}a{color:#8ad4db}</style><main><a href="/">Back to PromptOS</a><h1>Apple account</h1><p>'+message+'</p>'+form+(billingMessage?'<p>'+billingMessage+'</p>':'')+'<p>Sign-in does not grant paid access.</p></main></html>',{status:unavailable?503:200,headers});
 }
 export default {async fetch(request,env){
  const u=new URL(request.url);
@@ -20,7 +21,8 @@ export default {async fetch(request,env){
    const hasCookie=sessionCookiePresent(request);
    if(!hasCookie)return page(401,false);
    const result=await handleAppleBrowserRequest(new Request(origin+'/auth/apple/session',{method:'POST',headers:{origin,cookie:request.headers.get('cookie')}}),env);
-   return page(result?.status??503,true);
+   const status=result?.status??503;
+   return page(status,true,status===204?await readAppleAccountEntitlement(request,env):'disabled');
   }
   if(request.method!=='POST')return plain(405);
   if(request.headers.get('origin')!==origin)return plain(403);
