@@ -9,7 +9,8 @@
     "enabled": false
   },
   "vars": {
-    "PROMPTOS_APPLE_BROWSER_ENABLED": "false"
+    "PROMPTOS_APPLE_BROWSER_ENABLED": "false",
+    "PROMPTOS_APPLE_ENTITLEMENTS_ENABLED": "false"
   },
   "durable_objects": {
     "bindings": [
@@ -19,5 +20,11 @@
         "script_name": "promptos-apple-verifier-sandbox"
       }
     ]
-  }
+  },
+  "services": [
+    {
+      "binding": "PROMPTOS_APPLE_JUSSPAY",
+      "service": "jusspay-promptos-apple-candidate"
+    }
+  ]
 }
