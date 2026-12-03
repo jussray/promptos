@@ -17,3 +17,5 @@ test('malformed or oversized identity response fails closed',async()=>{for(const
 test('signature verifier denial never grants identity',async()=>{const f=await fixture({verify:async()=>null});assert.equal(await completeAppleCallback(f.opts),null);});
 test('missing server credential refuses to consume or exchange the transaction',async()=>{const f=await fixture();assert.equal(await completeAppleCallback({...f.opts,clientSecret:''}),null);assert.equal(f.calls.length,0);assert.ok(await completeAppleCallback(f.opts));});
 test('token verification exception is not disclosed',async()=>{const f=await fixture({verify:async()=>{throw Error('private provider details');}});assert.equal(await completeAppleCallback(f.opts),null);});
+
+test('oversized provider stream fails closed even if cancellation stalls',{timeout:1000},async()=>{let cancelled=false;const f=await fixture({fetchImpl:async()=>new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(65537));},cancel(){cancelled=true;return new Promise(()=>{});}}))});assert.equal(await completeAppleCallback(f.opts),null);assert.equal(cancelled,true);});

@@ -1,4 +1,5 @@
 // Private service-binding candidate only. Never expose this handler on a public route.
+import {boundedText} from './bounded-text.mjs';
 const URL_PATH='https://promptos-apple-auth.internal/verify';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
 export async function verifyAppleSessionRequest(request,env,sessions){
@@ -9,8 +10,8 @@ export async function verifyAppleSessionRequest(request,env,sessions){
   if(!token)return json({error:'invalid_identity'},401);
   try{
     if(!request.body)return json({error:'invalid_request'},400);
-    const reader=request.body.getReader();let body='',size=0;const decoder=new TextDecoder('utf-8',{fatal:true});
-    try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>256){await reader.cancel();return json({error:'request_too_large'},413);}body+=decoder.decode(value,{stream:true});}body+=decoder.decode();}finally{reader.releaseLock();}
+    let body;
+    try{body=await boundedText(request,256);}catch(error){if(error instanceof Error&&error.message==='oversized')return json({error:'request_too_large'},413);throw error;}
     let context;try{context=JSON.parse(body);}catch{return json({error:'invalid_request'},400);}
     if(!context||Object.keys(context).length!==2||context.audience!=='jusspay'||context.product!=='promptos')return json({error:'invalid_identity'},401);
     const identity=await sessions.verify(token);

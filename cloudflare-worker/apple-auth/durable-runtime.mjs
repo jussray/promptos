@@ -11,10 +11,10 @@ const NAME='promptos-apple-auth-v1';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
 const missing=()=>json({error:'identity_unavailable'},503);
 const tokenOf=req=>/^Bearer ([a-f0-9]{64})$/.exec(req.headers.get('authorization')||'')?.[1];
+import {boundedText} from './bounded-text.mjs';
 async function input(request,fields){
   if(!request.body||request.headers.get('content-type')!=='application/json')return null;
-  const reader=request.body.getReader();const decoder=new TextDecoder('utf-8',{fatal:true});let text='',size=0;
-  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>8192){await reader.cancel();return null;}text+=decoder.decode(value,{stream:true});}text+=decoder.decode();const v=JSON.parse(text);return v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===fields.length&&fields.every(k=>Object.hasOwn(v,k)&&typeof v[k]==='string')?v:null;}catch{return null;}finally{reader.releaseLock();}
+  try{const v=JSON.parse(await boundedText(request,8192));return v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===fields.length&&fields.every(k=>Object.hasOwn(v,k)&&typeof v[k]==='string')?v:null;}catch{return null;}
 }
 export class PromptOSAppleAuthState {
   constructor(state,env,{fetchImpl=fetch}={}){this.storage=state.storage;this.env=env;this.fetchImpl=fetchImpl;this.sessions=createAppleSessionStore(state.storage);}

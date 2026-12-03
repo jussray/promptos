@@ -4,10 +4,10 @@ import {verifyAppleIdentity} from './apple-identity.mjs';
 const validAudience=v=>typeof v==='string'&&/^[-.A-Za-z0-9]{1,255}$/.test(v);
 const validSecret=v=>typeof v==='string'&&v.length<=8192&&/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(v);
 const validCode=v=>typeof v==='string'&&v.length<=4096&&/^[A-Za-z0-9._-]+$/.test(v);
+import {boundedText} from './bounded-text.mjs';
 async function readBoundedJson(response,max){
  if(!response.ok||response.redirected||!response.body)return null;
- const reader=response.body.getReader();let bytes=0;const chunks=[];
- try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>max){await reader.cancel();return null;}chunks.push(value);}const buffer=new Uint8Array(bytes);let offset=0;for(const c of chunks){buffer.set(c,offset);offset+=c.byteLength;}return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buffer));}finally{reader.releaseLock();}
+ return JSON.parse(await boundedText(response,max));
 }
 export async function completeAppleCallback({storage,state,browserBinding,code,audience,clientSecret,now=Math.floor(Date.now()/1000),fetchImpl=fetch,verify=verifyAppleIdentity}={}){
  if(!validAudience(audience)||!validSecret(clientSecret)||!validCode(code))return null;
