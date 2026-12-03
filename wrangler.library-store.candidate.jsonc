@@ -15,7 +15,8 @@
     }
   ],
   "vars": {
-    "PROMPTOS_LIBRARY_STORE_ENABLED": "false"
+    "PROMPTOS_LIBRARY_STORE_ENABLED": "false",
+    "PROMPTOS_APPLE_SESSION_ENABLED": "false"
   },
   "durable_objects": {
     "bindings": [
