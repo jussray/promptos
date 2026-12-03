@@ -1,0 +1,37 @@
+name: PromptOS Apple Auth Readiness
+
+on:
+  push:
+    branches: [feat/apple-identity-20261203, main]
+    paths:
+      - 'cloudflare-worker/apple-auth/**'
+      - '.github/workflows/apple-auth-readiness.yml'
+  pull_request:
+    paths:
+      - 'cloudflare-worker/apple-auth/**'
+      - '.github/workflows/apple-auth-readiness.yml'
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  apple-auth-contract:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact candidate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.EXPECTED_HEAD_SHA }}
+          persist-credentials: false
+      - name: Verify exact candidate
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD_SHA"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - name: Run Apple identity, transaction and callback contracts
+        run: node --test cloudflare-worker/apple-auth/*.test.mjs
