@@ -17,6 +17,8 @@ test('guest artifact contains no advanced runtime, external script, checkout, im
   assert.doesNotMatch(html,/<script\s+[^>]*src\s*=/i);
   assert.doesNotMatch(html,/localStorage|sessionStorage|indexedDB|fetch\(/);
   assert.match(html,/Subscription access is not available in this preview/);
+  assert.match(html,/\$1 for the first month, followed by the monthly rate shown before checkout/);
+  assert.match(html,/<textarea[^>]*maxlength="1000"/);
 });
 test('template extraction refuses missing or extra rows and unexpected markup',()=>{
   assert.throws(()=>renderGuestPreview(source.replace('<details><summary>Understand a topic</summary>','<details><summary>')));
