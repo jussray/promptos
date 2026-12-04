@@ -17,7 +17,8 @@ export function openPromptCard(recipe, userInput, appContext) {
       recipe.stage,
       ...recipe.modes,
       recipe.riskLens,
-      recipe.status
+      recipe.status,
+      result.provenance?.promptMark?.tier ?? recipe.promptMark?.tier
     ],
     preview: result.prompt,
     ok: result.ok,
@@ -25,6 +26,7 @@ export function openPromptCard(recipe, userInput, appContext) {
     readyToCopy: result.readyToCopy ?? false,
     missingInputs: result.missingInputs ?? [],
     provenance: result.provenance,
+    promptMark: result.provenance?.promptMark ?? recipe.promptMark ?? null,
     recommendedBecause: [
       `Selected family: ${recipe.familyId}`,
       `Selected platform: ${recipe.platform}`,

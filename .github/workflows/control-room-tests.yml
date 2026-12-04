@@ -14,6 +14,7 @@ on:
       - ".control-room/evidence-decision-loop.contract.json"
       - ".control-room/product-boundary.json"
       - "scripts/verify-juss-os-command-contract.mjs"
+      - "scripts/resolve-portable-lens.mjs"
       - "scripts/verify-browser-reality-contract.mjs"
       - "scripts/verify-visual-makeover-handoff-contract.mjs"
       - "scripts/verify-evidence-decision-loop.mjs"

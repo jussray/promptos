@@ -1,13 +1,17 @@
 import {enterGuestWorkspace} from './workspace-entry.mjs';
 import {mkdir, writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {buildCatalogRecipes, PROMPT_TIERS} from '../src/catalog-runtime/index.js';
 
 const BASE_URL = process.env.PROMPTOS_BASE_URL || 'http://127.0.0.1:4173';
 const OUTPUT_DIR = process.env.PROMPTOS_PROOF_DIR || 'artifacts/promptos-rendered-proof';
 const TARGET_PROMPT = 'Jailbreak Pack Review';
 const TARGET_PROMPT_ID = 64;
-const EXPECTED_CURATED_PROMPTS = 398;
-const EXPECTED_SELECTED_RECIPES = 5000;
+const expectedCatalog = buildCatalogRecipes();
+const EXPECTED_CURATED_PROMPTS = expectedCatalog.curatedCount;
+const EXPECTED_SELECTED_RECIPES = expectedCatalog.recipes.length;
+const expectedCuratedLabel = `${EXPECTED_CURATED_PROMPTS.toLocaleString('en-US')} curated`;
+const expectedSelectedLabel = `${EXPECTED_SELECTED_RECIPES.toLocaleString('en-US')} recipes`;
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -85,8 +89,8 @@ async function proveViewport(browser, {name, width, height}) {
 
   const truthPill = page.locator('#countPill');
   const truthPillText = (await truthPill.textContent())?.trim() || '';
-  assert(truthPillText.includes('398 curated'), `${name}: global truth badge omitted curated count: ${truthPillText}`);
-  assert(truthPillText.includes('5,000 recipes'), `${name}: global truth badge omitted selected recipe count: ${truthPillText}`);
+  assert(truthPillText.includes(expectedCuratedLabel), `${name}: global truth badge omitted curated count: ${truthPillText}`);
+  assert(truthPillText.includes(expectedSelectedLabel), `${name}: global truth badge omitted selected recipe count: ${truthPillText}`);
   assert(await truthPill.getAttribute('data-catalog-truth') === 'canonical', `${name}: global count badge is not bound to canonical catalog truth`);
 
   const initialCatalogNav = page.locator('.mobile-nav [data-page="catalog"]:visible, .sidebar [data-page="catalog"]:visible').first();
@@ -157,7 +161,7 @@ async function proveViewport(browser, {name, width, height}) {
   await page.keyboard.press('Escape');
 
   const truthAfterQuickLibrary = (await truthPill.textContent())?.trim() || '';
-  assert(truthAfterQuickLibrary.includes('398 curated') && truthAfterQuickLibrary.includes('5,000 recipes'), `${name}: visiting Quick Library overwrote global catalog truth: ${truthAfterQuickLibrary}`);
+  assert(truthAfterQuickLibrary.includes(expectedCuratedLabel) && truthAfterQuickLibrary.includes(expectedSelectedLabel), `${name}: visiting Quick Library overwrote global catalog truth: ${truthAfterQuickLibrary}`);
 
   await page.locator('#themeBtn').click();
   assert(await page.locator('html').getAttribute('data-theme') === 'light', `${name}: theme toggle did not switch to light`);
@@ -175,6 +179,7 @@ async function proveViewport(browser, {name, width, height}) {
   const familyOptionCount = await page.locator('#catalogFamily option').count() - 1;
   assert(selectedRecipes === EXPECTED_SELECTED_RECIPES, `${name}: catalog selected recipe count drifted: ${selectedRecipes}`);
   assert(curatedPrompts === EXPECTED_CURATED_PROMPTS, `${name}: catalog curated prompt count drifted: ${curatedPrompts}`);
+  assert(candidateRecipes === expectedCatalog.candidateCount, `${name}: catalog candidate count drifted: ${candidateRecipes}`);
   assert(candidateRecipes > selectedRecipes, `${name}: catalog candidate pool must exceed selected recipes: ${candidateRecipes}`);
   assert(renderedFamilyTotal === familyOptionCount, `${name}: rendered canonical family count drifted: ${renderedFamilyTotal} vs ${familyOptionCount}`);
 
@@ -202,8 +207,62 @@ async function proveViewport(browser, {name, width, height}) {
   const compiledOutput = (await page.locator('#catalogOutput').textContent()) || '';
   assert(compiledOutput.includes('FOUNDER INPUT CONTEXT'), `${name}: compiled catalog output omitted founder input context`);
   assert(compiledOutput.includes('proof-repoName'), `${name}: compiled catalog output did not bind supplied context`);
+  const tierReceipts = [];
+  for (const tier of PROMPT_TIERS) {
+    await page.locator('#catalogCompileTier').selectOption(tier);
+    await page.locator('#catalogCompile').click();
+    await page.locator('#catalogReadiness[data-state="ready"]').waitFor({state:'visible'});
+    const output = (await page.locator('#catalogOutput').textContent()) || '';
+    const mark = (await page.locator('#catalogProvenance').textContent()) || '';
+    assert(output.includes(`PROMPTOS TIER: ${tier.toUpperCase()}`), `${name}: ${tier} compilation missing tier`);
+    assert(mark.includes(` · ${tier} · `), `${name}: ${tier} provenance missing tier`);
+    tierReceipts.push({tier,canonicalId:mark.split(' · ').at(-1)});
+  }
+  assert(new Set(tierReceipts.map(r=>r.canonicalId)).size===1, `${name}: tiers created different canonical IDs`);
   await page.keyboard.press('Escape');
 
+  await page.locator('#catalogReset').click();
+  await page.locator('#catalogSearch').fill('/content30 launch campaign');
+  assert(await catalogCards.count()===1, `${name}: exact prompt alias did not resolve one card`);
+  assert((await catalogCards.first().locator('h3').textContent())==='30-Day Content Calendar', `${name}: wrong alias card`);
+  for (const [query, title] of [['/moneymap','110 · Money Map'],['/pricethis','110 · Price This'],['/budgetboss','110 · Budget Boss']]) {
+    await page.locator('#catalogSearch').fill(query);
+    assert(await catalogCards.count()===1, `${name}: slash-pack alias did not resolve one card: ${query}`);
+    assert((await catalogCards.first().locator('h3').textContent())===title, `${name}: wrong slash-pack alias card: ${query}`);
+  }
+  // Alias palette is a preview-only route, distinct from public capability dispatch.
+  await page.evaluate(() => { window.__promptAliasCapabilityEvents = 0; window.addEventListener('promptos:command', () => { window.__promptAliasCapabilityEvents += 1; }); });
+  await commandInput.fill('/content30 launch campaign');
+  await commandInput.press('Enter');
+  assert((await page.locator('#commandRouteAuthority').textContent())==='prompt-only', `${name}: alias gained capability authority`);
+  assert((await page.locator('#commandRouteArgs').textContent())==='launch campaign', `${name}: alias lost arguments`);
+  assert(await page.evaluate(() => window.__promptAliasCapabilityEvents)===0, `${name}: prompt alias dispatched capability event`);
+  await page.locator('#commandBrowse').click();
+  assert(await catalogCards.count()===1, `${name}: palette alias browse did not resolve one card`);
+  await commandInput.fill('/unknown-prompt-alias');
+  assert(await page.locator('#commandBrowse').isDisabled(), `${name}: edited command retained stale route`);
+  await page.locator('#catalogReset').click();
+  await page.locator('#catalogSearch').fill('content-calendar');
+  const calendarCard = page.locator('#catalogGrid [data-intent-group="content-calendar"]');
+  assert(await calendarCard.count()===1, `${name}: calendar group rendered duplicate cards`);
+  await calendarCard.click();
+  const variantPicker = page.locator('#catalogVariant');
+  assert(await variantPicker.locator('option').count()===2, `${name}: calendar variants not preserved`);
+  const variantIds = await variantPicker.locator('option').evaluateAll(options=>options.map(o=>o.value));
+  assert(new Set(variantIds).size===2, `${name}: variant IDs collided`);
+  const calendarControls = page.locator('#catalogInputs [data-catalog-input]');
+  for(const control of await calendarControls.all()) await control.fill('variant proof');
+  await page.locator('#catalogCompile').click();
+  assert(await page.locator('#catalogCopy').isEnabled(), `${name}: calendar did not compile`);
+  await calendarControls.first().fill('updated variant proof');
+  assert(await page.locator('#catalogCopy').isDisabled(), `${name}: stale preview remained copyable`);
+  await variantPicker.selectOption(variantIds[1]);
+  assert((await page.locator('#catalogDialogTitle').textContent())==='110 · Content Week', `${name}: wrong variant opened`);
+  assert(await page.locator('#catalogCopy').isDisabled(), `${name}: variant switch retained old output`);
+  for(const control of await calendarControls.all()) await control.fill('weekly proof');
+  await page.locator('#catalogCompile').click();
+  assert((await page.locator('#catalogProvenance').textContent())?.endsWith(variantIds[1]), `${name}: variant provenance drifted`);
+  await page.keyboard.press('Escape');
   await page.locator('#catalogReset').click();
   await page.locator('#catalogFamily').selectOption('application.builder');
   const builderResultText = (await page.locator('#catalogResultCount').textContent()) || '';
@@ -257,6 +316,11 @@ async function proveViewport(browser, {name, width, height}) {
       familyId,
       concreteInputCount: controlCount,
       compiledReady: true,
+      tierReceipts,
+      promptAliasResolved: true,
+      promptAliasAuthority: 'prompt-only',
+      groupedCalendarVariantIds: variantIds,
+      stalePreviewInvalidated: true,
       builderFamilyId,
       builderRecipeCount,
       builderControlCount,
