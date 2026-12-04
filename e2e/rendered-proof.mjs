@@ -62,8 +62,8 @@ async function proveViewport(browser, {name, width, height}) {
 
   await page.locator('#page-catalog.on').waitFor({state: 'visible'});
   await page.locator('#exploreRail').waitFor({state:'visible'});
-  assert.equal(await page.locator('.main').getAttribute('data-view'),'explore',`${name}: catalog presentation did not update`);
-  assert.equal(await page.locator('#exploreRail button').count(),await page.locator('#catalogFamily option').count(),`${name}: family rail drift`);
+  assert((await page.locator('.main').getAttribute('data-view')) === 'explore',`${name}: catalog presentation did not update`);
+  assert((await page.locator('#exploreRail button').count()) === (await page.locator('#catalogFamily option').count()),`${name}: family rail drift`);
   const catalogSummary = await page.evaluate(() => window.__PROMPTOS_CATALOG_SUMMARY__);
   const commandSummary = await page.evaluate(() => window.__PROMPTOS_COMMAND_SUMMARY__);
   assert(commandSummary?.commandCount === 30, `${name}: public command count drifted: ${commandSummary?.commandCount}`);
@@ -187,8 +187,8 @@ async function proveViewport(browser, {name, width, height}) {
   assert(renderedFamilyTotal === familyOptionCount, `${name}: rendered canonical family count drifted: ${renderedFamilyTotal} vs ${familyOptionCount}`);
 
   await page.locator('#exploreRail button[data-value="repo.audit.first"]').click();
-  assert.equal(await page.locator('#catalogFamily').inputValue(),'repo.audit.first',`${name}: family rail did not select canonical filter`);
-  assert.equal(await page.locator('#exploreRail button[data-value="repo.audit.first"]').getAttribute('aria-pressed'),'true',`${name}: family rail selection missing`);
+  assert((await page.locator('#catalogFamily').inputValue()) === 'repo.audit.first',`${name}: family rail did not select canonical filter`);
+  assert((await page.locator('#exploreRail button[data-value="repo.audit.first"]').getAttribute('aria-pressed')) === 'true',`${name}: family rail selection missing`);
   await page.locator('#catalogPlatform').selectOption('chatgpt');
   await page.locator('#catalogStage').selectOption('audit');
   const catalogCards = page.locator('#catalogGrid .promptos-card');
@@ -227,7 +227,7 @@ async function proveViewport(browser, {name, width, height}) {
   await page.keyboard.press('Escape');
 
   await page.locator('#catalogReset').click();
-  assert.equal(await page.locator('#exploreRail button[data-value=""]').getAttribute('aria-pressed'),'true',`${name}: reset did not synchronize family rail`);
+  assert((await page.locator('#exploreRail button[data-value=""]').getAttribute('aria-pressed')) === 'true',`${name}: reset did not synchronize family rail`);
   await page.locator('#catalogSearch').fill('/content30 launch campaign');
   assert(await catalogCards.count()===1, `${name}: exact prompt alias did not resolve one card`);
   assert((await catalogCards.first().locator('h3').textContent())==='30-Day Content Calendar', `${name}: wrong alias card`);
