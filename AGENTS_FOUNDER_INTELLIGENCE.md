@@ -71,7 +71,7 @@ Named reasoning lenses may include ULTRATHINK, ATTACK TEN, L99, Lindy, OODA, Fir
 
 ### Protected lens classification and tiers
 
-The existing `/lens` carrier describes canonical reasoning lenses; these names are not additional execution commands or public capability grants. Normalize slash prefixes and case when resolving aliases. Reuse existing Human, Truth, First Principles, Socratic, FutureYOU and 80/20 definitions instead of duplicating them. A declaration is not evidence of runtime alias resolution.
+The existing `/lens` carrier describes canonical reasoning lenses; these names are not additional execution commands or public capability grants. Normalize slash prefixes and case when resolving aliases. Reuse existing Human, Truth, First Principles, Socratic, FutureYOU and 80/20 definitions instead of duplicating them. A declaration is not evidence of runtime alias resolution. Local repository operators can run `node scripts/resolve-portable-lens.mjs '/lens First Principles' advanced` to resolve an advisory lens and tier from the checked-in grammar. The resolver returns metadata only, does not invoke a provider, and is excluded from the staged public site.
 
 - `/hormozi`: Outcome-first value and delivery; quantify only supported outcomes, respect age and consent boundaries, and avoid manipulative sales claims.
 - `/ycombinator`: Test a problem, user need and smallest viable experiment; compare evidence, feedback and iteration without claiming accelerator endorsement.
