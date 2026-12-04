@@ -1,13 +1,17 @@
 import {enterGuestWorkspace} from './workspace-entry.mjs';
 import {mkdir, writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {buildCatalogRecipes} from '../src/catalog-runtime/index.js';
 
 const BASE_URL = process.env.PROMPTOS_BASE_URL || 'http://127.0.0.1:4173';
 const OUTPUT_DIR = process.env.PROMPTOS_PROOF_DIR || 'artifacts/promptos-rendered-proof';
 const TARGET_PROMPT = 'Jailbreak Pack Review';
 const TARGET_PROMPT_ID = 64;
-const EXPECTED_CURATED_PROMPTS = 508;
-const EXPECTED_SELECTED_RECIPES = 5000;
+const expectedCatalog = buildCatalogRecipes();
+const EXPECTED_CURATED_PROMPTS = expectedCatalog.curatedCount;
+const EXPECTED_SELECTED_RECIPES = expectedCatalog.recipes.length;
+const expectedCuratedLabel = `${EXPECTED_CURATED_PROMPTS.toLocaleString('en-US')} curated`;
+const expectedSelectedLabel = `${EXPECTED_SELECTED_RECIPES.toLocaleString('en-US')} recipes`;
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -85,8 +89,8 @@ async function proveViewport(browser, {name, width, height}) {
 
   const truthPill = page.locator('#countPill');
   const truthPillText = (await truthPill.textContent())?.trim() || '';
-  assert(truthPillText.includes('508 curated'), `${name}: global truth badge omitted curated count: ${truthPillText}`);
-  assert(truthPillText.includes('5,000 recipes'), `${name}: global truth badge omitted selected recipe count: ${truthPillText}`);
+  assert(truthPillText.includes(expectedCuratedLabel), `${name}: global truth badge omitted curated count: ${truthPillText}`);
+  assert(truthPillText.includes(expectedSelectedLabel), `${name}: global truth badge omitted selected recipe count: ${truthPillText}`);
   assert(await truthPill.getAttribute('data-catalog-truth') === 'canonical', `${name}: global count badge is not bound to canonical catalog truth`);
 
   const initialCatalogNav = page.locator('.mobile-nav [data-page="catalog"]:visible, .sidebar [data-page="catalog"]:visible').first();
@@ -157,7 +161,7 @@ async function proveViewport(browser, {name, width, height}) {
   await page.keyboard.press('Escape');
 
   const truthAfterQuickLibrary = (await truthPill.textContent())?.trim() || '';
-  assert(truthAfterQuickLibrary.includes('508 curated') && truthAfterQuickLibrary.includes('5,000 recipes'), `${name}: visiting Quick Library overwrote global catalog truth: ${truthAfterQuickLibrary}`);
+  assert(truthAfterQuickLibrary.includes(expectedCuratedLabel) && truthAfterQuickLibrary.includes(expectedSelectedLabel), `${name}: visiting Quick Library overwrote global catalog truth: ${truthAfterQuickLibrary}`);
 
   await page.locator('#themeBtn').click();
   assert(await page.locator('html').getAttribute('data-theme') === 'light', `${name}: theme toggle did not switch to light`);
@@ -175,6 +179,7 @@ async function proveViewport(browser, {name, width, height}) {
   const familyOptionCount = await page.locator('#catalogFamily option').count() - 1;
   assert(selectedRecipes === EXPECTED_SELECTED_RECIPES, `${name}: catalog selected recipe count drifted: ${selectedRecipes}`);
   assert(curatedPrompts === EXPECTED_CURATED_PROMPTS, `${name}: catalog curated prompt count drifted: ${curatedPrompts}`);
+  assert(candidateRecipes === expectedCatalog.candidateCount, `${name}: catalog candidate count drifted: ${candidateRecipes}`);
   assert(candidateRecipes > selectedRecipes, `${name}: catalog candidate pool must exceed selected recipes: ${candidateRecipes}`);
   assert(renderedFamilyTotal === familyOptionCount, `${name}: rendered canonical family count drifted: ${renderedFamilyTotal} vs ${familyOptionCount}`);
 

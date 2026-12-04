@@ -4,6 +4,7 @@ import { buildCatalogRecipes } from '../src/catalog-runtime/index.js';
 const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
 const catalogUi = await readFile(new URL('../src/catalog-ui.js', import.meta.url), 'utf8');
 const publicDeployProof = await readFile(new URL('../e2e/public-deploy-proof.mjs', import.meta.url), 'utf8');
+const renderedProof = await readFile(new URL('../e2e/rendered-proof.mjs', import.meta.url), 'utf8');
 const built = buildCatalogRecipes();
 
 const selected = built.recipes.length;
@@ -92,9 +93,16 @@ if (missingCatalogUiClaims.length) {
   process.exit(1);
 }
 
-if (!publicDeployProof.includes(`assert(candidateRecipes === ${built.candidateCount},`)) {
-  console.error('PromptOS current-truth surface verification failed: public deploy proof expects a stale candidate count.');
-  process.exit(1);
+// Both browser proofs must derive expectations from candidate source, not page data.
+const proofContracts = [
+  [publicDeployProof, ['const expectedCatalog = buildCatalogRecipes();','assert(selectedRecipes === expectedCatalog.recipes.length,','assert(curatedPrompts === expectedCatalog.curatedCount,','assert(candidateRecipes === expectedCatalog.candidateCount,']],
+  [renderedProof, ['const expectedCatalog = buildCatalogRecipes();','const EXPECTED_CURATED_PROMPTS = expectedCatalog.curatedCount;','const EXPECTED_SELECTED_RECIPES = expectedCatalog.recipes.length;','assert(candidateRecipes === expectedCatalog.candidateCount,','truthPillText.includes(expectedCuratedLabel)','truthAfterQuickLibrary.includes(expectedCuratedLabel)']],
+];
+for (const [source, required] of proofContracts) {
+  if (!source.includes("from '../src/catalog-runtime/index.js'") || required.some(claim => !source.includes(claim)) || /assert\(candidateRecipes\s*===\s*\d+/.test(source)) {
+    console.error('PromptOS current-truth surface verification failed: browser proof is not bound to canonical catalog source.');
+    process.exit(1);
+  }
 }
 
 console.log(JSON.stringify({

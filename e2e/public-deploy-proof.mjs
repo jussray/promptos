@@ -9,6 +9,10 @@ import {createHash} from 'node:crypto';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {enterGuestWorkspace} from './workspace-entry.mjs';
+import {buildCatalogRecipes} from '../src/catalog-runtime/index.js';
+
+// Use the exact checked-out catalog, never counts supplied by the browser under test.
+const expectedCatalog = buildCatalogRecipes();
 
 const BASE_URL = process.env.PROMPTOS_BASE_URL;
 const EXPECTED_SHA = process.env.PROMPTOS_EXPECTED_SHA;
@@ -150,11 +154,11 @@ async function proveViewport(browser, {name, width, height}, evidence = {}) {
   await page.locator('#page-catalog.on').waitFor({state: 'visible'});
 
   const selectedRecipes = Number((await page.locator('#catalogTotal').textContent())?.replace(/,/g, ''));
+  const curatedPrompts = Number((await page.locator('#catalogCuratedTotal').textContent())?.replace(/,/g, ''));
+  assert(curatedPrompts === expectedCatalog.curatedCount, `${name}: deployed curated prompt count drifted: ${curatedPrompts}`);
   const candidateRecipes = Number((await page.locator('#catalogCandidateTotal').textContent())?.replace(/,/g, ''));
-  assert(selectedRecipes === 5000, `${name}: deployed catalog selected recipe count drifted: ${selectedRecipes}`);
-  // Candidates = 5,400 generated-valid + 508 curated (catalog candidateCount
-  // definition changed in ed2bc3f; verify-catalog-runtime.mjs reports 5,908).
-  assert(candidateRecipes === 5908, `${name}: deployed catalog candidate count drifted: ${candidateRecipes}`);
+  assert(selectedRecipes === expectedCatalog.recipes.length, `${name}: deployed catalog selected recipe count drifted: ${selectedRecipes}`);
+  assert(candidateRecipes === expectedCatalog.candidateCount, `${name}: deployed catalog candidate count drifted: ${candidateRecipes}`);
 
   await page.locator('#catalogFamily').selectOption('repo.audit.first');
   await page.locator('#catalogPlatform').selectOption('chatgpt');
@@ -202,7 +206,7 @@ async function proveViewport(browser, {name, width, height}, evidence = {}) {
     guestBoot: true,
     welcomeOnboardingSequence: true,
     primaryCtaWorked: true,
-    catalog: {selectedRecipes, candidateRecipes, familyId: 'repo.audit.first', concreteInputCount: inputCount, compiledReady: true},
+    catalog: {selectedRecipes, curatedPrompts, candidateRecipes, familyId: 'repo.audit.first', concreteInputCount: inputCount, compiledReady: true},
     localFailures,
     pageErrors,
     consoleErrors,
