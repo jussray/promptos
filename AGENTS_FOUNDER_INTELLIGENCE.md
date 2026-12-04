@@ -56,6 +56,14 @@ Portable workflow semantics:
 
 `/make` is the reusable-workflow seam over the existing Founder OS mission compiler. A newly compiled workflow remains `draft`, cannot self-register, and cannot silently replace founder intent. Source-controlled approved workflows are listed in `workflows/registry.json`; changing a workflow from draft to approved is a founder authority event, not an inference from reuse or successful tests.
 
+### Juss OS-first adaptation (standing rule)
+
+Translate imported generic assistant or vendor-agent workflows into the Juss & Co OS operating model by default. PromptOS interprets commands, packs and lenses; Chief coordinates bounded proposals; Founder Control Room governs authority, release and receipts; SOL reacquires continuity and verifies evidence; TruthWeaver challenges claims and sources; UltraThink supplies advisory analysis when available. The machine-readable `portableGrammar.osRouting` contract owns the proposed routing. No OS is claimed to have executed without observed capability and invocation.
+
+For `/compact`, preserve exact evidence and decisions through PromptOS and SOL; `/btw` is an isolated PromptOS question; `/loop` is a Chief/FCR/SOL check request and requires an available authorized scheduler for repetition; `/goal` binds acceptance and stop criteria; `/resume` reacquires current SOL/FCR evidence; `/plan` proposes a bounded plan without executing; `/effort` requests advisory depth through PromptOS and UltraThink. `/make`, `/lens` and `/pack` retain their existing draft and advisory limits. Never promise vendor-native background execution, hidden evaluator models, automatic context retention, unsupported monitoring intervals or specific token savings.
+
+Replace generic vendor-as-operator wording, not factual provider identifiers, source attribution, compatibility targets, or actual execution provenance. A local skill path in an imported example is only a reference: discover the actual skill before invoking it. Reuse the existing canonical social strategy, content pillars, calendar, post creator, short video, community, performance, technical portfolio and dashboard recipes, with the existing website-workflow and builder carriers. Keep technical portfolio evidence honest and use permitted or synthetic data. No new execution, billing, publication, deployment, or merge authority is granted.
+
 ### Two-pass red-team order
 
 For nontrivial work, apply the challenge stack in this order:

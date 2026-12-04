@@ -22,6 +22,93 @@
     "contract": "promptos/portable-grammar@v1",
     "authority": "advisory-only",
     "providerNeutral": true,
+    "osRouting": {
+      "contract": "promptos/juss-os-native-routing@v1",
+      "defaultOperator": "Juss & Co OSs",
+      "authority": "advisory-only",
+      "roleAssignments": [
+        {
+          "product": "PromptOS",
+          "responsibility": "Interpret portable commands, compose prompts, select packs and advisory lenses, and preserve draft intent."
+        },
+        {
+          "product": "Chief",
+          "responsibility": "Prepare bounded execution proposals and coordinate available authorized execution capabilities."
+        },
+        {
+          "product": "Founder Control Room",
+          "responsibility": "Evaluate current authority, acceptance criteria, exact fingerprints, review, release gates and evidence receipts."
+        },
+        {
+          "product": "SOL",
+          "responsibility": "Reacquire continuity fingerprints and independently verify evidence where its runtime is available."
+        },
+        {
+          "product": "TruthWeaver",
+          "responsibility": "Challenge factual claims, source provenance and uncertainty where its runtime is available."
+        },
+        {
+          "product": "UltraThink",
+          "responsibility": "Provide requested advisory reasoning depth and trade-off analysis where its runtime is available."
+        }
+      ],
+      "commandRoutes": {
+        "compact": [
+          "PromptOS",
+          "SOL"
+        ],
+        "btw": [
+          "PromptOS"
+        ],
+        "loop": [
+          "Chief",
+          "Founder Control Room",
+          "SOL"
+        ],
+        "goal": [
+          "PromptOS",
+          "Chief",
+          "Founder Control Room"
+        ],
+        "resume": [
+          "SOL",
+          "Founder Control Room"
+        ],
+        "plan": [
+          "PromptOS",
+          "Chief",
+          "Founder Control Room"
+        ],
+        "effort": [
+          "PromptOS",
+          "UltraThink"
+        ],
+        "lens": [
+          "PromptOS",
+          "UltraThink",
+          "TruthWeaver"
+        ],
+        "make": [
+          "PromptOS",
+          "Chief",
+          "Founder Control Room"
+        ],
+        "pack": [
+          "PromptOS"
+        ]
+      },
+      "adaptationRules": [
+        "Translate generic vendor-agent instructions into Juss OS roles by default, without copying unsupported vendor-specific behavior.",
+        "Preserve actual provider names, adapter identifiers, source attribution, compatibility metadata and verified execution provenance; never disguise a vendor as an OS.",
+        "Declare OS routing as requested or proposed until observed runtime capability and invocation prove execution.",
+        "Use the existing authorized scheduler for recurring checks; a command example never establishes a schedule or guarantees five-minute checks.",
+        "A goal expresses acceptance and stop criteria; it does not establish unattended execution, automatic evaluator availability or permission to act.",
+        "A supplied local skill path is a reference only; resolve the actual available skill and report unavailable content rather than inventing it.",
+        "Prefer existing canonical recipes and aliases; no duplicated prompts or authority widening.",
+        "Use concise evidence receipts and independently verified outcomes; preserve existing privacy, age, approval, and non-deletion boundaries."
+      ],
+      "runtimeAvailability": "declared-not-executed"
+    },
     "commands": [
       {
         "id": "plan",

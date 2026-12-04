@@ -176,7 +176,7 @@ const checks = [
 ];
 
 // Exercise the actual local resolver against the canonical, non-published grammar.
-const lensCases = [['/Hormozi','hormozi'],['/lens 80/20','80-20'],['/lens First Principles','first-principles'],['/truthmode','truth'],['/Socrates','socratic-challenge'],['/FutureYOU','futureyou'],['/Caveman','caveman'],['/V10','v10'],['/Insights','insights'],['/YCOMBINATOR','ycombinator']];
+const lensCases = [['/Hormozi','hormozi'],['/lens 80/20','80-20'],['/lens First Principles','first-principles'],['/truthmode','truth'],['/Socrates','socratic-challenge'],['/FutureYOU','futureyou'],['/Caveman','caveman'],['/V10','v10'],['/Insights','insights'],['/YCOMBINATOR','ycombinator'],['/unlearn','unlearn'],['/human','human'],['/antiadvice','anti-advice'],['/ultrathink','ultrathink'],['/lens 80-20','80-20']];
 for (const [input, expected] of lensCases) for (const tier of grammar.lensContract.tiers) {
   const result = resolvePortableLens(input, grammar, tier);
   checks.push([`local lens ${input} / ${tier} resolves without authority`, result.ok && result.canonicalLens === expected && result.tier === tier && result.executed === false && result.mutationAuthorized === false]);
@@ -186,6 +186,23 @@ for (const input of ['__proto__','constructor','/deploy','/lens','/lens truthmod
 }
 checks.push(['invalid tier rejected', !resolvePortableLens('/truthmode',grammar,'godmode').ok]);
 checks.push(['invalid contract authority rejected', !resolvePortableLens('/truthmode',{...grammar,authority:'admin'}).ok]);
+
+// Verify the declared OS routing without claiming any peer runtime executed.
+const os = grammar?.osRouting;
+const expectedRoutes = {
+  compact:['PromptOS','SOL'],btw:['PromptOS'],loop:['Chief','Founder Control Room','SOL'],
+  goal:['PromptOS','Chief','Founder Control Room'],resume:['SOL','Founder Control Room'],
+  plan:['PromptOS','Chief','Founder Control Room'],effort:['PromptOS','UltraThink'],
+  lens:['PromptOS','UltraThink','TruthWeaver'],make:['PromptOS','Chief','Founder Control Room'],pack:['PromptOS'],
+};
+checks.push(['OS-first routing is advisory and unexecuted',os?.contract==='promptos/juss-os-native-routing@v1'&&os?.defaultOperator==='Juss & Co OSs'&&os?.authority==='advisory-only'&&os?.runtimeAvailability==='declared-not-executed']);
+checks.push(['OS route keys exactly cover existing portable commands',Object.keys(os?.commandRoutes??{}).length===requiredPortableIds.length&&requiredPortableIds.every(id=>JSON.stringify(os?.commandRoutes?.[id])===JSON.stringify(expectedRoutes[id]))]);
+const osRoles = os?.roleAssignments??[];
+checks.push(['OS roles are unique and every proposed route resolves',osRoles.length===6&&new Set(osRoles.map(x=>x.product)).size===6&&Object.values(expectedRoutes).flat().every(role=>osRoles.some(x=>x.product===role&&typeof x.responsibility==='string'))]);
+checks.push(['generic vendor wording never replaces actual provider provenance',os?.adaptationRules?.some(rule=>rule.includes('Preserve actual provider names'))&&entrypoint.includes('Replace generic vendor-as-operator wording, not factual provider identifiers')));
+checks.push(['native scheduling and unattended execution are not assumed',os?.adaptationRules?.some(rule=>rule.includes('existing authorized scheduler'))&&os?.adaptationRules?.some(rule=>rule.includes('does not establish unattended execution'))]);
+checks.push(['local skill references require observed availability',os?.adaptationRules?.some(rule=>rule.includes('resolve the actual available skill'))&&entrypoint.includes('discover the actual skill before invoking it')]);
+checks.push(['OS-first standing rule is documented',entrypoint.includes('### Juss OS-first adaptation (standing rule)')]);
 
 const failed = checks.filter(([, passed]) => !passed);
 if (failed.length) {
