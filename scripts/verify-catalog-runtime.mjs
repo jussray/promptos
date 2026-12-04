@@ -1,5 +1,6 @@
 import './verify-portfolio-release-workflow.mjs';
 import assert from 'node:assert/strict';
+import { validatePromptIdentity, reviewNearDuplicates, reviewKnownOverlaps } from '../src/catalog-runtime/catalog/promptMarking.js';
 import {
   adversarialChallengePrompts,
   buildCatalogRecipes,
@@ -58,6 +59,12 @@ assert.equal(unknownCommand.ok, false, 'unknown public command must fail closed'
 const built = buildCatalogRecipes();
 const allCurated = [...builderPrompts, ...workflowPrompts, ...researchExpansionPrompts, ...slashCommandPackPrompts, ...practicalPromptPackPrompts];
 assert.doesNotThrow(() => assertUniqueCuratedBodies(allCurated));
+validatePromptIdentity(allCurated);
+assert.equal(built.recipes.find(r=>r.promptMark.searchAliases.includes('content30')).title,'30-Day Content Calendar');
+assert.equal(built.recipes.find(r=>r.promptMark.searchAliases.includes('viral60')).title,'60-Second Short-Form Video Script');
+assert.equal(reviewKnownOverlaps(allCurated).length,7);
+assert.throws(()=>validatePromptIdentity([]),/Alias target/);
+assert.deepEqual(reviewNearDuplicates([{id:'a',instructions:'one two three four five six seven eight nine ten'},{id:'b',instructions:'one two three four five six seven eight nine ten!'},{id:'c',instructions:'unrelated text only'}]),[{left:'a',right:'b',score:1}]);
 assert.throws(() => assertUniqueCuratedBodies([{id:'a', instructions:' SAME  body '},{id:'b', instructions:'same body'}]), /Duplicate curated body/);
 assert.deepEqual(PROMPT_TIERS, ['beginner','intermediate','advanced','expert']);
 for (const tier of PROMPT_TIERS) {

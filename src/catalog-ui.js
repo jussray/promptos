@@ -435,14 +435,14 @@ export function mountPromptOSCatalog() {
     for (const value of [...new Set(recipes.map((recipe) => recipe.stage))].sort()) addOption(stage, value);
 
     function filtered() {
-      const query = search.value.trim().toLowerCase();
+      const query = search.value.trim().toLowerCase().replace(/^\/+/, '');
       return recipes.filter((recipe) => {
         if (family.value && recipe.familyId !== family.value) return false;
         if (platform.value && recipe.platform !== platform.value) return false;
         if (stage.value && recipe.stage !== stage.value) return false;
         if (tier.value && recipe.promptMark.recommendedTier !== tier.value) return false;
         if (!query) return true;
-        return [recipe.title, recipe.description, recipe.pack, recipe.familyId, recipe.riskLens, ...recipe.modes]
+        return [recipe.title, recipe.description, recipe.pack, recipe.familyId, recipe.riskLens, ...recipe.modes, ...(recipe.promptMark.searchAliases ?? [])]
           .some((value) => String(value).toLowerCase().includes(query));
       });
     }

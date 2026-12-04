@@ -2,12 +2,16 @@ import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { buildCatalogRecipes, CATALOG_TARGET } from '../src/catalog-runtime/catalog/buildCatalog.js';
 import { compilePrompt } from '../src/catalog-runtime/compiler/compilePrompt.js';
+import { validatePromptIdentity, reviewNearDuplicates, reviewKnownOverlaps } from '../src/catalog-runtime/catalog/promptMarking.js';
 
 function countBy(list, keyFn) { const counts = {}; for (const item of list) { const key = keyFn(item); counts[key] = (counts[key] ?? 0) + 1; } return counts; }
 function normalizeText(prompt) { return prompt.toLowerCase().replace(/\[[a-z0-9_]+\]/gi, '[variable]').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
 function stableHash(value) { return createHash('sha256').update(value).digest('hex').slice(0, 16); }
 
 const { recipes: recipeIndex, rejected, candidateCount } = buildCatalogRecipes();
+const curated = recipeIndex.filter(r=>r.status==='curated');
+validatePromptIdentity(curated);
+const overlapReview = {method:'five-word Jaccard lexical screen and explicit intent groups; semantic review required',threshold:0.82,candidates:reviewNearDuplicates(curated),known:reviewKnownOverlaps(curated)};
 const recipes = [];
 const fingerprints = new Set();
 for (const recipe of recipeIndex) {
@@ -22,5 +26,5 @@ for (const recipe of recipeIndex) {
 if (recipes.length !== CATALOG_TARGET) throw new Error(`Generated ${recipes.length}/${CATALOG_TARGET} recipes.`);
 await fs.mkdir('artifacts/promptos', { recursive:true });
 const selectionDigest = createHash('sha256').update(recipes.map((recipe) => recipe.id).join('\n')).digest('hex');
-await fs.writeFile('artifacts/promptos/catalog-quality-report.json', JSON.stringify({ generatedAt:process.env.CATALOG_BUILD_STAMP ?? null, target:CATALOG_TARGET, candidateCount, total:recipes.length, rejected:rejected.length, uniqueFingerprints:fingerprints.size, selectionDigest, byFamily:countBy(recipes,(r)=>r.familyId), byPack:countBy(recipes,(r)=>r.pack), byPlatform:countBy(recipes,(r)=>r.platform), byStage:countBy(recipes,(r)=>r.stage), byRiskLens:countBy(recipes,(r)=>r.riskLens), byTier:countBy(recipes,(r)=>r.promptMark.tier), byOrigin:countBy(recipes,(r)=>r.promptMark.origin), averagePromptLength:Math.round(recipes.reduce((total,recipe)=>total+recipe.estimatedPromptLength,0)/recipes.length) }, null, 2));
+await fs.writeFile('artifacts/promptos/catalog-quality-report.json', JSON.stringify({ generatedAt:process.env.CATALOG_BUILD_STAMP ?? null, target:CATALOG_TARGET, candidateCount, total:recipes.length, rejected:rejected.length, uniqueFingerprints:fingerprints.size, selectionDigest, byFamily:countBy(recipes,(r)=>r.familyId), byPack:countBy(recipes,(r)=>r.pack), byPlatform:countBy(recipes,(r)=>r.platform), byStage:countBy(recipes,(r)=>r.stage), byRiskLens:countBy(recipes,(r)=>r.riskLens), overlapReview, byTier:countBy(recipes,(r)=>r.promptMark.tier), byOrigin:countBy(recipes,(r)=>r.promptMark.origin), averagePromptLength:Math.round(recipes.reduce((total,recipe)=>total+recipe.estimatedPromptLength,0)/recipes.length) }, null, 2));
 console.log(`Generated ${recipes.length} validated recipes from ${candidateCount} valid candidates.`);

@@ -14,7 +14,7 @@ export function recommendedTier(recipe) {
 }
 export function markPrompt(recipe, tier = recommendedTier(recipe)) {
   if (!PROMPT_TIERS.includes(tier)) throw new Error('Invalid PromptOS tier: '+tier);
-  return Object.freeze({schema:'promptos/prompt-mark@v1',canonicalId:recipe.id,familyId:recipe.familyId,tier,recommendedTier:recommendedTier(recipe),origin:recipe.status === 'curated' ? 'curated' : 'generated',authority:'prompt-only'});
+  return Object.freeze({schema:'promptos/prompt-mark@v1',canonicalId:recipe.id,familyId:recipe.familyId,tier,recommendedTier:recommendedTier(recipe),origin:recipe.status === 'curated' ? 'curated' : 'generated',authority:'prompt-only',...promptIdentity(recipe)});
 }
 export function tierGuidance(tier) {
   if (!PROMPT_TIERS.includes(tier)) throw new Error('Invalid PromptOS tier: '+tier);
@@ -30,4 +30,136 @@ export function assertUniqueCuratedBodies(recipes) {
     if (seen.has(key)) throw new Error('Duplicate curated body: '+seen.get(key)+' / '+recipe.id);
     seen.set(key, recipe.id);
   }
+}
+
+// Aliases are search metadata, not runtime commands. Grouping never deletes variants.
+const ALIASES = {
+  "Social Media Strategy Architect": [
+    "socialstrategy"
+  ],
+  "Content Pillar Builder": [
+    "contentpillars"
+  ],
+  "30-Day Content Calendar": [
+    "content30"
+  ],
+  "Scroll-Stopping Post Creator": [
+    "scrollstop"
+  ],
+  "60-Second Short-Form Video Script": [
+    "viral60"
+  ],
+  "Community Growth System": [
+    "communitygrowth"
+  ],
+  "Social Media Performance Analyzer": [
+    "socialanalytics"
+  ],
+  "Technical Portfolio Project Builder": [
+    "jobbuild"
+  ],
+  "Data Dashboard and Gradient Visualization Builder": [
+    "dashboard"
+  ],
+  "110 · Offer Stack": [
+    "hormozi"
+  ],
+  "Trace the decision to first principles": [
+    "firstprinciples"
+  ],
+  "Find the leverage point": [
+    "80/20",
+    "80-20"
+  ],
+  "Challenge every important assumption": [
+    "unlearn",
+    "antiadvice",
+    "devil"
+  ],
+  "110 · Voice Check": [
+    "human"
+  ],
+  "110 · Vision Lock": [
+    "futureyou"
+  ],
+  "110 · MVP Plan": [
+    "ycombinator"
+  ],
+  "Turn ambiguity into a decision packet": [
+    "socrates"
+  ]
+};
+const GROUPS = [
+  [
+    "content-calendar",
+    "30-Day Content Calendar",
+    "110 · Content Week"
+  ],
+  [
+    "social-post",
+    "Scroll-Stopping Post Creator",
+    "110 · Caption Craft"
+  ],
+  [
+    "short-video",
+    "60-Second Short-Form Video Script",
+    "110 · Reel Script"
+  ],
+  [
+    "community-growth",
+    "Community Growth System",
+    "110 · Community Build"
+  ],
+  [
+    "social-metrics",
+    "Social Media Performance Analyzer",
+    "110 · Numbers Peek"
+  ],
+  [
+    "dashboard",
+    "Data Dashboard and Gradient Visualization Builder",
+    "Builder · KPI dashboard"
+  ],
+  [
+    "portfolio",
+    "Technical Portfolio Project Builder",
+    "Builder · Personal portfolio site"
+  ]
+];
+function normalizeAlias(value){return String(value).normalize('NFKC').toLowerCase().trim().replace(/^\/+/,'').replace(/\s+/g,' ');}
+function promptIdentity(recipe){
+ const names=Object.hasOwn(ALIASES,recipe.title)?ALIASES[recipe.title]:[];
+ const group=GROUPS.find(([, ...titles])=>titles.includes(recipe.title));
+ return {searchAliases:Object.freeze([...names]),intentGroup:group?.[0]??recipe.id};
+}
+export function validatePromptIdentity(recipes){
+ const titles=new Map(),used=new Set();
+ for(const r of recipes)titles.set(r.title,(titles.get(r.title)??0)+1);
+ for(const [title,names] of Object.entries(ALIASES)){
+  if(titles.get(title)!==1)throw Error('Alias target must resolve once: '+title);
+  for(const alias of names){const key=normalizeAlias(alias);if(!key||used.has(key))throw Error('Duplicate alias: '+key);used.add(key);}
+ }
+ for(const [, ...names] of GROUPS)for(const title of names)if(titles.get(title)!==1)throw Error('Overlap target must resolve once: '+title);
+}
+function shingles(value){
+ const words=String(value??'').normalize('NFKC').toLowerCase().replace(/\[[^\]]+\]/g,' variable ').match(/[\p{L}\p{N}]+/gu)??[];
+ const grams=new Set();
+ for(let i=0;i+4<words.length;i++)grams.add(words.slice(i,i+5).join(' '));
+ return grams;
+}
+export function reviewNearDuplicates(recipes,{threshold=0.82}={}){
+ if(!Number.isFinite(threshold)||threshold<=0||threshold>1)throw Error('Invalid duplicate review threshold');
+ const entries=recipes.map(r=>({id:r.id,grams:shingles(r.instructions)})), candidates=[];
+ for(let i=0;i<entries.length;i++)for(let j=i+1;j<entries.length;j++){
+  const a=entries[i],b=entries[j];
+  if(!a.grams.size||!b.grams.size||Math.min(a.grams.size,b.grams.size)/Math.max(a.grams.size,b.grams.size)<threshold)continue;
+  let overlap=0;for(const gram of a.grams)if(b.grams.has(gram))overlap++;
+  const score=overlap/(a.grams.size+b.grams.size-overlap);
+  if(score>=threshold)candidates.push({left:a.id,right:b.id,score:Number(score.toFixed(4))});
+ }
+ return candidates.sort((a,b)=>b.score-a.score||a.left.localeCompare(b.left)||a.right.localeCompare(b.right));
+}
+export function reviewKnownOverlaps(recipes){
+ const index=new Map(recipes.map(r=>[r.title,r.id]));
+ return GROUPS.map(([intentGroup,...titles])=>({intentGroup,ids:titles.map(t=>index.get(t)),status:'review-required'}));
 }
