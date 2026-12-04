@@ -64,6 +64,8 @@ For `/compact`, preserve exact evidence and decisions through PromptOS and SOL; 
 
 Replace generic vendor-as-operator wording, not factual provider identifiers, source attribution, compatibility targets, or actual execution provenance. A local skill path in an imported example is only a reference: discover the actual skill before invoking it. Reuse the existing canonical social strategy, content pillars, calendar, post creator, short video, community, performance, technical portfolio and dashboard recipes, with the existing website-workflow and builder carriers. Keep technical portfolio evidence honest and use permitted or synthetic data. No new execution, billing, publication, deployment, or merge authority is granted.
 
+Local operators can resolve a portable command with `node scripts/resolve-portable-command.mjs '/loop 5m check deployment'`. The result contains proposed OS roles and semantics, never a scheduled task, invocation, or approval. Use the existing lens resolver for named-lens validation. The routing utility is private operator source, not a public execution endpoint.
+
 ### Two-pass red-team order
 
 For nontrivial work, apply the challenge stack in this order:

@@ -56,6 +56,9 @@ requirePushFilter(WORKFLOW_ARTIFACT_PATH);
 requirePushFilter(WORKFLOW_REGISTRY_GLOB);
 requirePushFilter(WORKFLOW_MAKER_PATH);
 requirePushFilter('scripts/resolve-portable-lens.mjs');
+requirePushFilter('scripts/resolve-portable-command.mjs');
+requirePushFilter('scripts/resolve-portable-command.test.mjs');
+if (!workflow.includes('run: node --test scripts/resolve-portable-command.test.mjs')) errors.push('OS command routing tests must remain in CI');
 
 if (!workflow.includes(`run: node ${VERIFIER_PATH}`)) {
   errors.push(`${VERIFIER_PATH} must run in the PromptOS control-room verification job`);
