@@ -72,3 +72,16 @@ test('actual SQL daily cap prevents a new event after 10,000 records', async () 
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM teaser_events').get().n, 10000);
   } finally { db.close(); }
 });
+
+test('all starter prompts carry an expertise tier and retain existing identities',async()=>{
+  const response=await worker.fetch(new Request(host),{});
+  const html=await response.text();
+  const seed=html.match(/<script id="seed" type="application\/json">([\s\S]*?)<\/script>/);
+  assert.ok(seed);
+  const catalog=JSON.parse(seed[1]);
+  assert.equal(catalog.length,60);
+  assert.deepEqual(catalog.map(p=>p.id),Array.from({length:60},(_,i)=>'jp-'+String(i+1).padStart(3,'0')));
+  assert.deepEqual([...new Set(catalog.map(p=>p.tier))].sort(),['Advanced','Beginner','Expert','Intermediate']);
+  assert.ok(catalog.every(p=>typeof p.tier==='string'));
+  assert.match(html,/jp-tier-filter/);
+});
