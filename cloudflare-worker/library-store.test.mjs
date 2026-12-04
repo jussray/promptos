@@ -76,9 +76,25 @@ test('candidate configuration has no public routes, production binding or enable
   assert.equal(config.workers_dev,false);assert.equal(config.preview_urls,false);
   assert.equal(config.routes.length,0);
   assert.equal(config.vars.PROMPTOS_LIBRARY_STORE_ENABLED,'false');
-  assert(config.services.every(s=>s.service.endsWith('-sandbox')));
+  assert.deepEqual(Object.fromEntries(config.services.map(s=>[s.binding,s.service])),{
+    PROMPTOS_JUSSPAY:'jusspay-promptos-sandbox',
+    PROMPTOS_APPLE_AUTH:'promptos-apple-verifier-sandbox',
+    PROMPTOS_APPLE_JUSSPAY:'jusspay-promptos-apple-candidate'
+  });
+  assert.equal(config.vars.PROMPTOS_APPLE_SESSION_ENABLED,'false');
+  assert.equal(config.vars.PROMPTOS_OPAQUE_APPLE_ENABLED,'false');
   const provider=JSON.parse(readFileSync(new URL('../wrangler.provider.jsonc',import.meta.url),'utf8'));
   assert(!provider.services.some(s=>s.binding==='PROMPTOS_LIBRARY_STORE'));
+  assert.equal(provider.vars.PROMPTOS_APPLE_SESSION_ENABLED,'false');
+  assert.equal(provider.vars.PROMPTOS_OPAQUE_APPLE_ENABLED,'false');
+  assert.equal(provider.env.sandbox.vars.PROMPTOS_APPLE_SESSION_ENABLED,'false');
+  assert.equal(provider.env.sandbox.vars.PROMPTOS_OPAQUE_APPLE_ENABLED,'false');
+  assert(!provider.services.some(s=>s.binding.startsWith('PROMPTOS_APPLE_')));
+  assert.deepEqual(Object.fromEntries(provider.env.sandbox.services.map(s=>[s.binding,s.service])),{
+    PROMPTOS_JUSSPAY:'jusspay-promptos-sandbox',
+    PROMPTOS_APPLE_AUTH:'promptos-apple-verifier-sandbox',
+    PROMPTOS_APPLE_JUSSPAY:'jusspay-promptos-apple-candidate'
+  });
 });
 
 test('provider-to-private-store integration verifies both entitlement boundaries, writes and reads the same account',async()=>{
