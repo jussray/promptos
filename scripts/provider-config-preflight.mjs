@@ -2,6 +2,7 @@ import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 function httpsOrigin(value) {
+  if (/[\s\\\x00-\x1f\x7f]/.test(value)) return false;
   try {
     const u = new URL(value);
     return u.protocol === 'https:' && !!u.hostname && !u.username && !u.password &&
