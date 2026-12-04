@@ -98,6 +98,23 @@ if (typeof sandbox.window.compilePromptOSMission !== 'function') {
     if (cliWorkflow.intent !== uiMission.intent) failures.push('workflow maker CLI changed founder intent');
     if (cliWorkflow.status !== 'draft' || cliWorkflow.registrationAuthority !== false) failures.push('workflow maker CLI crossed the registration gate');
     if (!cliWorkflow.lineage.includes('ultrathink') || !cliWorkflow.lineage.includes('goalfix')) failures.push('workflow maker CLI lost lineage');
+    const lensArgs = [
+      'scripts/make-workflow.mjs', '--intent', uiMission.intent, '--project', 'jussray/Sekret-Bip',
+      '--id', 'onboarding-completion-repair', '--constraints', 'Preserve auth behavior,audit current main first',
+      '--lineage', 'ultrathink,goalfix',
+    ];
+    const lensWorkflow = JSON.parse(execFileSync(process.execPath, [...lensArgs, '--lens', '/lens First Principles', '--lens-tier', 'advanced'], {encoding: 'utf8'}));
+    if (!lensWorkflow.lineage.includes('advisory-lens:first-principles@advanced')) failures.push('workflow maker CLI lost canonical advisory lens');
+    if (JSON.stringify({...lensWorkflow, lineage: cliWorkflow.lineage}) !== JSON.stringify(cliWorkflow)) failures.push('advisory lens changed workflow intent, authority, evidence, or non-lineage metadata');
+    for (const invalid of [
+      ['--lens','/deploy'], ['--lens','/truthmode','--lens-tier','godmode'],
+      ['--lens-tier','advanced'], ['--lineage','advisory-lens:truth@expert'],
+    ]) {
+      let rejected = false;
+      try { execFileSync(process.execPath,[...lensArgs,...invalid],{encoding:'utf8',stdio:['ignore','pipe','pipe']}); }
+      catch (error) { rejected = error.status === 2; }
+      if (!rejected) failures.push('workflow maker CLI accepted an invalid advisory lens request');
+    }
   } catch (error) {
     failures.push(`workflow maker CLI failed: ${error.message}`);
   }
