@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+import {resolvePortableLens} from './resolve-portable-lens.mjs';
 import {compileWorkflowArtifact, validateWorkflowArtifact} from '../src/workflow-artifact.mjs';
 
 function args(argv) {
@@ -82,12 +83,32 @@ function modelExecutionFromInput(input) {
 
 const input = args(process.argv.slice(2));
 if (input.help === 'true') {
-  console.log('Usage: node scripts/make-workflow.mjs --intent "..." [--project owner/repo] [--id workflow-id] [--title "..."] [--constraints "a,b"] [--providers "github,cloudflare,openai"] [--risk low|medium|high|critical] [--aliases "/alias"] [--lineage "ultrathink,goalfix"] [--model-profile chatgpt-sol|claude-code --observed-provider openai|anthropic --runtime-model "observed model" --capabilities "github,playwright" --truth-refs "repo:exact-head" --continuity-fingerprint "fingerprint"]');
+  console.log('Usage: node scripts/make-workflow.mjs --intent "..." [--project owner/repo] [--id workflow-id] [--title "..."] [--constraints "a,b"] [--providers "github,cloudflare,openai"] [--risk low|medium|high|critical] [--aliases "/alias"] [--lineage "ultrathink,goalfix"] [--lens "/lens First Principles"] [--lens-tier beginner|intermediate|advanced|expert] [--model-profile chatgpt-sol|claude-code --observed-provider openai|anthropic --runtime-model "observed model" --capabilities "github,playwright" --truth-refs "repo:exact-head" --continuity-fingerprint "fingerprint"]');
   process.exit(0);
 }
 if (!input.intent?.trim()) {
   console.error('Missing required --intent.');
   process.exit(2);
+}
+
+// The reserved lineage marker records a resolved request, never an invocation or an approval.
+const lineage = list(input.lineage);
+if (lineage.some(item => /^advisory-lens:/i.test(item))) {
+  console.error('Use --lens rather than a reserved advisory-lens lineage marker.');
+  process.exit(2);
+}
+if (Object.hasOwn(input, 'lens-tier') && !Object.hasOwn(input, 'lens')) {
+  console.error('--lens-tier requires --lens.');
+  process.exit(2);
+}
+if (Object.hasOwn(input, 'lens')) {
+  const grammar = JSON.parse(await readFile(new URL('../.control-room/product-boundary.json', import.meta.url), 'utf8')).portableGrammar;
+  const resolved = resolvePortableLens(input.lens, grammar, input['lens-tier'] ?? 'intermediate');
+  if (!resolved.ok) {
+    console.error('Invalid advisory lens request: ' + resolved.code);
+    process.exit(2);
+  }
+  lineage.push('advisory-lens:' + resolved.canonicalLens + '@' + resolved.tier);
 }
 
 const source = await readFile('parts/p10-cont-ops-growth.js', 'utf8');
@@ -104,7 +125,7 @@ const workflow = compileWorkflowArtifact(mission, {
   title: input.title,
   aliases: list(input.aliases),
   inputs: list(input.inputs),
-  lineage: list(input.lineage),
+  lineage,
   desiredOutcome: input['desired-outcome'],
   rollback: input.rollback,
   modelExecution: modelExecutionFromInput(input),
