@@ -76,3 +76,5 @@ test('unknown release identity stays unknown rather than inventing a SHA', async
   const body = await response.json();
   assert.equal(body.release_sha, 'unknown');
 });
+
+test('teaser intelligence requires operator authorization and fails closed without binding',async()=>{const path='/intelligence/teaser';assert.equal((await worker.fetch(request(path),env())).status,401);const auth={headers:{Authorization:'Bearer operator-proof-key'}};assert.equal((await worker.fetch(request(path,auth),env())).status,503);const binding={prepare:()=>({all:async()=>({success:true,results:[]})})};const r=await worker.fetch(request(path,auth),env({PROMPTOS_TEASER_INTELLIGENCE:binding}));assert.equal(r.status,200);assert.deepEqual((await r.json()).rows,[]);});
