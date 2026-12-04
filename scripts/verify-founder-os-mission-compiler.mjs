@@ -106,7 +106,13 @@ if (typeof sandbox.window.compilePromptOSMission !== 'function') {
     const lensWorkflow = JSON.parse(execFileSync(process.execPath, [...lensArgs, '--lens', '/lens First Principles', '--lens-tier', 'advanced'], {encoding: 'utf8'}));
     if (!lensWorkflow.lineage.includes('advisory-lens:first-principles@advanced')) failures.push('workflow maker CLI lost canonical advisory lens');
     if (JSON.stringify({...lensWorkflow, lineage: cliWorkflow.lineage}) !== JSON.stringify(cliWorkflow)) failures.push('advisory lens changed workflow intent, authority, evidence, or non-lineage metadata');
+    const stacked = JSON.parse(execFileSync(process.execPath, [...lensArgs, '--lens','/truthmode','--lens','/insights','--lens','/truth','--lens-tier','advanced'], {encoding:'utf8'}));
+    const expectedStack = [...cliWorkflow.lineage, 'advisory-lens:truth@advanced','advisory-lens:insights@advanced'];
+    if (JSON.stringify(stacked.lineage) !== JSON.stringify(expectedStack)) failures.push('advisory lens stack lost order or duplicate normalization');
+    if (JSON.stringify({...stacked,lineage:cliWorkflow.lineage}) !== JSON.stringify(cliWorkflow)) failures.push('advisory lens stack changed non-lineage workflow state');
     for (const invalid of [
+      ['--lens','/truthmode','--lens','/deploy'],
+      ['--lens','/truthmode','--lens-tier','advanced','--lens-tier','expert'],
       ['--lens','/deploy'], ['--lens','/truthmode','--lens-tier','godmode'],
       ['--lens-tier','advanced'], ['--lineage','advisory-lens:truth@expert'],
     ]) {
