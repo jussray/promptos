@@ -1,0 +1,21 @@
+name: JPromptOS integration checks
+on:
+  pull_request:
+    paths:
+      - 'teaser/**'
+      - 'cloudflare-worker/teaser-intelligence*'
+      - 'cloudflare-worker/analytics.js'
+      - 'cloudflare-worker/runtime-proof.test.mjs'
+      - 'wrangler.provider.jsonc'
+      - '.github/workflows/jpromptos-integration.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test teaser/worker.test.mjs cloudflare-worker/teaser-intelligence.test.mjs cloudflare-worker/runtime-proof.test.mjs
