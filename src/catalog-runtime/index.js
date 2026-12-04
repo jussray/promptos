@@ -3,6 +3,7 @@ export { builderPrompts } from './catalog/builderPrompts.js';
 export { workflowPrompts, deepReasoningPrompts, adversarialChallengePrompts } from './catalog/workflowPrompts.js';
 export { researchExpansionPrompts, researchExpansionGroups } from './catalog/researchExpansionPrompts.js';
 export { slashCommandPackPrompts } from './catalog/slashCommandPack.js';
+export { practicalPromptPackPrompts } from './catalog/practicalPromptPack.js';
 export { compilePrompt } from './compiler/compilePrompt.js';
 export { PROMPT_TIERS, markPrompt, recommendedTier, tierGuidance, assertUniqueCuratedBodies } from './catalog/promptMarking.js';
 export { openPromptCard } from './openPromptCard.js';
