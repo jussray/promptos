@@ -7,6 +7,7 @@ on:
     paths:
       - 'cloudflare-worker/**'
       - 'e2e/runtime-provider-proof.mjs'
+      - 'e2e/teaser-intelligence-proof*.mjs'
       - 'e2e/library-runtime-*.mjs'
       - 'wrangler.library-runtime-proof.jsonc'
       - '.github/workflows/runtime-provider-proof.yml'
@@ -20,6 +21,7 @@ on:
     paths:
       - 'cloudflare-worker/**'
       - 'e2e/runtime-provider-proof.mjs'
+      - 'e2e/teaser-intelligence-proof*.mjs'
       - 'e2e/library-runtime-*.mjs'
       - 'wrangler.library-runtime-proof.jsonc'
       - '.github/workflows/runtime-provider-proof.yml'
@@ -50,7 +52,7 @@ jobs:
         with:
           node-version: 24
       - name: Run provider proof contract tests
-        run: node --test cloudflare-worker/runtime-proof.test.mjs cloudflare-worker/providers.test.mjs scripts/prepare-provider-deploy.test.mjs scripts/runtime-provider-witness-receipt.test.mjs scripts/provider-config-preflight.test.mjs
+        run: node --test cloudflare-worker/runtime-proof.test.mjs cloudflare-worker/providers.test.mjs scripts/prepare-provider-deploy.test.mjs scripts/runtime-provider-witness-receipt.test.mjs scripts/provider-config-preflight.test.mjs e2e/teaser-intelligence-proof.test.mjs
       - name: Prove local protected Worker starts with the pinned runtime
         shell: bash
         env:
