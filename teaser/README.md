@@ -1,0 +1,7 @@
+# JPromptOS free acquisition preview
+
+Public hostname: https://tpromptos.foundercontrolroom.org. Standalone Worker: jpromptos-teaser. This is a fixed public starter experience, not the PromptOS flagship or an FCR subsystem. No proprietary catalog or personal collection is shipped. Mine is session-only analytics; Bench outcomes are self-reported, not measured provider executions.
+
+Optional event metadata is off by default. Only known starter IDs, event type, variant, bounded rating/outcome, random event ID and event day are accepted; no prompt text or responses. The protected flagship endpoint GET /intelligence/teaser requires its existing operator credential, returns a 30-day aggregate with minimum five events per cell, strips raw IDs and never grants execution authority. Traffic is client-reported and cannot support verified performance claims or automatic promotion. There is no user-level cross-site attribution. This branch prepares the reader; the provider deployment is separately founder-gated. No production credential creation or rotation.
+
+Reproduction: node --test teaser/worker.test.mjs cloudflare-worker/teaser-intelligence.test.mjs cloudflare-worker/runtime-proof.test.mjs. The teaser config and initial SQL are included; deploy only through approved release controls and verify the public host before claiming readiness. Rollback uses prior Worker version, never database deletion. Existing retention policy needs founder review; no automatic removal or retroactive deletion is performed here.
