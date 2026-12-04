@@ -4,7 +4,7 @@ import worker from './worker.mjs';
 const host='https://tpromptos.foundercontrolroom.org';
 const valid={event_id:'12345678-1234-4123-8123-123456789abc',event_type:'test',prompt_id:'jp-001',variant:'original',rating:4,outcome:'success',consent:true};
 const send=(body,env={},origin=host)=>worker.fetch(new Request(host+'/api/events',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)}),env);
-test('public page and health expose starter catalog only',async()=>{const p=await worker.fetch(new Request(host),{});assert.equal(p.status,200);assert.match(p.headers.get('content-security-policy'),/nonce-/);const health=await worker.fetch(new Request(host+'/health'),{});assert.equal((await health.json()).catalog_count,60);});
+test('public page and health expose starter catalog only',async()=>{const p=await worker.fetch(new Request(host),{});assert.equal(p.status,200);assert.match(p.headers.get('content-security-policy'),/nonce-/);const health=await worker.fetch(new Request(host+'/health'),{});assert.equal((await health.json()).catalog_count,84);});
 test('consent, origin and raw-content rejection precede storage',async()=>{const env={PROMPTOS_INTELLIGENCE:{prepare(){throw Error('must not write')}}};for(const body of [{...valid,consent:false},{...valid,prompt_text:'private'},{...valid,prompt_id:'jp-999'},{...valid,rating:6}])assert.equal((await send(body,env)).status,400);assert.equal((await send(valid,env,'https://example.invalid')).status,403);});
 test('accepted event binds metadata only, duplicate is rejected',async()=>{let params;let changes=1;const env={PROMPTOS_INTELLIGENCE:{prepare(sql){assert.match(sql,/INSERT OR IGNORE/);return {bind(...values){params=values;return {run:async()=>({meta:{changes}})}}}}}};assert.equal((await send(valid,env)).status,201);assert.deepEqual(params.slice(0,6),[valid.event_id,'test','jp-001','original',4,'success']);changes=0;assert.equal((await send(valid,env)).status,409);});
 test('missing analytics does not break public entry',async()=>{assert.equal((await send(valid)).status,503);assert.equal((await worker.fetch(new Request(host),{})).status,200);});
@@ -79,9 +79,29 @@ test('all starter prompts carry an expertise tier and retain existing identities
   const seed=html.match(/<script id="seed" type="application\/json">([\s\S]*?)<\/script>/);
   assert.ok(seed);
   const catalog=JSON.parse(seed[1]);
-  assert.equal(catalog.length,60);
-  assert.deepEqual(catalog.map(p=>p.id),Array.from({length:60},(_,i)=>'jp-'+String(i+1).padStart(3,'0')));
+  assert.equal(catalog.length,84);
+  assert.deepEqual(catalog.map(p=>p.id),Array.from({length:84},(_,i)=>'jp-'+String(i+1).padStart(3,'0')));
   assert.deepEqual([...new Set(catalog.map(p=>p.tier))].sort(),['Advanced','Beginner','Expert','Intermediate']);
   assert.ok(catalog.every(p=>typeof p.tier==='string'));
   assert.match(html,/jp-tier-filter/);
+});
+
+test('new platforms have exactly one starter in each expertise tier', async()=>{
+  const html=await (await worker.fetch(new Request(host),{})).text();
+  const catalog=JSON.parse(html.match(/<script id="seed" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(new Set(catalog.map(p=>p.platform)).size,12);
+  for(const platform of ['Gemini','Microsoft Copilot','DeepSeek','Grok','Cursor','Lovable']){
+    assert.deepEqual(catalog.filter(p=>p.platform===platform).map(p=>p.tier).sort(),['Advanced','Beginner','Expert','Intermediate']);
+  }
+});
+test('expanded starter IDs reach protected aggregate without accepting unknown IDs',async()=>{
+  const {db,binding}=isolatedDatabase();
+  try{
+    const writer={PROMPTOS_INTELLIGENCE:binding};
+    for(let i=0;i<5;i++)assert.equal((await send({...valid,event_id:randomUUID(),prompt_id:'jp-084'},writer)).status,201);
+    assert.equal((await send({...valid,event_id:randomUUID(),prompt_id:'jp-085'},writer)).status,400);
+    const r=await providerWorker.fetch(new Request('https://promptos.example/intelligence/teaser',{headers:{Authorization:'Bearer fixture-only'}}),{PROMPTOS_AI_OPERATOR_KEY:'fixture-only',PROMPTOS_TEASER_INTELLIGENCE:binding});
+    assert.equal(r.status,200);
+    assert.deepEqual((await r.json()).rows,[{prompt_id:'jp-084',variant:'original',event_type:'test',samples:5,average_rating:4,successes:5}]);
+  }finally{db.close();}
 });
