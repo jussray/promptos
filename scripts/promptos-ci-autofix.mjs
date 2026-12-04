@@ -20,17 +20,24 @@ export function eligible(run, main) {
 
 export function inspectJobs(page) {
   const { total_count: count, jobs } = page ?? {};
+  const known = new Set(['success','failure','cancelled','timed_out','action_required','stale','startup_failure','skipped','neutral']);
   if (!Array.isArray(jobs) || !id(count) || jobs.length !== count ||
-      jobs.some(job => !id(job?.id) || job.status !== 'completed' || !Array.isArray(job.steps))) {
+      jobs.some(job => !id(job?.id) || job.status !== 'completed' || !Array.isArray(job.steps) || !known.has(job.conclusion)) ||
+      new Set(jobs.map(job => job.id)).size !== jobs.length) {
     return 'evidence_missing';
   }
   const failed = jobs.filter(job => job.conclusion === 'failure');
-  if (!failed.length) return 'evidence_missing';
-  if (failed.every(job => job.steps.length === 0)) return 'retry_startup_once';
+  // An executed defect must not be hidden by another job's cancellation or skip.
   if (failed.some(job => job.steps.some(step => step?.conclusion === 'failure' && paymentSteps.has(step.name)))) {
     return 'payment_code_review';
   }
-  return 'code_review';
+  if (failed.some(job => job.steps.length > 0)) return 'code_review';
+  if (jobs.some(job => ['cancelled','timed_out','action_required','stale','startup_failure'].includes(job.conclusion))) {
+    return 'interrupted_review';
+  }
+  if (jobs.some(job => ['skipped','neutral'].includes(job.conclusion))) return 'conditional_job_review';
+  if (failed.length && failed.every(job => job.steps.length === 0)) return 'retry_startup_once';
+  return 'evidence_missing';
 }
 
 export async function runLane(event, api) {
@@ -72,6 +79,9 @@ async function main() {
     const next = {
       payment_code_review: 'Route exact head to the PromptOS catalog/billing repair owner. Reproduce with offline prompt-paywall and library-store tests; require same-account sandbox Checkout, signed event, and buyer-only entitlement proof before any live review.',
       code_review: 'Route exact head to the scoped PromptOS code repair owner. Do not retry an executed failure or alter release gates.',
+      interrupted_review: 'Inspect exact cancellation, timeout, startup-failure or action-required evidence and current run attempt. No automatic retry is authorized for mixed outcomes.',
+      conditional_job_review: 'Inspect the exact job condition and dependencies. Intentional skips are not execution proof; unexpected required skips remain blocked. No automatic retry is authorized for ambiguous outcomes.',
+      evidence_missing: 'Reacquire complete exact-run job evidence; missing, duplicate or unknown results cannot establish success.',
     }[result.state] ?? '';
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## PromptOS GitHub autofix\n\n' +
       '\x60' + JSON.stringify(result) + '\x60\n\n' + next +

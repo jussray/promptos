@@ -57,3 +57,318 @@ test('payment failure is a distinct non-mutating handoff', async () => {
   assert.equal((await runLane(event, api)).state, 'payment_code_review');
   assert.deepEqual(posts, []);
 });
+
+test('mixed job outcomes and missing evidence never authorize the startup retry', async () => {
+  const fixtures = [
+  [
+    "startup-only failure",
+    {
+      "total_count": 1,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": []
+        }
+      ]
+    },
+    "retry_startup_once"
+  ],
+  [
+    "startup-only with successful peer",
+    {
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": []
+        },
+        {
+          "id": 2,
+          "status": "completed",
+          "conclusion": "success",
+          "steps": []
+        }
+      ]
+    },
+    "retry_startup_once"
+  ],
+  [
+    "cancelled peer",
+    {
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": []
+        },
+        {
+          "id": 2,
+          "status": "completed",
+          "conclusion": "cancelled",
+          "steps": []
+        }
+      ]
+    },
+    "interrupted_review"
+  ],
+  [
+    "timed-out peer",
+    {
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": []
+        },
+        {
+          "id": 2,
+          "status": "completed",
+          "conclusion": "timed_out",
+          "steps": []
+        }
+      ]
+    },
+    "interrupted_review"
+  ],
+  [
+    "action-required peer",
+    {
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": []
+        },
+        {
+          "id": 2,
+          "status": "completed",
+          "conclusion": "action_required",
+          "steps": []
+        }
+      ]
+    },
+    "interrupted_review"
+  ],
+  [
+    "skipped peer",
+    {
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": []
+        },
+        {
+          "id": 2,
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        }
+      ]
+    },
+    "conditional_job_review"
+  ],
+  [
+    "neutral peer",
+    {
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": []
+        },
+        {
+          "id": 2,
+          "status": "completed",
+          "conclusion": "neutral",
+          "steps": []
+        }
+      ]
+    },
+    "conditional_job_review"
+  ],
+  [
+    "executed payment failure with cancelled peer",
+    {
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": [
+            {
+              "name": "Verify paid prompt server authority and Stripe webhook tests",
+              "conclusion": "failure"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "status": "completed",
+          "conclusion": "cancelled",
+          "steps": []
+        }
+      ]
+    },
+    "payment_code_review"
+  ],
+  [
+    "executed nonpayment failure with skipped peer",
+    {
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": [
+            {
+              "conclusion": "failure"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        }
+      ]
+    },
+    "code_review"
+  ],
+  [
+    "unknown conclusion",
+    {
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": []
+        },
+        {
+          "id": 2,
+          "status": "completed",
+          "conclusion": null,
+          "steps": []
+        }
+      ]
+    },
+    "evidence_missing"
+  ],
+  [
+    "duplicate job identities",
+    {
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": []
+        },
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "success",
+          "steps": []
+        }
+      ]
+    },
+    "evidence_missing"
+  ],
+  [
+    "missing jobs",
+    {
+      "total_count": 0,
+      "jobs": []
+    },
+    "evidence_missing"
+  ],
+  [
+    "cancelled-only",
+    {
+      "total_count": 1,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "cancelled",
+          "steps": []
+        }
+      ]
+    },
+    "interrupted_review"
+  ],
+  [
+    "skipped-only",
+    {
+      "total_count": 1,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        }
+      ]
+    },
+    "conditional_job_review"
+  ],
+  [
+    "incomplete page",
+    {
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": []
+        }
+      ]
+    },
+    "evidence_missing"
+  ],
+  [
+    "all success is not failed-run evidence",
+    {
+      "total_count": 1,
+      "jobs": [
+        {
+          "id": 1,
+          "status": "completed",
+          "conclusion": "success",
+          "steps": []
+        }
+      ]
+    },
+    "evidence_missing"
+  ]
+];
+  for (const [name, input, expected] of fixtures) {
+    assert.equal(inspectJobs(input), expected, name);
+    if (expected !== 'retry_startup_once' && input.total_count === input.jobs.length) {
+      const { api, posts } = fake({ jobs: input.jobs });
+      assert.equal((await runLane(event, api)).state, expected, name);
+      assert.deepEqual(posts, [], name);
+    }
+  }
+});

@@ -59,3 +59,7 @@ Fingerprints, proof cookies, continuity receipts, model output, workflow selecti
 Keep explicit founder authority for authority expansion, new spending/billing, destructive or irreversible changes, secret operations, ownership transfer, external publication/communication outside pre-approved automation, and identity/access-policy expansion.
 
 For consequential repairs report REALITY, WITNESSES, FIX, PROOF, RISK, ROLLBACK, NEXT GATE.
+
+## Mixed CI outcomes and permanent repair coverage
+
+The existing CI Autofix remains a one-time, exact-main, failed-push startup recovery lane, not an autonomous code repair agent. A retry is eligible only when complete, unique job evidence shows zero-step failures and all other jobs succeeded. Executed failures route to code or payment review. Cancelled, timed-out, action-required, stale or startup-failure peers require interruption review; skipped or neutral peers require the actual job condition and dependency evidence. Missing, duplicate or unknown results remain blocked. Preserve intentional production-only skips as non-execution; never disable a gate or treat an unexpected required skip as green. Every observed defect must be repaired within authorized scope or receive a precise evidence/authority blocker and next action. External security findings require their provider incident evidence; a successful Actions rerun cannot clear them. No retry permission, workflow trigger, payment or merge authority is widened by this rule.
