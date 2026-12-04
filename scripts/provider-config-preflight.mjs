@@ -1,7 +1,8 @@
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-function httpsOrigin(value) {
+export function httpsOrigin(value) {
+  if (typeof value !== 'string') return false;
   if (/[\s\\\x00-\x1f\x7f]/.test(value)) return false;
   try {
     const u = new URL(value);
@@ -9,7 +10,8 @@ function httpsOrigin(value) {
       !u.search && !u.hash && u.pathname === '/' && /^https:\/\/[^/?#]+\/?$/.test(value);
   } catch { return false; }
 }
-const printable = value => /^[!-~]+$/.test(value);
+export const printable = value => typeof value === 'string' && /^[!-~]+$/.test(value);
+export const exactSha = value => typeof value === 'string' && /^[0-9a-f]{40}$/.test(value) && !/^0+$/.test(value);
 const validators = {
   PROMPTOS_PUBLIC_URL: httpsOrigin,
   PROMPTOS_PROVIDER_URL: httpsOrigin,
@@ -17,7 +19,7 @@ const validators = {
   CLOUDFLARE_ACCOUNT_ID: value => /^[0-9a-f]{32}$/.test(value),
   CLOUDFLARE_API_TOKEN: printable,
   PROMPTOS_AI_OPERATOR_KEY: printable,
-  EXPECTED_HEAD_SHA: value => /^[0-9a-f]{40}$/.test(value),
+  EXPECTED_HEAD_SHA: exactSha,
 };
 
 export function configurationReceipt(env) {
