@@ -71,6 +71,15 @@ assert.equal(aliasRoute.title,'30-Day Content Calendar');
 assert.equal(aliasRoute.arguments,'launch campaign');
 assert.equal(aliasRoute.execution.mutationAuthorized,false);
 assert.equal(resolvePromptAlias(built.recipes,'/80/20 prioritize').ok,true);
+for (const recipe of slashCommandPackPrompts) {
+  const token = recipe.id.match(/\.([a-z0-9-]+)\|catalog-v1$/)[1];
+  const route = resolvePromptAlias(built.recipes, '/'+token.toUpperCase()+' example');
+  assert.equal(route.ok,true,token);
+  assert.equal(route.recipeId,recipe.id,token);
+  assert.equal(route.authorityCeiling,'prompt-only',token);
+  assert.equal(route.execution.mutationAuthorized,false,token);
+  assert.equal(route.arguments,'example',token);
+}
 assert.equal(resolvePromptAlias(built.recipes,'/unregistered').ok,false);
 assert.equal(resolvePromptAlias(built.recipes,'/godmode').ok,false);
 assert.equal(resolvePromptAlias(built.recipes,'/content3').ok,false);
