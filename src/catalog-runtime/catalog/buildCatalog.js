@@ -3,6 +3,7 @@ import { builderPrompts } from './builderPrompts.js';
 import { workflowPrompts } from './workflowPrompts.js';
 import { researchExpansionPrompts } from './researchExpansionPrompts.js';
 import { slashCommandPackPrompts } from './slashCommandPack.js';
+import { practicalPromptPackPrompts } from './practicalPromptPack.js';
 import { validateRecipeSpec } from './compatibility.js';
 import { markPrompt, assertUniqueCuratedBodies } from './promptMarking.js';
 
@@ -72,7 +73,7 @@ export function recipeFromSpec(spec) {
 
 function validatedCuratedPrompts(rejected) {
   const valid = [];
-  for (const recipe of [...builderPrompts, ...workflowPrompts, ...researchExpansionPrompts, ...slashCommandPackPrompts]) {
+  for (const recipe of [...builderPrompts, ...workflowPrompts, ...researchExpansionPrompts, ...slashCommandPackPrompts, ...practicalPromptPackPrompts]) {
     const check = validateRecipeSpec(recipe);
     if (!check.valid) {
       rejected.push({ spec: recipe, reason: check.errors.join('; ') });
@@ -126,5 +127,6 @@ export function buildCatalogRecipes({ target = CATALOG_TARGET } = {}) {
     curatedWorkflowCount: workflowPrompts.length,
     curatedResearchExpansionCount: researchExpansionPrompts.length,
     curatedSlash110Count: slashCommandPackPrompts.length,
+    curatedPracticalCount: practicalPromptPackPrompts.length,
   };
 }
