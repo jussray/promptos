@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/provider-config-readiness.yml'
       - 'scripts/provider-config-preflight*.mjs'
+      - 'e2e/teaser-intelligence-proof*.mjs'
   workflow_dispatch:
 
 permissions:
@@ -24,7 +25,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
-      - run: node --test scripts/provider-config-preflight.test.mjs
+      - run: node --test scripts/provider-config-preflight.test.mjs e2e/teaser-intelligence-proof.test.mjs
   readiness:
     if: github.repository == 'jussray/promptos' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: contract
