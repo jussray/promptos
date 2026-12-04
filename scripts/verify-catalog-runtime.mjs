@@ -52,6 +52,13 @@ assert.equal(fixRoute.route.authorityPlane, 'founder-control-room', 'public comm
 const legalRoute = resolvePublicCommand('/contract vendor NDA', {});
 assert.equal(legalRoute.route.specialistProduct, 'truth-weaver', 'legal command did not route to Truth Weaver');
 assert.equal(legalRoute.capabilityId, 'legal-navigation', 'legal command capability drifted');
+for (const command of publicCommands.filter(c => c.capabilityId === 'legal-navigation')) {
+  assert.equal(command.promptMark, 'legal-research-advisory');
+  assert.deepEqual(Object.keys(command.tiers), ['beginner','intermediate','advanced','expert']);
+  assert.equal(command.specialist,'truth-weaver');
+  assert.equal(command.requiresExplicitConsent,true);
+}
+assert.equal(legalRoute.execution.status,'not-executed');
 const bipWorld = resolvePublicCommand('/world Bip scene', { project:'Se\'kret Bip' });
 assert.equal(bipWorld.command.id, 'worldbuilding', 'world alias did not resolve to worldbuilding');
 assert.equal(bipWorld.route.specialistProduct, 'se-kret-bip', 'Bip creative command did not preserve product canon boundary');
