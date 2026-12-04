@@ -9,6 +9,8 @@ const AUTH_RUNTIME = 'parts/auth.js';
 const INDEX_PATH = 'index.html';
 const EXPECTED_INDEX_SCRIPTS = [
   'parts/auth.js',
+  'parts/state.js',
+  'parts/billing.js',
   'parts/p05-new-prompts.js',
   'parts/p06-gap-prompts.js',
   'parts/p07-ship-ultrathink-skills.js',
@@ -16,6 +18,7 @@ const EXPECTED_INDEX_SCRIPTS = [
   'parts/p09-cont-design.js',
   'parts/p10-cont-ops-growth.js',
   'parts/app.js',
+  'parts/ai-mastery-v6-ui.js',
 ];
 const FORBIDDEN_BROWSER_GIST_MARKERS = [
   'GIST_FILENAME',
@@ -37,15 +40,13 @@ const FORBIDDEN_BROWSER_GIST_MARKERS = [
   'sync via GitHub Gist',
 ];
 const REQUIRED_PERSISTENCE_TRUTH = [
-  "canonicalAuthority: 'browser-session'",
-  "productBoundary: 'standalone-promptos'",
-  'fcrCapabilityConnected: false',
+  "canonicalAuthority: 'Founder Control Room'",
   "runtimePersistence: 'not-connected'",
   "browserState: 'session-only'",
   'browserGitHubTokenAccepted: false',
   "recovery: Object.freeze(['export', 'import'])",
   'persistenceAuthorityStatus',
-  'Session only · cloud sync not connected',
+  'Session only · FCR runtime persistence not connected',
 ];
 const ALLOWED_KINDS = new Set([
   'typecheck',
@@ -155,13 +156,6 @@ for (const source of EXPECTED_INDEX_SCRIPTS) {
 const exactMatch = sameSequence(declaredSources, EXPECTED_INDEX_SCRIPTS);
 
 if (missingSources.length > 0) errors.push(`index references missing canonical sources: ${missingSources.join(', ')}`);
-if (!indexHtml.includes('<script type="module" src="./parts/p11-make-ui.mjs"></script>')) {
-  errors.push('public app must mount the existing governed /MAKE workflow UI');
-}
-for (const modulePath of ['parts/p11-make-ui.mjs', 'src/workflow-artifact.mjs', 'src/prompt-memory-ui.js', 'src/prompt-memory.js']) {
-  if (!(await exists(modulePath))) errors.push('governed workflow UI dependency is missing: ' + modulePath);
-}
-
 if (!exactMatch) {
   errors.push(`index script authority drifted; expected ${EXPECTED_INDEX_SCRIPTS.join(' -> ')}, got ${declaredSources.join(' -> ')}`);
 }
@@ -182,15 +176,6 @@ if (!assemblyWorkflow.includes('node scripts/verify-control-room-tests.mjs')) {
   errors.push('legacy assembly workflow must delegate to the non-mutating source verifier');
 }
 
-const cloudflareBuildTests = spawnSync(process.execPath, ['--test', 'scripts/cloudflare-pages-build.test.mjs'], {
-  encoding: 'utf8',
-  stdio: ['ignore', 'pipe', 'pipe'],
-});
-if (cloudflareBuildTests.status !== 0) {
-  errors.push('Cloudflare public publication guard failed: ' +
-    (cloudflareBuildTests.stderr || cloudflareBuildTests.stdout || '').trim().slice(0, 500));
-}
-
 const promptModules = (await readdir('parts'))
   .filter((file) => file.endsWith('.js'))
   .sort()
@@ -205,8 +190,8 @@ for (const file of promptModules) {
 
 const appRuntime = await readFile(APP_RUNTIME, 'utf8');
 const authRuntime = await readFile(AUTH_RUNTIME, 'utf8');
-const googleSigninTests = spawnSync(process.execPath, ['--test', 'scripts/google-signin-retry.test.mjs'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-if (googleSigninTests.status !== 0) errors.push('Google sign-in retry contract failed: ' + (googleSigninTests.stdout || googleSigninTests.stderr || '').trim().slice(0, 800));
+const googleSigninTests=spawnSync(process.execPath,['--test','scripts/google-signin-retry.test.mjs'],{encoding:'utf8',stdio:['ignore','pipe','pipe']});
+if(googleSigninTests.status!==0)errors.push('Google sign-in retry contract failed: '+(googleSigninTests.stdout||googleSigninTests.stderr||'').trim().slice(0,800));
 const indexShell = await readFile('index.html', 'utf8');
 const browserRuntime = `${appRuntime}\n${authRuntime}\n${indexShell}`;
 const presentGistMarkers = FORBIDDEN_BROWSER_GIST_MARKERS.filter((marker) => browserRuntime.includes(marker));

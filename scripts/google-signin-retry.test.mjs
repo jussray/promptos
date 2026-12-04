@@ -1,75 +1,40 @@
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-
-function verifyGoogleLoader(source) {
-  function fixture(hostname = 'promptos.example') {
-    const elements = new Map();
-    let inserted = 0, prompts = 0, initialized = 0;
-    const window = { addEventListener() {}, dispatchEvent() {} };
-    const document = {
-      readyState: 'loading',
-      addEventListener() {},
-      querySelector() { return null; },
-      getElementById(id) { return elements.get(id) || null; },
-      createElement() { return { remove() { elements.delete(this.id); } }; },
-      head: { appendChild(el) { inserted++; elements.set(el.id, el); } }
-    };
-    const google = { accounts: { id: {
-      initialize() { initialized++; },
-      prompt() { prompts++; }
-    } } };
-    new Function('window', 'document', 'location', 'google', 'console', 'setTimeout', source)(
-      window, document, { hostname }, google, { error() {}, warn() {}, info() {} }, fn => fn()
-    );
-    return {
-      auth: window.PromptOSAuth,
-      script: () => elements.get('gis-sdk'),
-      loaded() { window.google = google; elements.get('gis-sdk').onload(); },
-      counts: () => ({ inserted, prompts, initialized })
-    };
-  }
-  const results = [];
-  function check(name, fn) {
-    try { fn(); results.push({ name, passed: true }); }
-    catch (e) { results.push({ name, passed: false, error: e.message }); }
-  }
-  function assert(ok, message) { if (!ok) throw new Error(message); }
-  check('first request starts the SDK and preserves request while loading', () => {
-    const h = fixture();
-    assert(h.auth.signIn() === true, 'request not accepted');
-    assert(h.counts().inserted === 1, 'SDK not inserted');
-    assert(h.auth.signIn() === true, 'second click not accepted');
-    assert(h.counts().inserted === 1, 'duplicate script');
-    h.loaded();
-    assert(h.counts().initialized === 1 && h.counts().prompts === 1, 'pending prompt not delivered once');
-  });
-  check('failed SDK can be retried without reload', () => {
-    const h = fixture();
-    h.auth.signIn();
-    assert(h.script(), 'SDK not inserted');
-    h.script().onerror();
-    assert(!h.script(), 'failed SDK still blocks retries');
-    assert(h.auth.signIn() === true, 'retry not accepted');
-    h.loaded();
-    assert(h.counts().inserted === 2 && h.counts().prompts === 1, 'retry did not deliver prompt');
-  });
-  check('local environment stays disabled without a provider', () => {
-    const h = fixture('localhost');
-    assert(h.auth.signIn() === false && h.counts().inserted === 0, 'local SDK should not load');
-  });
-  check('ready provider initializes once and accepts later requests', () => {
-    const h = fixture();
-    h.auth.signIn();
-    assert(h.script(), 'SDK not inserted');
-    h.loaded();
-    assert(h.auth.signIn() === true, 'ready sign-in not accepted');
-    assert(h.counts().initialized === 1 && h.counts().prompts === 2, 'provider reinitialized or prompt lost');
-    assert(h.auth.serverAuthenticated === false, 'browser identity must not claim server auth');
-  });
-  return results;
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const auth=readFileSync(new URL('../parts/auth.js',import.meta.url),'utf8');
+const start=auth.indexOf('// BEGIN TESTABLE GOOGLE SDK LOADER');
+const end=auth.indexOf('// END TESTABLE GOOGLE SDK LOADER');
+assert(start>=0&&end>start,'missing loader source');
+const source=auth.slice(start,end).replace(/^\/\/ BEGIN TESTABLE GOOGLE SDK LOADER\s*/, '').trim();
+const create=runInNewContext('('+source+')');
+function loaderFixture(create,{hostname='promptos.example',ready=false,throwInit=false,throwPrompt=false}={}){
+ const elements=new Map(),counts={inserted:0,initialized:0,prompted:0,failures:0};const win={};let failInit=throwInit,failPrompt=throwPrompt;
+ const api={initialize(){counts.initialized++;if(failInit){failInit=false;throw Error('fixture initialization');}},prompt(){counts.prompted++;if(failPrompt){failPrompt=false;throw Error('fixture prompt');}}};
+ const doc={getElementById:id=>elements.get(id)||null,createElement:()=>({remove(){if(elements.get(this.id)===this)elements.delete(this.id);}}),head:{appendChild(el){counts.inserted++;elements.set(el.id,el);}}};
+ if(ready)win.google={accounts:{id:api}};
+ const loader=create({window:win,document:doc,location:{hostname},clientId:'fixture-client',onCredential(){},onFailure(){counts.failures++;}});
+ return {counts,loader,script:()=>elements.get('gis-sdk'),finish(script=elements.get('gis-sdk')){win.google={accounts:{id:api}};script.onload();},fail(script=elements.get('gis-sdk')){script.onerror();}};
 }
-
-for (const result of verifyGoogleLoader(readFileSync(new URL('../parts/auth.js', import.meta.url), 'utf8'))) {
-  test(result.name, () => assert.equal(result.passed, true, result.error));
+function regressionCases(create){
+ const eq=(actual,expected)=>{if(actual!==expected)throw Error(`expected ${expected}, got ${actual}`);};
+ return [
+ ['coalesces clicks while SDK loads',()=>{const f=loaderFixture(create);eq(f.loader.load(true),true);eq(f.loader.load(true),true);eq(f.counts.inserted,1);f.finish();eq(f.counts.initialized,1);eq(f.counts.prompted,1);eq(f.loader.load(true),true);eq(f.counts.initialized,1);eq(f.counts.prompted,2);}],
+ ['removes a failed SDK and accepts a later explicit retry',()=>{const f=loaderFixture(create);f.loader.load(true);f.fail();eq(f.script(),undefined);eq(f.counts.failures,1);eq(f.loader.load(true),true);f.finish();eq(f.counts.inserted,2);eq(f.counts.prompted,1);}],
+ ['ignores stale callbacks after a failed script is replaced',()=>{const f=loaderFixture(create);f.loader.load(true);const old=f.script();f.fail();f.loader.load(true);const fresh=f.script();f.fail(old);eq(f.script(),fresh);f.finish(fresh);eq(f.counts.prompted,1);}],
+ ['clears queued sign-in when the session signs out',()=>{const f=loaderFixture(create);f.loader.load(true);f.loader.clearPending();f.finish();eq(f.counts.initialized,1);eq(f.counts.prompted,0);}],
+ ['local mode does not load a real Google SDK',()=>{const f=loaderFixture(create,{hostname:'localhost'});eq(f.loader.load(true),false);eq(f.counts.inserted,0);}],
+ ['already available SDK initializes once before prompting',()=>{const f=loaderFixture(create,{ready:true});eq(f.loader.load(true),true);eq(f.counts.initialized,1);eq(f.counts.inserted,0);eq(f.loader.load(true),true);eq(f.counts.initialized,1);eq(f.counts.prompted,2);}],
+ ['initialization exception remains explicitly retryable',()=>{const f=loaderFixture(create,{ready:true,throwInit:true});eq(f.loader.load(true),false);eq(f.counts.prompted,0);eq(f.loader.load(true),true);eq(f.counts.initialized,2);eq(f.counts.prompted,1);}],
+ ['prompt exception does not manufacture successful authentication',()=>{const f=loaderFixture(create,{ready:true,throwPrompt:true});eq(f.loader.load(true),false);eq(f.counts.failures,1);eq(f.loader.load(true),true);eq(f.counts.initialized,1);eq(f.counts.prompted,2);}],
+ ['background SDK load alone never requests sign-in',()=>{const f=loaderFixture(create);eq(f.loader.load(),true);f.finish();eq(f.counts.prompted,0);eq(f.loader.load(true),true);eq(f.counts.prompted,1);}]
+ ];
 }
+for(const [name,run] of regressionCases(create))test(name,run);
+test('actual auth integration retains paid gate and clears pending sign-in on signout',()=>{
+  assert.match(auth,/function triggerGoogleSignIn\(\)\s*\{\s*return googleLoader\.load\(true\)/);
+  assert.match(auth,/function signOut\(\)\s*\{\s*googleLoader\.clearPending\(\)/);
+  assert.match(auth,/if \(currentAccess !== 'paid' \|\| !verifiedIdToken\) return;/);
+  assert.match(auth,/credential !== verifiedIdToken/);
+  assert.doesNotMatch(auth,/function bootAsGuest\(/);
+});

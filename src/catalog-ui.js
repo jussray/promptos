@@ -1,4 +1,4 @@
-import { PUBLIC_COMMAND_CATEGORIES, buildCatalogRecipes, canonicalFamilies, openPromptCard, publicCommands, resolvePublicCommand } from './catalog-runtime/index.js';
+import { PROMPT_TIERS, PUBLIC_COMMAND_CATEGORIES, buildCatalogRecipes, canonicalFamilies, openPromptCard, publicCommands, resolvePublicCommand, resolvePromptAlias, groupPromptVariants } from './catalog-runtime/index.js';
 
 const PAGE_SIZE = 24;
 const LONG_INPUTS = new Set([
@@ -64,7 +64,7 @@ function relabelQuickLibrarySurface() {
   if (crumb) crumb.textContent = 'quick library';
   if (heading) heading.textContent = 'Quick Library';
   if (description) {
-    description.textContent = 'A compact quick-access subset. The canonical PromptOS catalog contains 398 curated prompts across 5,000 bounded recipes.';
+    description.textContent = 'A compact quick-access subset. The canonical PromptOS catalog contains 517 curated prompts across 5,000 bounded recipes.';
   }
   if (firstStatLabel) firstStatLabel.textContent = 'Quick prompts';
 }
@@ -125,8 +125,13 @@ function createPage() {
     <div class="page-head">
       <div class="crumb">promptos <span>/</span> <b>catalog</b></div>
       <h2>5,000 bounded recipes. Compile only what the task needs.</h2>
-      <p>398 curated prompts anchor the canonical recipe index. Filter the catalog, add concrete context, and compile a provider-ready prompt with provenance and proof guardrails.</p>
+      <p>517 curated prompts anchor the canonical recipe index. Filter the catalog, add concrete context, and compile a provider-ready prompt with provenance and proof guardrails.</p>
     </div>
+    <section class="promptos-command-deck" aria-label="Founder-only security catalog">
+      <h3>Security Skills Library</h3>
+      <p>Read-only catalog access is verified by Founder Control Room. A PromptOS browser session does not grant founder access. Deployment of the catalog is not yet confirmed.</p>
+      <a class="mini-btn" href="https://foundercontrolroom.org/control-room/security.html" rel="noreferrer">Open protected catalog in Founder Control Room</a>
+    </section>
     <div class="promptos-command-deck" aria-label="PromptOS public command palette">
       <div class="promptos-command-head">
         <div>
@@ -148,7 +153,7 @@ function createPage() {
         <dl>
           <div><dt>Capability</dt><dd id="commandRouteCapability">Not resolved</dd></div>
           <div><dt>Specialist</dt><dd id="commandRouteSpecialist">Not resolved</dd></div>
-          <div><dt>Authority</dt><dd id="commandRouteAuthority">Advisory only · FCR not connected</dd></div>
+          <div><dt>Authority</dt><dd id="commandRouteAuthority">Founder Control Room</dd></div>
           <div><dt>Arguments</dt><dd id="commandRouteArgs">None</dd></div>
         </dl>
         <button class="mini-btn" id="commandBrowse" type="button" disabled>Browse related recipes</button>
@@ -156,15 +161,16 @@ function createPage() {
     </div>
     <div class="promptos-stats" aria-label="PromptOS catalog summary">
       <div class="stat"><div class="n" id="catalogTotal">5,000</div><div class="l">Selected recipes</div></div>
-      <div class="stat"><div class="n" id="catalogCuratedTotal">398</div><div class="l">Curated prompts</div></div>
-      <div class="stat"><div class="n" id="catalogCandidateTotal">5,400</div><div class="l">Valid candidates</div></div>
-      <div class="stat"><div class="n" id="catalogFamilyTotal">8</div><div class="l">Canonical families</div></div>
+      <div class="stat"><div class="n" id="catalogCuratedTotal">517</div><div class="l">Curated prompts</div></div>
+      <div class="stat"><div class="n" id="catalogCandidateTotal">5,917</div><div class="l">Valid candidates</div></div>
+      <div class="stat"><div class="n" id="catalogFamilyTotal">13</div><div class="l">Canonical families</div></div>
     </div>
     <div class="promptos-toolbar" aria-label="PromptOS catalog filters">
       <label class="promptos-search"><span>Search</span><input id="catalogSearch" type="search" placeholder="Repo audit, launch, pricing, UX…" autocomplete="off"></label>
       <label><span>Family</span><select id="catalogFamily"><option value="">All families</option></select></label>
       <label><span>Platform</span><select id="catalogPlatform"><option value="">All platforms</option></select></label>
       <label><span>Stage</span><select id="catalogStage"><option value="">All stages</option></select></label>
+      <label><span>Recommended tier</span><select id="catalogTier"><option value="">All tiers</option></select></label>
       <button class="mini-btn" id="catalogReset" type="button">Reset filters</button>
     </div>
     <div class="promptos-resultbar"><strong id="catalogResultCount">Catalog loads when opened</strong><span id="catalogShownCount">0 shown</span></div>
@@ -188,6 +194,7 @@ function createDialog() {
         <div class="promptos-input-panel">
           <div class="panel-title"><span class="dot"></span>Concrete task context</div>
           <div id="catalogInputs"></div>
+          <label class="field"><span>Prompt tier</span><select id="catalogCompileTier"></select></label>
           <button class="mini-btn solid" id="catalogCompile" type="button">Compile prompt</button>
           <div class="promptos-readiness" id="catalogReadiness" role="status"></div>
         </div>
@@ -202,7 +209,7 @@ function createDialog() {
   return dialog;
 }
 
-function initializeCommandPalette(page) {
+function initializeCommandPalette(page, getRecipes) {
   const form = page.querySelector('#commandForm');
   if (!form) return;
 
@@ -227,8 +234,6 @@ function initializeCommandPalette(page) {
     commandCount: publicCommands.length,
     categories: Object.freeze([...PUBLIC_COMMAND_CATEGORIES]),
     authority: 'founder-control-room',
-    productSurface: 'standalone-promptos',
-    fcrConnected: false,
     executionAuthority: false,
   });
 
@@ -282,6 +287,20 @@ function initializeCommandPalette(page) {
 
   function resolveAndRender() {
     const result = resolvePublicCommand(input.value, { project: project.value });
+    const prompt = result.ok ? null : resolvePromptAlias(getRecipes(), input.value);
+    if (prompt?.ok) {
+      currentResult = {catalogQuery: `/${prompt.alias}`, promptOnly: true};
+      route.dataset.state = 'resolved';
+      routeToken.textContent = `/${prompt.alias}`;
+      routeState.textContent = `${prompt.title} · prompt draft only. Execution has not been claimed.`;
+      routeCapability.textContent = 'prompt-preview';
+      routeSpecialist.textContent = 'promptos';
+      routeAuthority.textContent = prompt.authorityCeiling;
+      routeArgs.textContent = prompt.arguments || 'None';
+      browse.disabled = false;
+      // Prompt aliases do not dispatch capability or execution events.
+      return;
+    }
     currentResult = result.ok ? result : null;
     if (!result.ok) {
       route.dataset.state = 'error';
@@ -291,7 +310,7 @@ function initializeCommandPalette(page) {
         : 'Unknown command. Choose one of the public capabilities above.';
       routeCapability.textContent = 'Not resolved';
       routeSpecialist.textContent = 'Not resolved';
-      routeAuthority.textContent = 'Advisory only · FCR not connected';
+      routeAuthority.textContent = 'Founder Control Room';
       routeArgs.textContent = 'None';
       browse.disabled = true;
       return;
@@ -302,7 +321,7 @@ function initializeCommandPalette(page) {
     routeState.textContent = `${result.command.category} intent resolved. Execution has not been claimed.`;
     routeCapability.textContent = result.capabilityId;
     routeSpecialist.textContent = result.route.specialistProduct;
-    routeAuthority.textContent = 'Advisory only · FCR not connected';
+    routeAuthority.textContent = result.route.authorityPlane;
     routeArgs.textContent = result.arguments || 'None';
     browse.disabled = false;
     window.dispatchEvent(new CustomEvent('promptos:command', { detail: result }));
@@ -312,7 +331,18 @@ function initializeCommandPalette(page) {
     event.preventDefault();
     resolveAndRender();
   });
-  input.addEventListener('input', renderSuggestions);
+  input.addEventListener('input', () => {
+    currentResult = null;
+    browse.disabled = true;
+    route.dataset.state = 'idle';
+    routeState.textContent = 'Submit the command to inspect its route.';
+    routeToken.textContent = input.value.trim() || '/command';
+    routeCapability.textContent = 'Not resolved';
+    routeSpecialist.textContent = 'Not resolved';
+    routeAuthority.textContent = 'Not resolved';
+    routeArgs.textContent = 'None';
+    renderSuggestions();
+  });
   project.addEventListener('input', () => {
     if (currentResult) resolveAndRender();
   });
@@ -320,6 +350,7 @@ function initializeCommandPalette(page) {
     if (!currentResult) return;
     const catalogSearch = page.querySelector('#catalogSearch');
     if (!catalogSearch) return;
+    if (currentResult.promptOnly) page.querySelector('#catalogReset')?.click();
     catalogSearch.value = currentResult.catalogQuery;
     catalogSearch.dispatchEvent(new Event('input', { bubbles:true }));
     catalogSearch.scrollIntoView({ behavior:'smooth', block:'center' });
@@ -337,11 +368,13 @@ function addOption(select, value, label = value) {
   select.appendChild(item);
 }
 
-function cardFor(recipe, onOpen) {
+function cardFor(recipe, onOpen, variants = []) {
   const card = document.createElement('button');
   card.type = 'button';
   card.className = 'promptos-card';
   card.dataset.family = recipe.familyId;
+  card.dataset.recipeId = recipe.id;
+  card.dataset.intentGroup = recipe.promptMark.intentGroup;
   card.innerHTML = `
     <div class="promptos-card-kicker"><span></span><span></span></div>
     <h3></h3>
@@ -357,8 +390,8 @@ function cardFor(recipe, onOpen) {
   const badges = card.querySelectorAll('.badge');
   badges[0].textContent = recipe.stage;
   badges[1].textContent = recipe.modes.join(', ');
-  badges[2].textContent = recipe.riskLens;
-  card.querySelector('.promptos-card-foot span').textContent = `${recipe.inputs.length} required inputs`;
+  badges[2].textContent = `${recipe.riskLens} · ${recipe.promptMark.tier}`;
+  card.querySelector('.promptos-card-foot span').textContent = `${recipe.promptMark.origin} · ${recipe.inputs.length} required inputs${variants.length > 1 ? ` · ${variants.length} variants` : ''}`;
   card.addEventListener('click', () => onOpen(recipe));
   return card;
 }
@@ -383,19 +416,17 @@ export function mountPromptOSCatalog() {
   let currentResult = null;
 
   function showCatalog() {
+    document.querySelector('.main')?.setAttribute('data-view','explore');
     document.querySelectorAll('.page').forEach((item) => item.classList.remove('on'));
     page.classList.add('on');
     document.querySelectorAll('.nav-item[data-page]').forEach((button) => {
       button.classList.toggle('active', button.dataset.page === 'catalog');
     });
     initializeCatalog();
-    // app.js owns cinematic navigation presentation; this event is emitted
-    // only after the catalog options have been populated.
-    window.dispatchEvent(new CustomEvent('promptos:catalog-opened'));
   }
 
   mountNavigation(showCatalog);
-  initializeCommandPalette(page);
+  initializeCommandPalette(page, () => recipes);
 
   function initializeCatalog() {
     if (initialized) return;
@@ -413,30 +444,87 @@ export function mountPromptOSCatalog() {
     const family = page.querySelector('#catalogFamily');
     const platform = page.querySelector('#catalogPlatform');
     const stage = page.querySelector('#catalogStage');
+    const tier = page.querySelector('#catalogTier');
+    const compileTier = dialog.querySelector('#catalogCompileTier');
+    const variantPicker = document.createElement('select');
+    variantPicker.id = 'catalogVariant';
+    const variantLabel = document.createElement('label');
+    variantLabel.className = 'field';
+    const variantCaption = document.createElement('span');
+    variantCaption.textContent = 'Recipe variant';
+    variantLabel.append(variantCaption, variantPicker);
+    compileTier.closest('label').before(variantLabel);
+    let activeVariants = [];
+    variantPicker.addEventListener('change', () => {
+      const next = activeVariants.find(r => r.id === variantPicker.value);
+      if (next) openRecipe(next, activeVariants);
+    });
+    for (const value of PROMPT_TIERS) { addOption(tier, value); addOption(compileTier, value); }
+    function invalidatePreview(message) {
+      currentResult = null;
+      dialog.querySelector('#catalogCopy').disabled = true;
+      dialog.querySelector('#catalogOutput').textContent = message;
+      dialog.querySelector('#catalogReadiness').textContent = 'Recompile required';
+      dialog.querySelector('#catalogReadiness').removeAttribute('data-state');
+      dialog.querySelector('#catalogProvenance').textContent = 'Not compiled';
+    }
+    compileTier.addEventListener('change', () => invalidatePreview('Tier changed. Compile again.'));
+    dialog.querySelector('#catalogInputs').addEventListener('input', () => {
+      if (currentResult) invalidatePreview('Inputs changed. Compile again.');
+    });
     const grid = page.querySelector('#catalogGrid');
     const resultCount = page.querySelector('#catalogResultCount');
     const shownCount = page.querySelector('#catalogShownCount');
     const more = page.querySelector('#catalogMore');
 
     for (const item of Object.values(canonicalFamilies)) addOption(family, item.id, item.title);
+
+    // One canonical filter, mirrored by accessible family navigation.
+    const familyRail=document.createElement('nav');
+    familyRail.id='exploreRail';
+    familyRail.setAttribute('aria-label','Catalog families');
+    const familyButtons=Array.from(family.options,option=>{
+      const button=document.createElement('button');
+      button.type='button';button.className='explore-rail-btn';button.dataset.value=option.value;
+      button.textContent=option.textContent;
+      button.addEventListener('click',()=>{family.value=option.value;family.dispatchEvent(new Event('change'));});
+      familyRail.appendChild(button);return button;
+    });
+    const toolbar=page.querySelector('.promptos-toolbar');
+    if(toolbar)toolbar.before(familyRail);else page.prepend(familyRail);
+    function syncFamilyRail(){
+      for(const button of familyButtons){
+        const active=button.dataset.value===family.value;
+        button.setAttribute('aria-pressed',String(active));button.classList.toggle('on',active);
+      }
+    }
     for (const value of [...new Set(recipes.map((recipe) => recipe.platform))].sort()) addOption(platform, value);
     for (const value of [...new Set(recipes.map((recipe) => recipe.stage))].sort()) addOption(stage, value);
 
     function filtered() {
-      const query = search.value.trim().toLowerCase();
+      const query = search.value.trim().normalize('NFKC').toLowerCase().replace(/^\/+/, '');
+      const alias = resolvePromptAlias(recipes, search.value);
       return recipes.filter((recipe) => {
         if (family.value && recipe.familyId !== family.value) return false;
         if (platform.value && recipe.platform !== platform.value) return false;
         if (stage.value && recipe.stage !== stage.value) return false;
+        if (tier.value && recipe.promptMark.recommendedTier !== tier.value) return false;
         if (!query) return true;
-        return [recipe.title, recipe.description, recipe.pack, recipe.familyId, recipe.riskLens, ...recipe.modes]
+        if (alias.ok) return recipe.id === alias.recipeId;
+        return [recipe.title, recipe.description, recipe.pack, recipe.familyId, recipe.riskLens, recipe.promptMark.intentGroup, ...recipe.modes, ...(recipe.promptMark.searchAliases ?? [])]
           .some((value) => String(value).toLowerCase().includes(query));
       });
     }
 
-    function openRecipe(recipe) {
+    function openRecipe(recipe, variants = [recipe]) {
+      activeVariants = variants;
+      variantPicker.replaceChildren();
+      for (const variant of variants) addOption(variantPicker, variant.id, variant.title);
+      variantPicker.value = recipe.id;
+      variantLabel.hidden = variants.length < 2;
       currentRecipe = recipe;
       currentResult = null;
+      compileTier.value = recipe.promptMark.recommendedTier;
       dialog.querySelector('#catalogDialogFamily').textContent = recipe.familyId;
       dialog.querySelector('#catalogDialogTitle').textContent = recipe.title;
       dialog.querySelector('#catalogDialogDescription').textContent = recipe.description;
@@ -463,17 +551,19 @@ export function mountPromptOSCatalog() {
       dialog.querySelector('#catalogCopy').disabled = true;
       dialog.querySelector('#catalogProvenance').textContent = `${recipe.platform} · ${recipe.stage} · ${recipe.modes.join(', ')} · ${recipe.riskLens}`;
       emitAnalytics('card_opened', recipe);
-      dialog.showModal();
+      if (!dialog.open) dialog.showModal();
       inputs.querySelector('input, textarea')?.focus();
     }
 
     function render() {
+      syncFamilyRail();
       const list = filtered();
-      const visible = list.slice(0, visibleCount);
-      grid.replaceChildren(...visible.map((recipe) => cardFor(recipe, openRecipe)));
+      const groups = groupPromptVariants(list);
+      const visible = groups.slice(0, visibleCount);
+      grid.replaceChildren(...visible.map(({primary,variants}) => cardFor(primary, () => openRecipe(primary, variants), variants)));
       resultCount.textContent = `${list.length.toLocaleString()} recipe${list.length === 1 ? '' : 's'}`;
-      shownCount.textContent = `${visible.length.toLocaleString()} shown`;
-      more.hidden = visible.length >= list.length;
+      shownCount.textContent = `${visible.length.toLocaleString()} cards shown${groups.length !== list.length ? ` · ${groups.length.toLocaleString()} intent groups` : ''}`;
+      more.hidden = visible.length >= groups.length;
     }
 
     function resetAndRender() {
@@ -487,7 +577,7 @@ export function mountPromptOSCatalog() {
       });
     }
 
-    for (const control of [search, family, platform, stage]) {
+    for (const control of [search, family, platform, stage, tier]) {
       control.addEventListener(control === search ? 'input' : 'change', resetAndRender);
     }
     page.querySelector('#catalogReset').addEventListener('click', () => {
@@ -495,6 +585,7 @@ export function mountPromptOSCatalog() {
       family.value = '';
       platform.value = '';
       stage.value = '';
+      tier.value = '';
       resetAndRender();
     });
     more.addEventListener('click', () => {
@@ -513,7 +604,9 @@ export function mountPromptOSCatalog() {
       dialog.querySelectorAll('[data-catalog-input]').forEach((control) => {
         values[control.dataset.catalogInput] = control.value;
       });
-      currentResult = openPromptCard(currentRecipe, values, {});
+      currentResult = openPromptCard(currentRecipe, values, { tier: compileTier.value });
+      const mark = currentResult.promptMark;
+      dialog.querySelector('#catalogProvenance').textContent = mark ? `${mark.origin} · ${mark.tier} · ${currentRecipe.platform} · ${mark.canonicalId}` : '';
       const output = dialog.querySelector('#catalogOutput');
       const readiness = dialog.querySelector('#catalogReadiness');
       const copy = dialog.querySelector('#catalogCopy');

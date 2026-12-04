@@ -1,10 +1,13 @@
 /* PromptOS — Full App Runtime
    State: stars, custom prompts, theme, last tab
    Persistence: session-only browser state with explicit Export / Import recovery
-   Runtime persistence: browser session only; FCR capability is separate and not connected
+   Canonical runtime persistence authority: Founder Control Room (not connected here)
 */
 (function(){
 'use strict';
+
+var PromptState = window.PromptOSState;
+if (!PromptState) throw new Error('PromptOS state boundary failed to load');
 
 /* ── 1. IN-MEMORY STATE (no localStorage — sandbox-safe) ──────────── */
 var STATE = {
@@ -19,9 +22,68 @@ var STATE = {
 
 // Saved custom prompts stay locked until a reviewed release flips this flag.
 var CUSTOM_PROMPTS_UNLOCKED = false;
+var personalSessionGeneration = 0;
+// Preserve detached session data in memory; never expose it to another identity.
+var detachedPersonalSessions = new Map();
+var activePersonalSubject = null;
+var libraryRevision = null;
+var libraryBusy = null;
+function durableLibraryEnabled(){ return window.PromptOSBilling?.durableLibrary === true; }
+async function durableLibraryTransaction(subject,generation,change){
+  if (generation !== personalSessionGeneration || !subject || libraryBusy) return false;
+  if (activePersonalSubject && activePersonalSubject !== subject) return false;
+  var task = {};
+  libraryBusy = task;
+  var current = function(){ return generation === personalSessionGeneration && libraryBusy === task; };
+  try {
+    if (libraryRevision === null) {
+      var loaded = await window.PromptOSBilling.readLibrary();
+      if (!current()) return false;
+      activePersonalSubject = subject;
+      libraryRevision = loaded.revision;
+      STATE.custom = loaded.prompts;
+      CUSTOM_PROMPTS_UNLOCKED = true;
+      renderAll();
+    }
+    if (!change) return true;
+    var next = change(STATE.custom.slice());
+    var saved = await window.PromptOSBilling.writeLibrary(libraryRevision,next);
+    if (!current()) return false;
+    libraryRevision = saved.revision;
+    STATE.custom = saved.prompts;
+    renderAll();
+    return true;
+  } catch (error) {
+    if (current()) {
+      if (error.message === 'library revision conflict') {
+        libraryRevision = null;
+        CUSTOM_PROMPTS_UNLOCKED = false;
+        STATE.custom = [];
+        renderAll();
+      }
+      toast(change ? 'Prompt changes not saved. Retry after checking account storage.' : 'Account library unavailable. Try again.');
+    }
+    return false;
+  } finally { if (libraryBusy === task) libraryBusy = null; }
+}
+async function hydrateDurableLibrary(){
+  if (!durableLibraryEnabled() || libraryRevision !== null) return;
+  var generation = personalSessionGeneration;
+  var subject = await window.PromptOSBilling.admit();
+  if (!subject || generation !== personalSessionGeneration) return;
+  await durableLibraryTransaction(subject,generation,null);
+}
+function selectPersonalSubject(subject){
+  if (typeof subject !== 'string' || !subject.startsWith('https://accounts.google.com#')) return false;
+  if (activePersonalSubject === subject) return true;
+  if (activePersonalSubject) detachedPersonalSessions.set(activePersonalSubject, STATE.custom);
+  activePersonalSubject = subject;
+  STATE.custom = detachedPersonalSessions.get(subject) || [];
+  return true;
+}
 
 function serializeState(){
-  return JSON.stringify({ stars: STATE.stars, custom: STATE.custom, theme: STATE.theme, _v: Date.now() }, null, 2);
+  return PromptState.serializeState({schemaVersion:PromptState.SCHEMA_VERSION,stars:STATE.stars,custom:CUSTOM_PROMPTS_UNLOCKED ? STATE.custom : [],theme:STATE.theme});
 }
 
 /* ── 2. BENCH DATA ────────────────────────────────────────────────── */
@@ -61,18 +123,32 @@ function toast(msg, dur){
   var el = document.getElementById('toast');
   if (!el) return;
   clearTimeout(_tid);
-  el.innerHTML = msg;
+  el.textContent = msg;
   el.classList.add('show');
   _tid = setTimeout(function(){ el.classList.remove('show'); }, dur || 2200);
 }
 
 function copy(text){
-  navigator.clipboard.writeText(text).then(function(){ toast('<b>Copied</b> to clipboard'); }).catch(function(){
-    var ta = document.createElement('textarea');
-    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
-    document.body.removeChild(ta); toast('<b>Copied</b>');
-  });
+  // Clipboard API exists only in secure contexts: on the public plain-HTTP
+  // origin navigator.clipboard is undefined, and reading .writeText off it
+  // throws synchronously (uncaught pageerror, no toast, proof's #mCopy step
+  // starves). Same guard pattern as parts/p10-cont-ops-growth.js and
+  // parts/p11-make-ui.mjs copyText: fall back to the textarea +
+  // execCommand path, which works on insecure origins.
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ toast('<b>Copied</b> to clipboard'); }).catch(function(){
+      fallbackCopy(text);
+    });
+    return;
+  }
+  fallbackCopy(text);
+}
+
+function fallbackCopy(text){
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+  document.body.removeChild(ta); toast('<b>Copied</b>');
 }
 
 function applyTheme(t){
@@ -86,7 +162,7 @@ function applyTheme(t){
 /* ── 4b. HOME PANELS (recent activity + truthful status; session-only) ── */
 var RECENT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.4 3 7.6 7.5 9.5 4.5-1.9 7.5-5.1 7.5-9.5V6Z"/><path d="M9 11.5h6M9 14.5h4"/></svg>';
 function recordRecent(id, action){
-  id = parseInt(id); if (isNaN(id)) return;
+  id = String(id); if (!allPrompts().some(function(p){ return String(p.id) === id; })) return;
   STATE.recent = STATE.recent.filter(function(r){ return r.id !== id; });
   STATE.recent.unshift({ id: id, action: action, ts: Date.now() });
   if (STATE.recent.length > 4) STATE.recent.length = 4;
@@ -98,34 +174,13 @@ function agoText(ts){
   if (m < 60) return m + ' min ago';
   return Math.floor(m / 60) + ' h ago';
 }
-function renderEstablished(){
-  var list = qs('#homeEstablished'); if (!list) return;
-  var first = allPrompts().slice(0, 10);
-  list.textContent = '';
-  first.forEach(function(p, i){
-    var li = document.createElement('li');
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'est-row';
-    var n = document.createElement('span'); n.className = 'est-n'; n.textContent = String(i + 1);
-    var ic = document.createElement('span'); ic.className = 'est-ic'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = p.emoji || '\u2726';
-    var tx = document.createElement('span'); tx.className = 'est-text';
-    var t = document.createElement('span'); t.className = 'est-title'; t.textContent = p.title;
-    var s = document.createElement('span'); s.className = 'est-sub'; s.textContent = p.sub || '';
-    tx.appendChild(t); tx.appendChild(s);
-    var ar = document.createElement('span'); ar.className = 'est-arrow'; ar.setAttribute('aria-hidden', 'true'); ar.textContent = '\u2192';
-    b.appendChild(n); b.appendChild(ic); b.appendChild(tx); b.appendChild(ar);
-    b.addEventListener('click', function(){ openModal(p.id); });
-    li.appendChild(b); list.appendChild(li);
-  });
-}
 function renderHome(){
-  renderEstablished();
   var list = qs('#homeRecent'); if (!list) return;
   var all = allPrompts();
   list.textContent = '';
   var shown = 0;
   STATE.recent.forEach(function(r){
-    var p = all.find(function(x){ return x.id === r.id; });
+    var p = all.find(function(x){ return String(x.id) === String(r.id); });
     if (!p) return;
     shown++;
     var li = document.createElement('li');
@@ -147,12 +202,58 @@ function renderHome(){
   var set = function(sel, v){ var el = qs(sel); if (el) el.textContent = v; };
   set('#hsPrompts', all.length); set('#hsStarred', starred);
   set('#hsCustom', STATE.custom.length); set('#hsPlatforms', plats.size);
-  set('#hsLibCount', all.length); set('#hsStatus', 'Online');
+}
+
+/* ── Mockup pieces: established prompts + status strip. Rollback: delete through wireEstablished's end + its boot() call. ── */
+function goTo(page){
+  var tab = document.querySelector('.mobile-nav [data-page="'+page+'"], .sidebar [data-page="'+page+'"]');
+  if (tab) { tab.click(); return true; }
+  if (qs('#page-'+page)) { switchPage(page); return true; }
+  return false;
+}
+function wireEstablished(){
+  var all = allPrompts();
+  document.querySelectorAll('.est-row[data-est]').forEach(function(btn){
+    var id = parseInt(btn.dataset.est, 10);
+    var p = all.find(function(x){ return x.id === id; });
+    if (!p) {
+      // the card names a prompt this build doesn't ship: say so instead of opening nothing
+      btn.disabled = true;
+      var miss = document.createElement('span'); miss.className = 'est-missing'; miss.textContent = 'Not in this build';
+      var tx = btn.querySelector('.est-text'); if (tx) tx.appendChild(miss);
+      return;
+    }
+    var sub = btn.querySelector('.est-text small'); if (sub && p.sub) sub.textContent = p.sub;
+    var label = btn.querySelector('.est-text b');
+    btn.setAttribute('aria-label', (label ? label.textContent : p.title) + ': opens ' + p.title);
+    btn.title = 'Opens ' + p.title;
+    btn.addEventListener('click', function(){ openModal(id); });
+  });
+  document.querySelectorAll('[data-go]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var page = btn.dataset.go;
+      if (!goTo(page)) { toast('That view is not available in this build'); return; }
+      if (btn.dataset.q) { var s = qs('#search'); if (s) { s.value = btn.dataset.q; s.dispatchEvent(new Event('input')); } }
+      if (page === 'library') setTimeout(function(){ var g = qs('#grid'); if (g && g.scrollIntoView) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+    });
+  });
+  // catalog count mirrors the canonical count pill written by src/catalog-ui.js
+  var pill = qs('#countPill'), ssCat = qs('#ssCatalog');
+  function syncCatalog(){
+    var m = pill && /([\d,]+)\s*recipes/i.exec(pill.textContent || '');
+    if (m && ssCat) { ssCat.textContent = m[1] + ' recipes'; return true; }
+    return false;
+  }
+  if (pill && ssCat && !syncCatalog()) {
+    var mo = new MutationObserver(function(){ if (syncCatalog()) mo.disconnect(); });
+    mo.observe(pill, { childList: true, characterData: true, subtree: true });
+    setTimeout(function(){ if (!syncCatalog()) { mo.disconnect(); ssCat.textContent = 'Catalog unavailable'; } }, 10000);
+  }
 }
 
 function allPrompts(){
   var base = (typeof PROMPTS !== 'undefined') ? PROMPTS : [];
-  var custom = STATE.custom.map(function(p){
+  var custom = (CUSTOM_PROMPTS_UNLOCKED ? STATE.custom : []).map(function(p){
     return { id: p.id, emoji: p.emoji||'✨', title: p.title, sub: p.sub||'', cat: 'custom',
       platforms: Array.isArray(p.platforms) ? p.platforms : String(p.platforms||'chatgpt').split(',').map(function(x){ return x.trim(); }),
       notes: '', versions: { chatgpt: p.body||'' }, _custom: true };
@@ -225,28 +326,28 @@ function renderGrid(){
     var card = document.createElement('div');
     card.className = 'pcard'; card.style.setProperty('--pa', accent);
     card.innerHTML =
-      '<div class="top"><span class="emoji">'+(p.emoji||'📝')+'</span>'+
+      '<div class="top"><span class="emoji">'+esc(p.emoji||'📝')+'</span>'+
       '<div style="min-width:0"><h3>'+esc(p.title)+'</h3><div class="sub">'+esc(p.sub||'')+'</div></div>'+
-      '<button class="star-btn'+(starred?' on':'')+'" data-id="'+p.id+'" title="Star">'+(starred?'★':'☆')+'</button></div>'+
+      '<button class="star-btn'+(starred?' on':'')+'" data-id="'+esc(p.id)+'" title="Star">'+(starred?'★':'☆')+'</button></div>'+
       '<div class="badges">'+
         '<span class="badge cat">'+esc(p.cat)+'</span>'+
         plats.map(function(pl){ return '<span class="badge">'+esc(pl)+'</span>'; }).join('')+
       '</div>'+
       (preview ? '<div class="snippet">'+esc(preview.slice(0,300))+'</div>' : '')+
       '<div class="foot"><span class="kind">'+(p._custom?'custom':'library')+'</span>'+
-      '<button class="mini-btn push" data-open="'+p.id+'">Open →</button></div>';
+      '<button class="mini-btn push" data-open="'+esc(p.id)+'">Open →</button></div>';
     el.appendChild(card);
   });
   el.querySelectorAll('.star-btn').forEach(function(btn){
     btn.addEventListener('click', function(e){ e.stopPropagation(); toggleStar(btn.dataset.id); });
   });
   el.querySelectorAll('[data-open]').forEach(function(btn){
-    btn.addEventListener('click', function(e){ e.stopPropagation(); openModal(parseInt(btn.dataset.open)); });
+    btn.addEventListener('click', function(e){ e.stopPropagation(); openModal(btn.dataset.open); });
   });
   el.querySelectorAll('.pcard').forEach(function(card){
     card.addEventListener('click', function(){
       var btn = card.querySelector('[data-open]');
-      if (btn) openModal(parseInt(btn.dataset.open));
+      if (btn) openModal(btn.dataset.open);
     });
   });
 }
@@ -265,7 +366,8 @@ function qs(sel){ return document.querySelector(sel); }
 
 /* ── 6. STARS ─────────────────────────────────────────────────────── */
 function toggleStar(id){
-  id = parseInt(id);
+  id = String(id);
+  if (!allPrompts().some(function(p){ return String(p.id) === id; })) return;
   STATE.stars[id] = !STATE.stars[id];
   if (!STATE.stars[id]) delete STATE.stars[id]; else recordRecent(id, 'Saved');
   renderStats(); renderChips(); renderGrid();
@@ -273,6 +375,8 @@ function toggleStar(id){
   if (mStar && mStar.dataset.id == id) {
     mStar.classList.toggle('on', !!STATE.stars[id]);
     mStar.textContent = STATE.stars[id] ? '★' : '☆';
+    mStar.setAttribute('aria-pressed', STATE.stars[id] ? 'true' : 'false');
+    mStar.setAttribute('aria-label', STATE.stars[id] ? 'Remove prompt from starred' : 'Add prompt to starred');
   }
 }
 
@@ -282,7 +386,7 @@ var _openTab = null;
 
 function openModal(id){
   var all = allPrompts();
-  var p = all.find(function(x){ return x.id === id; });
+  var p = all.find(function(x){ return String(x.id) === String(id); });
   if (!p) return;
   _openId = id;
   var versions = p.versions || {};
@@ -441,30 +545,58 @@ function generateFreestyle(ask, plats){
 }
 
 /* ── 10. CUSTOM PROMPTS ───────────────────────────────────────────── */
-function saveCustomPrompt(title, sub, cat, platforms, body){
-  if (!CUSTOM_PROMPTS_UNLOCKED) { toast('Saved prompts are locked in this build'); return false; }
-  var id = 'c_' + Date.now();
-  STATE.custom.push({ id: id, emoji: '✨', title: title, sub: sub, cat: cat, platforms: platforms, body: body, ts: Date.now() });
+async function saveCustomPrompt(title, sub, cat, platforms, body){
+  var generation = personalSessionGeneration;
+  // One server-side paid subscription check for every personal-prompt write.
+  // Do not rely on a client-side flag or Google profile alone.
+  var subject = window.PromptOSBilling && await window.PromptOSBilling.admit();
+  if (!subject) {
+    toast('Paid account required. Sign in / Upgrade in My Prompts.');
+    return false;
+  }
+  if (generation !== personalSessionGeneration) return false;
+  var record={id:'c_'+crypto.randomUUID(),emoji:'✨',title:title,sub:sub,cat:cat,platforms:platforms,body:body,ts:Date.now()};
+  var validation=PromptState.validateState({custom:[record],theme:STATE.theme});
+  if(!validation.ok||validation.findings.length){toast('Prompt rejected by safety validation');return false;}
+  record=validation.value.custom[0];
+  if(durableLibraryEnabled())return durableLibraryTransaction(subject,generation,function(prompts){return prompts.concat(record);});
+  if(!selectPersonalSubject(subject))return false;
+  CUSTOM_PROMPTS_UNLOCKED = true;
+  STATE.custom.push(record);
   renderAll();
   return true;
 }
 
-function deleteCustom(id){
+async function deleteCustom(id){
+  if (durableLibraryEnabled()) {
+    var generation = personalSessionGeneration;
+    var subject = await window.PromptOSBilling.admit();
+    if (subject && generation === personalSessionGeneration)
+      await durableLibraryTransaction(subject,generation,function(prompts){return prompts.filter(function(p){return p.id!==id;});});
+    return;
+  }
   STATE.custom = STATE.custom.filter(function(p){ return p.id !== id; });
   renderAll();
 }
 
 function renderCustomList(){
   var el = qs('#customList'); if (!el) return;
+  el.dataset.libraryState = durableLibraryEnabled() ? (CUSTOM_PROMPTS_UNLOCKED && libraryRevision !== null ? 'ready' : 'unavailable') : 'session-only';
+  var status = qs('#personalLibraryStatus');
+  if (status && durableLibraryEnabled()) status.textContent = el.dataset.libraryState === 'ready'
+    ? 'Account library loaded. Save and import changes require an acknowledged server write.'
+    : 'Account library not loaded. Sign in again or retry once storage is available.';
   if (!CUSTOM_PROMPTS_UNLOCKED) { el.innerHTML = '<div style="color:var(--text-faint);font-family:var(--mono);font-size:12px;padding:10px">Saved prompts are locked in this build.</div>'; return; }
   if (!STATE.custom.length) { el.innerHTML = '<div style="color:var(--text-faint);font-family:var(--mono);font-size:12px;padding:10px">No saved prompts yet.</div>'; return; }
   el.innerHTML = '';
   STATE.custom.forEach(function(p){
     var item = document.createElement('div'); item.className = 'citem';
     item.innerHTML = '<div class="row"><strong>'+esc(p.title)+'</strong>'+
-      '<button class="mini-btn push" data-del="'+p.id+'">Delete</button></div>'+
+      '<button class="mini-btn" data-open-custom>Open</button>'+
+      '<button class="mini-btn push" data-del="'+esc(p.id)+'">Delete</button></div>'+
       '<div style="font-size:11px;color:var(--text-faint);margin-top:4px;font-family:var(--mono)">'+esc(p.cat)+' · '+esc((p.platforms||[]).join(', '))+'</div>';
     el.appendChild(item);
+    item.querySelector('[data-open-custom]').addEventListener('click', function(){ openModal(p.id); });
     item.querySelector('[data-del]').addEventListener('click', function(){
       if (confirm('Delete "'+p.title+'"?')) deleteCustom(p.id);
     });
@@ -488,20 +620,45 @@ function renderBench(){
 
 /* ── 12. EXPORT / IMPORT ──────────────────────────────────────────── */
 function exportState(){
-  var blob = new Blob([serializeState()], { type: 'application/json' });
-  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'promptos-state.json'; a.click();
-  toast('State exported');
+  if (!CUSTOM_PROMPTS_UNLOCKED || !confirm('Export your current prompts and starred state? The file contains your prompt content.')) return false;
+  try{
+    var blob=new Blob([serializeState()],{type:'application/json'});
+    var a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='promptos-state.json';a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);toast('State exported');return true;
+  }catch(e){toast('Export blocked by state validation');return false;}
 }
-
-function importState(json){
-  try {
-    var data = JSON.parse(json);
-    if (data.stars) STATE.stars = data.stars;
-    if (data.theme) { STATE.theme = data.theme; applyTheme(STATE.theme); }
-    if (CUSTOM_PROMPTS_UNLOCKED && Array.isArray(data.custom)) STATE.custom = data.custom;
-    renderAll();
-    toast('State imported');
-  } catch(e) { toast('Invalid JSON'); }
+async function importState(json){
+  var generation=personalSessionGeneration;
+  try{
+    if(typeof json!=='string'||json.length>512*1024)throw Error('Import too large');
+    var data=JSON.parse(json);
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid JSON');
+    var subject=window.PromptOSBilling && await window.PromptOSBilling.admit();
+    if(!subject){toast('Paid account required to import personal prompts');return false;}
+    if (generation !== personalSessionGeneration) return false;
+    var validation=PromptState.validateState(data);
+    if(!validation.ok||validation.findings.length)throw Error('State validation rejected import');
+    var incoming=validation.value.custom.map(function(p){return {...p,ts:Number.isSafeInteger(p.ts)&&p.ts>=0?p.ts:Date.now()};});
+    function mergedPrompts(prompts){
+      var review=PromptState.summarizeImport({custom:incoming},{custom:prompts});
+      if(!confirm('Import review: '+review.additions+' new prompts; existing IDs remain unchanged. Continue?'))throw Error('Import cancelled');
+      var ids=new Set(prompts.map(function(p){return p.id;}));
+      return prompts.concat(incoming.filter(function(p){return !ids.has(p.id);}));
+    }
+    if(durableLibraryEnabled()){
+      if(Array.isArray(data.custom)&&!await durableLibraryTransaction(subject,generation,mergedPrompts))return false;
+      if (generation !== personalSessionGeneration) return false;
+      toast('State imported');return true;
+    }
+    if(!selectPersonalSubject(subject))return false;
+    if (generation !== personalSessionGeneration) return false;
+    var next=Array.isArray(data.custom)?mergedPrompts(STATE.custom):STATE.custom;
+    CUSTOM_PROMPTS_UNLOCKED = true;
+    if(data.stars)STATE.stars=validation.value.stars;
+    if(data.theme){STATE.theme=validation.value.theme;applyTheme(STATE.theme);}
+    if (CUSTOM_PROMPTS_UNLOCKED && Array.isArray(data.custom)) STATE.custom = next;
+    renderAll();toast('State imported');return true;
+  }catch(e){toast('Import blocked or cancelled; existing records preserved');return false;}
 }
 
 /* ── 13. NAV / PAGE SWITCHING ─────────────────────────────────────── */
@@ -514,110 +671,10 @@ function updateCounts(){
 
 function switchPage(name){
   STATE.page = name;
+  var main = qs('.main'); if (main) main.setAttribute('data-view', name === 'catalog' ? 'explore' : 'home');
   document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('on'); });
   var pg = qs('#page-'+name); if (pg) pg.classList.add('on');
   document.querySelectorAll('.nav-item[data-page]').forEach(function(b){ b.classList.toggle('active', b.dataset.page === name); });
-  var main = qs('.main'); if (main) main.setAttribute('data-view', name === 'catalog' ? 'explore' : 'home');
-  if (name === 'catalog') buildExploreRail();
-  if (name === 'account') renderAccount();
-}
-
-/* Explore rail: mirrors the catalog family select (source of truth stays in catalog-ui). */
-function buildExploreRail(){
-  var page = qs('#page-catalog'), family = qs('#catalogFamily'), reset = qs('#catalogReset');
-  if (!page || !family || page.querySelector('#exploreRail')) return;
-  var rail = document.createElement('nav');
-  rail.id = 'exploreRail';
-  rail.setAttribute('aria-label', 'Catalog families');
-  var list = document.createElement('ul');
-  list.className = 'explore-rail-list';
-  Array.prototype.forEach.call(family.options, function(opt){
-    var li = document.createElement('li');
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'explore-rail-btn';
-    btn.dataset.value = opt.value;
-    btn.textContent = opt.textContent;
-    btn.addEventListener('click', function(){
-      family.value = opt.value;
-      family.dispatchEvent(new Event('change'));
-      syncRail();
-    });
-    li.appendChild(btn);
-    list.appendChild(li);
-  });
-  rail.appendChild(list);
-  page.insertBefore(rail, page.firstChild);
-  function syncRail(){
-    rail.querySelectorAll('.explore-rail-btn').forEach(function(b){
-      var on = b.dataset.value === family.value;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-  }
-  family.addEventListener('change', syncRail);
-  if (reset) reset.addEventListener('click', syncRail);
-  syncRail();
-}
-
-/* Account page: signed-in state comes from PromptOSAuth; no fake email/password flow. */
-function renderAccount(){
-  var auth = window.PromptOSAuth;
-  var user = auth && auth.getUser ? auth.getUser() : null;
-  var out = qs('#acctSignedOut'), inn = qs('#acctSignedIn'), who = qs('#acctName');
-  if (!out || !inn) return;
-  out.hidden = !!user;
-  inn.hidden = !user;
-  if (user && who) who.textContent = user.name || 'your Google account';
-  if (!user && auth && auth.renderGoogleButton) auth.renderGoogleButton();
-}
-
-function setAcctMode(mode){
-  var create = mode !== 'signin';
-  var tabC = qs('#acctTabCreate'), tabS = qs('#acctTabSignin');
-  if (!tabC || !tabS) return;
-  tabC.setAttribute('aria-selected', create ? 'true' : 'false');
-  tabS.setAttribute('aria-selected', create ? 'false' : 'true');
-  tabC.tabIndex = create ? 0 : -1;
-  tabS.tabIndex = create ? -1 : 0;
-  qs('#acctPanel').setAttribute('aria-labelledby', create ? 'acctTabCreate' : 'acctTabSignin');
-  qs('#acctHeading').textContent = create ? 'Get started' : 'Welcome back';
-  qs('#acctLede').textContent = create
-    ? 'Continue with Google to identify this browser session. Browsing works without an account.'
-    : 'Sign in with Google to identify this browser session. Email and password sign-in is not available yet.';
-}
-
-function wireAccount(){
-  var tabC = qs('#acctTabCreate'), tabS = qs('#acctTabSignin');
-  if (!tabC || !tabS) return;
-  tabC.addEventListener('click', function(){ setAcctMode('create'); });
-  tabS.addEventListener('click', function(){ setAcctMode('signin'); });
-  [tabC, tabS].forEach(function(t){
-    t.addEventListener('keydown', function(e){
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      e.preventDefault();
-      var toSignin = t === tabC;
-      setAcctMode(toSignin ? 'signin' : 'create');
-      (toSignin ? tabS : tabC).focus();
-    });
-  });
-  qs('#acctSignIn').addEventListener('click', function(){
-    var auth = window.PromptOSAuth;
-    var ok = !!(auth && auth.signIn && auth.signIn());
-    var local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-    qs('#acctStatus').textContent = ok
-      ? 'Google sign-in requested.'
-      : local ? 'Google sign-in is not available in this local environment.'
-              : 'Google sign-in is not ready in this browser. Check the connection and authorized site origin.';
-  });
-  qs('#acctSignOut').addEventListener('click', function(){
-    if (window.PromptOSAuth && window.PromptOSAuth.signOut) window.PromptOSAuth.signOut();
-  });
-  ['acctGuest', 'acctGuest2'].forEach(function(id){
-    qs('#' + id).addEventListener('click', function(){ switchPage('catalog'); });
-  });
-  window.addEventListener('promptos:authed', renderAccount);
-  window.addEventListener('promptos:signedout', renderAccount);
 }
 
 /* ── 14. BOOT ─────────────────────────────────────────────────────── */
@@ -625,12 +682,6 @@ function boot(){
   applyTheme(STATE.theme);
   renderAll();
   switchPage('library');
-
-  // Catalog owns its navigation buttons; reconcile both entry paths here.
-  // switchPage is non-recursive and builds the rail only once.
-  window.addEventListener('promptos:catalog-opened', function(){
-    switchPage('catalog');
-  });
 
   var themeBtn = qs('#themeBtn');
   if (themeBtn) themeBtn.addEventListener('click', function(){
@@ -658,8 +709,6 @@ function boot(){
       switchPage(btn.dataset.page);
     });
   });
-
-  wireAccount();
 
   var searchEl = qs('#search');
   if (searchEl) searchEl.addEventListener('input', function(){
@@ -689,16 +738,8 @@ function boot(){
     on('#askPlus', function(){ switchPage('custom'); });
     on('#askGlobe', function(){ switchPage('bench'); });
     on('#askFlow', function(){ switchPage(qs('#page-mission') ? 'mission' : 'builder'); });
-    on('#estViewAll', toGrid);
-    on('#stripLib', toGrid);
-    on('#stripFlow', function(){ switchPage(qs('#page-mission') ? 'mission' : 'builder'); });
-    on('#tileAutomate', function(){ switchPage(qs('#page-mission') ? 'mission' : 'builder'); });
-    on('#acctGoogle', function(){
-      var g = qs('#userChip [aria-label="Sign in with Google"]');
-      if (g) { g.click(); return; }
-      var self = qs('#acctGoogle'); if (self) self.textContent = 'Already signed in';
-    });
   }
+  wireEstablished();
 
   qs('#mClose').addEventListener('click', closeModal);
   qs('#mClose2').addEventListener('click', closeModal);
@@ -721,9 +762,11 @@ function boot(){
   qs('#copyBuilder').addEventListener('click', function(){
     copy(buildPrompt());
   });
-  qs('#saveBuilder').addEventListener('click', function(){
+  qs('#saveBuilder').addEventListener('click', async function(){
     var title = qs('#bTask').value.slice(0,60) || 'Builder prompt';
-    if (saveCustomPrompt(title, 'from builder', qs('#bPack').value, [qs('#bPlatform').value.toLowerCase()], buildPrompt())) toast('Saved to My Prompts');
+    if (await saveCustomPrompt(title, 'from builder', qs('#bPack').value, [qs('#bPlatform').value.toLowerCase()], buildPrompt())) {
+      toast('Saved to My Prompts');
+    }
   });
 
   var fsState = null;
@@ -770,16 +813,18 @@ function boot(){
   qs('#fsCopy').addEventListener('click', function(){
     var body = qs('#fsBody'); if (body) copy(body.textContent);
   });
-  qs('#fsSave').addEventListener('click', function(){
+  qs('#fsSave').addEventListener('click', async function(){
     if (!fsState) return;
     var firstBody = fsState.versions[Object.keys(fsState.versions)[0]]||'';
-    if (saveCustomPrompt(fsState.title, fsState.sub, fsState.cat, fsState.platforms, firstBody)) toast('Saved to My Prompts');
+    if (await saveCustomPrompt(fsState.title, fsState.sub, fsState.cat, fsState.platforms, firstBody)) {
+      toast('Saved to My Prompts');
+    }
   });
   qs('#fsAsk').addEventListener('keydown', function(e){
     if ((e.metaKey||e.ctrlKey) && e.key==='Enter') runFreestyle();
   });
 
-  qs('#saveCustom').addEventListener('click', function(){
+  qs('#saveCustom').addEventListener('click', async function(){
     var title = qs('#cTitle').value.trim();
     if (!title) { toast('Add a title'); return; }
     var sub   = qs('#cSub').value.trim();
@@ -787,9 +832,10 @@ function boot(){
     var plats = qs('#cPlatforms').value.split(',').map(function(x){ return x.trim(); }).filter(Boolean);
     var body  = qs('#cBody').value.trim();
     if (!body) { toast('Add a prompt body'); return; }
-    if (!saveCustomPrompt(title, sub, cat, plats.length ? plats : ['chatgpt'], body)) return;
-    qs('#cTitle').value=''; qs('#cSub').value=''; qs('#cPlatforms').value=''; qs('#cBody').value='';
-    toast('Prompt saved');
+    if (await saveCustomPrompt(title, sub, cat, plats.length ? plats : ['chatgpt'], body)) {
+      qs('#cTitle').value=''; qs('#cSub').value=''; qs('#cPlatforms').value=''; qs('#cBody').value='';
+      toast('Prompt saved');
+    }
   });
 
   qs('#exportBtn').addEventListener('click', exportState);
@@ -801,12 +847,52 @@ function boot(){
     r.readAsText(file);
     e.target.value = '';
   });
-  qs('#resetBtn').addEventListener('click', function(){
+  qs('#resetBtn').addEventListener('click', async function(){
     if (!confirm('Reset all stars, custom prompts, and theme? This cannot be undone.')) return;
+    if (durableLibraryEnabled()) {
+      if (libraryRevision === null) { toast('Load your account library before resetting it.'); return; }
+      var generation = personalSessionGeneration;
+      var subject = await window.PromptOSBilling.admit();
+      if (!subject || generation !== personalSessionGeneration ||
+          !await durableLibraryTransaction(subject,generation,function(){return [];})) return;
+    }
     STATE.stars = {}; STATE.custom = []; STATE.theme = 'dark';
     applyTheme('dark'); renderAll(); toast('State reset');
   });
 }
+
+function lockPersonalSession(){
+  personalSessionGeneration++;
+  libraryRevision = null;
+  libraryBusy = null;
+  CUSTOM_PROMPTS_UNLOCKED = false;
+  // Detach, not delete, session-only personal data. It cannot be used by the next account.
+  if (activePersonalSubject && !durableLibraryEnabled()) detachedPersonalSessions.set(activePersonalSubject, STATE.custom);
+  activePersonalSubject = null;
+  STATE.custom = [];
+  STATE.stars = {};
+  STATE.recent = [];
+  if (_openId !== null) closeModal();
+  _openTab = null;
+  ['#mTitle', '#mSub', '#mNoteText', '#mBody', '#mTabs'].forEach(function(selector){
+    var el = qs(selector); if (el) el.textContent = '';
+  });
+  renderAll();
+}
+window.addEventListener('promptos:access-revoked', lockPersonalSession);
+['promptos:authed', 'promptos:guest', 'promptos:signedout'].forEach(function(event){
+  window.addEventListener(event, lockPersonalSession);
+});
+window.addEventListener('promptos:paid-workspace', hydrateDurableLibrary);
+window.addEventListener('promptos:authed', async function(){
+  if (durableLibraryEnabled()) return;
+  if (!detachedPersonalSessions.size || !window.PromptOSBilling) return;
+  var generation = personalSessionGeneration;
+  var subject = await window.PromptOSBilling.admit();
+  if (generation !== personalSessionGeneration || !subject || !selectPersonalSubject(subject)) return;
+  CUSTOM_PROMPTS_UNLOCKED = true;
+  renderAll();
+});
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
@@ -815,4 +901,8 @@ else boot();
 
 import('../src/catalog-ui.js').catch(function(error){
   console.error('[PromptOS catalog] failed to load', error);
+});
+
+import('./ai-mastery-v6-ui.js').catch(function(error){
+  console.error('[PromptOS AI Mastery V6] UI module failed to load', error);
 });

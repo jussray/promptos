@@ -1,3 +1,4 @@
+import { teaserIntelligence } from './teaser-intelligence.mjs';
 import {
   cancelAnthropicBatch,
   createAnthropicBatch,
@@ -7,6 +8,8 @@ import {
   providerStates,
 } from './providers.js';
 import { executeOptimizerExperiment } from './optimizer-executor.js';
+import { handlePromptPaywall } from './prompt-paywall.js';
+import { billingCors } from './billing-cors.mjs';
 
 /**
  * PromptOS Analytics + bounded provider Worker.
@@ -98,10 +101,23 @@ export default {
     const url    = new URL(request.url);
     const method = request.method.toUpperCase();
 
+    if (url.pathname.startsWith('/billing/') || ['/prompts/admit','/prompts/library','/prompts/memory','/prompts/catalog','/prompts/compile','/prompts/builder','/prompts/freestyle','/prompts/quick','/prompts/quick/open'].includes(url.pathname)) {
+      const cors = billingCors(request);
+      if (!cors.allowed) return new Response(null, { status: 403, headers: cors.headers });
+      if (method === 'OPTIONS') return new Response(null, { status: 204, headers: cors.headers });
+      return handlePromptPaywall(request, env, url.pathname, cors.headers);
+    }
+
     if (method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
+    if (url.pathname === '/intelligence/teaser' && method === 'GET') {
+      if (!env.PROMPTOS_AI_OPERATOR_KEY) return json({ error: 'intelligence not configured' }, 503);
+      if (!providerAuthorized(request, env)) return json({ error: 'unauthorized' }, 401);
+      const result = await teaserIntelligence(env);
+      return json(result.body, result.status);
+    }
 
     if (url.pathname === '/runtime-identity' && method === 'GET') {
       if (!env.PROMPTOS_AI_OPERATOR_KEY) return json({ error: 'provider lane not configured' }, 503);

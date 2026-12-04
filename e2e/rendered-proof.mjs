@@ -1,12 +1,17 @@
+import {enterGuestWorkspace} from './workspace-entry.mjs';
 import {mkdir, writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {buildCatalogRecipes, PROMPT_TIERS} from '../src/catalog-runtime/index.js';
 
 const BASE_URL = process.env.PROMPTOS_BASE_URL || 'http://127.0.0.1:4173';
 const OUTPUT_DIR = process.env.PROMPTOS_PROOF_DIR || 'artifacts/promptos-rendered-proof';
 const TARGET_PROMPT = 'Jailbreak Pack Review';
 const TARGET_PROMPT_ID = 64;
-const EXPECTED_CURATED_PROMPTS = 398;
-const EXPECTED_SELECTED_RECIPES = 5000;
+const expectedCatalog = buildCatalogRecipes();
+const EXPECTED_CURATED_PROMPTS = expectedCatalog.curatedCount;
+const EXPECTED_SELECTED_RECIPES = expectedCatalog.recipes.length;
+const expectedCuratedLabel = `${EXPECTED_CURATED_PROMPTS.toLocaleString('en-US')} curated`;
+const expectedSelectedLabel = `${EXPECTED_SELECTED_RECIPES.toLocaleString('en-US')} recipes`;
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -42,17 +47,23 @@ async function proveViewport(browser, {name, width, height}) {
   await page.locator('[data-start-onboarding]').click();
   await page.locator('#onboarding').waitFor({state: 'visible'});
   assert(await page.locator('#welcomeScreen').isHidden(), `${name}: welcome screen remained after onboarding started`);
-  await page.locator('[data-continue-as-guest]').click();
-  await page.locator('#appShell').waitFor({state: 'visible'});
-  assert(await page.locator('#onboarding').isHidden(), `${name}: onboarding remained visible after guest choice`);
+  await enterGuestWorkspace(page);
+  const stateBoundary = await page.evaluate(() => {
+    const state = window.PromptOSState;
+    const malformed = JSON.parse('{"custom":[],"theme":"dark","__proto__":{"polluted":true}}');
+    const secret = state ? state.validateState({custom:[{id:'c_secret',title:'Token',sub:'',cat:'coding',platforms:['chatgpt'],body:'ghp_12345678901234567890'}],theme:'dark'}) : {findings:[]};
+    return {loaded:Boolean(state), schemaVersion:state?.SCHEMA_VERSION ?? null, prototypeRejected:state ? !state.validateState(malformed).ok : false, secretFound:Boolean(secret?.findings?.length)};
+  });
+  assert(stateBoundary.loaded && stateBoundary.schemaVersion === 1, `${name}: versioned prompt state boundary did not load`);
+  assert(stateBoundary.prototypeRejected, `${name}: prototype-bearing import was not rejected`);
+  assert(stateBoundary.secretFound, `${name}: secret scanner did not flag a token-like prompt`);
+
+  assert(await page.locator('#onboarding').isHidden(), `${name}: onboarding remained visible after paid admission`);
 
   await page.locator('#page-catalog.on').waitFor({state: 'visible'});
-  // Catalog has an independent navigation entrypoint; the cinematic Explore
-  // view and family rail must appear on the ordinary path, not only via Account.
-  await page.locator('.main[data-view="explore"]').waitFor({state: 'visible'});
-  await page.locator('#exploreRail').waitFor({state: 'visible'});
-  assert((await page.locator('#exploreRail .explore-rail-btn').count()) > 1,
-    `${name}: canonical catalog family rail did not populate`);
+  await page.locator('#exploreRail').waitFor({state:'visible'});
+  assert.equal(await page.locator('.main').getAttribute('data-view'),'explore',`${name}: catalog presentation did not update`);
+  assert.equal(await page.locator('#exploreRail button').count(),await page.locator('#catalogFamily option').count(),`${name}: family rail drift`);
   const catalogSummary = await page.evaluate(() => window.__PROMPTOS_CATALOG_SUMMARY__);
   const commandSummary = await page.evaluate(() => window.__PROMPTOS_COMMAND_SUMMARY__);
   assert(commandSummary?.commandCount === 30, `${name}: public command count drifted: ${commandSummary?.commandCount}`);
@@ -68,7 +79,7 @@ async function proveViewport(browser, {name, width, height}) {
   await page.locator('#commandRoute[data-state="resolved"]').waitFor({state:'visible'});
   assert((await page.locator('#commandRouteCapability').textContent())?.trim() === 'legal-navigation', `${name}: contract command capability did not resolve`);
   assert((await page.locator('#commandRouteSpecialist').textContent())?.trim() === 'truth-weaver', `${name}: contract command did not route to Truth Weaver`);
-  assert((await page.locator('#commandRouteAuthority').textContent())?.trim() === 'Advisory only · FCR not connected', `${name}: the public command route must not claim connected execution authority`);
+  assert((await page.locator('#commandRouteAuthority').textContent())?.trim() === 'founder-control-room', `${name}: command route bypassed FCR authority`);
   assert((await page.locator('#commandRouteArgs').textContent())?.trim() === 'vendor NDA', `${name}: command arguments were not preserved`);
 
   await commandProject.fill("Se'kret Bip");
@@ -81,8 +92,8 @@ async function proveViewport(browser, {name, width, height}) {
 
   const truthPill = page.locator('#countPill');
   const truthPillText = (await truthPill.textContent())?.trim() || '';
-  assert(truthPillText.includes('398 curated'), `${name}: global truth badge omitted curated count: ${truthPillText}`);
-  assert(truthPillText.includes('5,000 recipes'), `${name}: global truth badge omitted selected recipe count: ${truthPillText}`);
+  assert(truthPillText.includes(expectedCuratedLabel), `${name}: global truth badge omitted curated count: ${truthPillText}`);
+  assert(truthPillText.includes(expectedSelectedLabel), `${name}: global truth badge omitted selected recipe count: ${truthPillText}`);
   assert(await truthPill.getAttribute('data-catalog-truth') === 'canonical', `${name}: global count badge is not bound to canonical catalog truth`);
 
   const initialCatalogNav = page.locator('.mobile-nav [data-page="catalog"]:visible, .sidebar [data-page="catalog"]:visible').first();
@@ -97,7 +108,7 @@ async function proveViewport(browser, {name, width, height}) {
   await persistenceStatus.waitFor({state: 'visible'});
   const persistenceText = (await persistenceStatus.textContent())?.trim() || '';
   assert(persistenceText.includes('Session only'), `${name}: persistence status did not disclose session-only state`);
-  assert(persistenceText.includes('cloud sync not connected'), `${name}: persistence status overstated FCR runtime persistence`);
+  assert(persistenceText.includes('FCR') && persistenceText.includes('not connected'), `${name}: persistence status overstated FCR runtime persistence`);
 
   for (const selector of ['#syncToken', '#syncConnect', '#syncPush', '#syncPull']) {
     assert(await page.locator(selector).count() === 0, `${name}: legacy browser Gist control remains: ${selector}`);
@@ -108,7 +119,7 @@ async function proveViewport(browser, {name, width, height}) {
   assert(!bodyText.includes('persist across sessions'), `${name}: stale cross-session persistence claim is still visible`);
 
   const persistenceAuthority = await page.evaluate(() => window.__PROMPTOS_PERSISTENCE_AUTHORITY__);
-  assert(persistenceAuthority?.canonicalAuthority === 'browser-session', `${name}: browser session is not declared as the current persistence authority`);
+  assert(persistenceAuthority?.canonicalAuthority === 'Founder Control Room', `${name}: FCR is not declared as canonical persistence authority`);
   assert(persistenceAuthority?.runtimePersistence === 'not-connected', `${name}: runtime persistence should remain not-connected until a real FCR path exists`);
   assert(persistenceAuthority?.browserState === 'session-only', `${name}: browser state is not truthfully marked session-only`);
   assert(persistenceAuthority?.browserGitHubTokenAccepted === false, `${name}: browser GitHub token acceptance is not explicitly disabled`);
@@ -153,7 +164,7 @@ async function proveViewport(browser, {name, width, height}) {
   await page.keyboard.press('Escape');
 
   const truthAfterQuickLibrary = (await truthPill.textContent())?.trim() || '';
-  assert(truthAfterQuickLibrary.includes('398 curated') && truthAfterQuickLibrary.includes('5,000 recipes'), `${name}: visiting Quick Library overwrote global catalog truth: ${truthAfterQuickLibrary}`);
+  assert(truthAfterQuickLibrary.includes(expectedCuratedLabel) && truthAfterQuickLibrary.includes(expectedSelectedLabel), `${name}: visiting Quick Library overwrote global catalog truth: ${truthAfterQuickLibrary}`);
 
   await page.locator('#themeBtn').click();
   assert(await page.locator('html').getAttribute('data-theme') === 'light', `${name}: theme toggle did not switch to light`);
@@ -171,10 +182,13 @@ async function proveViewport(browser, {name, width, height}) {
   const familyOptionCount = await page.locator('#catalogFamily option').count() - 1;
   assert(selectedRecipes === EXPECTED_SELECTED_RECIPES, `${name}: catalog selected recipe count drifted: ${selectedRecipes}`);
   assert(curatedPrompts === EXPECTED_CURATED_PROMPTS, `${name}: catalog curated prompt count drifted: ${curatedPrompts}`);
+  assert(candidateRecipes === expectedCatalog.candidateCount, `${name}: catalog candidate count drifted: ${candidateRecipes}`);
   assert(candidateRecipes > selectedRecipes, `${name}: catalog candidate pool must exceed selected recipes: ${candidateRecipes}`);
   assert(renderedFamilyTotal === familyOptionCount, `${name}: rendered canonical family count drifted: ${renderedFamilyTotal} vs ${familyOptionCount}`);
 
-  await page.locator('#catalogFamily').selectOption('repo.audit.first');
+  await page.locator('#exploreRail button[data-value="repo.audit.first"]').click();
+  assert.equal(await page.locator('#catalogFamily').inputValue(),'repo.audit.first',`${name}: family rail did not select canonical filter`);
+  assert.equal(await page.locator('#exploreRail button[data-value="repo.audit.first"]').getAttribute('aria-pressed'),'true',`${name}: family rail selection missing`);
   await page.locator('#catalogPlatform').selectOption('chatgpt');
   await page.locator('#catalogStage').selectOption('audit');
   const catalogCards = page.locator('#catalogGrid .promptos-card');
@@ -198,8 +212,63 @@ async function proveViewport(browser, {name, width, height}) {
   const compiledOutput = (await page.locator('#catalogOutput').textContent()) || '';
   assert(compiledOutput.includes('FOUNDER INPUT CONTEXT'), `${name}: compiled catalog output omitted founder input context`);
   assert(compiledOutput.includes('proof-repoName'), `${name}: compiled catalog output did not bind supplied context`);
+  const tierReceipts = [];
+  for (const tier of PROMPT_TIERS) {
+    await page.locator('#catalogCompileTier').selectOption(tier);
+    await page.locator('#catalogCompile').click();
+    await page.locator('#catalogReadiness[data-state="ready"]').waitFor({state:'visible'});
+    const output = (await page.locator('#catalogOutput').textContent()) || '';
+    const mark = (await page.locator('#catalogProvenance').textContent()) || '';
+    assert(output.includes(`PROMPTOS TIER: ${tier.toUpperCase()}`), `${name}: ${tier} compilation missing tier`);
+    assert(mark.includes(` · ${tier} · `), `${name}: ${tier} provenance missing tier`);
+    tierReceipts.push({tier,canonicalId:mark.split(' · ').at(-1)});
+  }
+  assert(new Set(tierReceipts.map(r=>r.canonicalId)).size===1, `${name}: tiers created different canonical IDs`);
   await page.keyboard.press('Escape');
 
+  await page.locator('#catalogReset').click();
+  assert.equal(await page.locator('#exploreRail button[data-value=""]').getAttribute('aria-pressed'),'true',`${name}: reset did not synchronize family rail`);
+  await page.locator('#catalogSearch').fill('/content30 launch campaign');
+  assert(await catalogCards.count()===1, `${name}: exact prompt alias did not resolve one card`);
+  assert((await catalogCards.first().locator('h3').textContent())==='30-Day Content Calendar', `${name}: wrong alias card`);
+  for (const [query, title] of [['/moneymap','110 · Money Map'],['/pricethis','110 · Price This'],['/budgetboss','110 · Budget Boss']]) {
+    await page.locator('#catalogSearch').fill(query);
+    assert(await catalogCards.count()===1, `${name}: slash-pack alias did not resolve one card: ${query}`);
+    assert((await catalogCards.first().locator('h3').textContent())===title, `${name}: wrong slash-pack alias card: ${query}`);
+  }
+  // Alias palette is a preview-only route, distinct from public capability dispatch.
+  await page.evaluate(() => { window.__promptAliasCapabilityEvents = 0; window.addEventListener('promptos:command', () => { window.__promptAliasCapabilityEvents += 1; }); });
+  await commandInput.fill('/content30 launch campaign');
+  await commandInput.press('Enter');
+  assert((await page.locator('#commandRouteAuthority').textContent())==='prompt-only', `${name}: alias gained capability authority`);
+  assert((await page.locator('#commandRouteArgs').textContent())==='launch campaign', `${name}: alias lost arguments`);
+  assert(await page.evaluate(() => window.__promptAliasCapabilityEvents)===0, `${name}: prompt alias dispatched capability event`);
+  await page.locator('#commandBrowse').click();
+  assert(await catalogCards.count()===1, `${name}: palette alias browse did not resolve one card`);
+  await commandInput.fill('/unknown-prompt-alias');
+  assert(await page.locator('#commandBrowse').isDisabled(), `${name}: edited command retained stale route`);
+  await page.locator('#catalogReset').click();
+  await page.locator('#catalogSearch').fill('content-calendar');
+  const calendarCard = page.locator('#catalogGrid [data-intent-group="content-calendar"]');
+  assert(await calendarCard.count()===1, `${name}: calendar group rendered duplicate cards`);
+  await calendarCard.click();
+  const variantPicker = page.locator('#catalogVariant');
+  assert(await variantPicker.locator('option').count()===2, `${name}: calendar variants not preserved`);
+  const variantIds = await variantPicker.locator('option').evaluateAll(options=>options.map(o=>o.value));
+  assert(new Set(variantIds).size===2, `${name}: variant IDs collided`);
+  const calendarControls = page.locator('#catalogInputs [data-catalog-input]');
+  for(const control of await calendarControls.all()) await control.fill('variant proof');
+  await page.locator('#catalogCompile').click();
+  assert(await page.locator('#catalogCopy').isEnabled(), `${name}: calendar did not compile`);
+  await calendarControls.first().fill('updated variant proof');
+  assert(await page.locator('#catalogCopy').isDisabled(), `${name}: stale preview remained copyable`);
+  await variantPicker.selectOption(variantIds[1]);
+  assert((await page.locator('#catalogDialogTitle').textContent())==='110 · Content Week', `${name}: wrong variant opened`);
+  assert(await page.locator('#catalogCopy').isDisabled(), `${name}: variant switch retained old output`);
+  for(const control of await calendarControls.all()) await control.fill('weekly proof');
+  await page.locator('#catalogCompile').click();
+  assert((await page.locator('#catalogProvenance').textContent())?.endsWith(variantIds[1]), `${name}: variant provenance drifted`);
+  await page.keyboard.press('Escape');
   await page.locator('#catalogReset').click();
   await page.locator('#catalogFamily').selectOption('application.builder');
   const builderResultText = (await page.locator('#catalogResultCount').textContent()) || '';
@@ -253,6 +322,11 @@ async function proveViewport(browser, {name, width, height}) {
       familyId,
       concreteInputCount: controlCount,
       compiledReady: true,
+      tierReceipts,
+      promptAliasResolved: true,
+      promptAliasAuthority: 'prompt-only',
+      groupedCalendarVariantIds: variantIds,
+      stalePreviewInvalidated: true,
       builderFamilyId,
       builderRecipeCount,
       builderControlCount,

@@ -2,14 +2,14 @@
  * auth.js — PromptOS Auth + Analytics + Persistence Truth
  *
  * Boot behaviour:
- *   • App opens immediately as Guest — no sign-in wall.
- *   • Google sign-in is optional (topbar chip shows “Sign in” button).
+ *   • Public welcome and five-template guest preview before authentication.
+ *   • Google sign-in and paid entitlement are required for the full workspace.
  *   • Signing in upgrades the session in-place.
  *
  * Persistence authority (app state — stars, custom prompts, theme):
- *   • Current browser app state is session-only; decoded Google profile data is not server-verified.
- *   • Standalone PromptOS has no connected account-level persistence service.
- *   • Founder Control Room is a separate capability, not this app's state store.
+ *   • Current browser app state is session-only.
+ *   • Founder Control Room is the canonical runtime persistence authority.
+ *   • FCR runtime persistence is not connected from this browser product yet.
  *   • Browser GitHub/Gist credentials are not accepted or implemented.
  *   • JSON Export / Import remains explicit backup and recovery.
  *   This is unrelated to visitor analytics identification below — a device
@@ -19,7 +19,7 @@
  * Visitor identification (separate from app-state persistence above):
  *   • Gated behind an explicit accept/decline consent banner shown once.
  *   • On accept: a cryptographically-random id is stored in a first-party
- *     cookie (`promptos_vid`, 400-day max per browser policy) so a
+ *     cookie (`promptos_vid_v2`, max 400 days, application-path scoped) so a
  *     returning visitor can be recognized across sessions. No canvas,
  *     WebGL, audio, font, or hardware/user-agent signal is collected —
  *     .control-room/browser-reality.contract.json (added to this repo for
@@ -49,12 +49,11 @@
   if (!Array.isArray(window.PROMPTS)) window.PROMPTS = [];
 
   var CLIENT_ID = '813638397474-6pibutsimcafimrcttq7idnmugsin01c.apps.googleusercontent.com';
+  var verifiedIdToken = null; // Verified by Worker on each paid action, not trusted in the browser.
   var ANALYTICS_ENDPOINT = '';
 
   var persistenceAuthority = Object.freeze({
-    canonicalAuthority: 'browser-session',
-    productBoundary: 'standalone-promptos',
-    fcrCapabilityConnected: false,
+    canonicalAuthority: 'Founder Control Room',
     runtimePersistence: 'not-connected',
     browserState: 'session-only',
     browserGitHubTokenAccepted: false,
@@ -80,7 +79,7 @@
       status.setAttribute('role', 'status');
       status.setAttribute('aria-live', 'polite');
       status.style.cssText = 'font-family:var(--mono);font-size:11px;line-height:1.5;color:var(--text-muted);padding:8px 9px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-2)';
-      status.textContent = 'Session only · cloud sync not connected';
+      status.textContent = 'Session only · FCR runtime persistence not connected';
 
       var recovery = document.createElement('div');
       recovery.style.cssText = 'font-size:10px;color:var(--text-faint);margin-top:8px;line-height:1.5';
@@ -101,7 +100,7 @@
       mobileStatus.setAttribute('aria-live', 'polite');
       mobileStatus.setAttribute('data-persistence-authority', 'session-only');
       mobileStatus.style.cssText = 'font-family:var(--mono);font-size:10.5px;line-height:1;white-space:nowrap;flex-shrink:0;padding:8px 11px;border:1px solid var(--border);border-radius:var(--r-full);background:var(--surface-2);color:var(--text-muted)';
-      mobileStatus.textContent = 'Session only · cloud sync not connected';
+      mobileStatus.textContent = 'Session only · FCR not connected';
       mobileNav.insertBefore(mobileStatus, mobileNav.firstChild);
     }
   }
@@ -136,10 +135,25 @@
    * See file header. Independent of the app-state persistence authority
    * above — this identifies a returning browser for analytics only.
    */
-  var CONSENT_COOKIE = 'promptos_consent';
-  var VISITOR_COOKIE = 'promptos_vid';
-  var VISITOR_COOKIE_DAYS = 400; /* Chrome's own max cookie lifetime cap */
+  /* Versioned names are deliberate. Legacy path=/ cookies remain untouched
+     pending separate user authorization for any deletion/migration. */
+  var CONSENT_COOKIE = 'promptos_consent_v2';
+  var VISITOR_COOKIE = 'promptos_vid_v2';
+  var VISITOR_COOKIE_DAYS = 400; /* Browser lifetime maximum */
   var VISITOR_ID = null;
+
+  function cookieScopePath() {
+    /* Resolve the current app root from its same-origin script URL.
+       GitHub Pages: /promptos/; standalone domain: /.
+       Prevent the analytics ID leaking to sibling apps under one origin. */
+    var script = document.currentScript;
+    if (script && script.src) {
+      var url = new URL('../', script.src);
+      if (url.origin === location.origin) return url.pathname;
+    }
+    return location.hostname === 'jussray.github.io' ? '/promptos/' : '/';
+  }
+  var COOKIE_PATH = cookieScopePath();
 
   function getCookie(name) {
     var match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
@@ -149,7 +163,7 @@
   function setCookie(name, value, days) {
     var expires = new Date(Date.now() + days * 864e5).toUTCString();
     document.cookie = name + '=' + encodeURIComponent(value) + '; expires=' + expires +
-      '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+      '; path=' + COOKIE_PATH + '; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
   }
 
   /* Cryptographically-random id — no canvas/WebGL/audio/font/hardware
@@ -161,22 +175,25 @@
      cryptographically-random, first-party, disclosed, resettable, no
      cross-site correlation — so that is what this uses. */
   function randomId() {
-    if (window.crypto && crypto.getRandomValues) {
-      var bytes = crypto.getRandomValues(new Uint8Array(16));
-      return Array.prototype.map.call(bytes, function (b) { return b.toString(16).padStart(2, '0'); }).join('');
-    }
-    /* Fallback for a browser without crypto.getRandomValues (none expected
-       in a modern evergreen browser, but never leave this unset). */
-    return Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
+    /* Fail closed: never substitute predictable Math.random/Date.now for
+       cryptographic browser randomness when creating a persistent identifier. */
+    if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') return null;
+    var bytes = window.crypto.getRandomValues(new Uint8Array(16));
+    return Array.prototype.map.call(bytes, function (b) { return b.toString(16).padStart(2, '0'); }).join('');
   }
 
   function ensureVisitorId() {
     var existing = getCookie(VISITOR_COOKIE);
-    if (existing) {
+    if (existing && /^[a-f0-9]{32}$/i.test(existing)) {
       VISITOR_ID = existing;
       return existing;
     }
     var id = randomId();
+    if (!id) {
+      VISITOR_ID = null;
+      console.warn('[PromptOS analytics] visitor id unavailable without secure random source');
+      return null;
+    }
     setCookie(VISITOR_COOKIE, id, VISITOR_COOKIE_DAYS);
     VISITOR_ID = id;
     return id;
@@ -214,7 +231,7 @@
       'background:var(--surface,#161513);color:var(--text,#e8e6e3);border-bottom:1px solid var(--border,rgba(255,255,255,.08));' +
       'padding:10px 16px;font-family:var(--sans,system-ui,sans-serif);font-size:12.5px;line-height:1.5';
     el.innerHTML =
-      '<div style="flex:1;min-width:220px">PromptOS sets a cookie with a random id to recognize you as a returning visitor. ' +
+      '<div style="flex:1;min-width:220px">PromptOS can set an app-scoped cookie with a random id to recognize a returning visitor after you accept. ' +
       'It does not read your device or browser to build a fingerprint. This is separate from your prompt library, which stays session-only either way.</div>' +
       '<div style="display:flex;gap:8px;flex-shrink:0">' +
       '<button id="cookieDecline" style="font-family:inherit;font-size:12px;padding:6px 12px;border-radius:8px;' +
@@ -254,6 +271,7 @@
   }
 
   function renderGuestChip() {
+    document.body.classList.remove('signed-in');
     var chip = qs('#userChip');
     if (!chip) return;
     chip.innerHTML = '';
@@ -280,11 +298,7 @@
       signInBtn.style.background = 'var(--primary-dim)';
       signInBtn.style.color = 'var(--primary)';
     });
-    signInBtn.addEventListener('click', function () {
-      var accountNav = qs('.sidebar .nav-item[data-page="account"]');
-      if (accountNav) accountNav.click();
-      else triggerGoogleSignIn();
-    });
+    signInBtn.addEventListener('click', function () { triggerGoogleSignIn(); });
 
     chip.appendChild(icon);
     chip.appendChild(label);
@@ -292,6 +306,7 @@
   }
 
   function renderUserChip(user) {
+    document.body.classList.add('signed-in');
     var chip = qs('#userChip');
     if (!chip) return;
     chip.innerHTML = '';
@@ -332,45 +347,86 @@
     return el;
   }
 
-  // Welcome and onboarding are real public screens, not authentication gates.
-  function enterApp() {
-    var welcome = qs('#welcomeScreen');
-    var onboarding = qs('#onboarding');
+  var accessGeneration = 0;
+  var currentAccess = null;
+
+  function lockWorkspace() {
     var app = qs('#appShell');
-    if (welcome) welcome.style.display = 'none';
-    if (onboarding) onboarding.style.display = 'none';
-    if (app) app.style.display = '';
+    if (app) { app.inert = true; app.style.display = 'none'; }
+    var modal = qs('#modalWrap');
+    if (modal) modal.classList.remove('open');
+    var catalogDialog = qs('#catalogDialog');
+    if (catalogDialog && catalogDialog.open && typeof catalogDialog.close === 'function') catalogDialog.close();
+    document.body.style.overflow = '';
+    document.body.classList.remove('paid-workspace');
   }
 
-  function showOnboarding() {
-    var welcome = qs('#welcomeScreen');
-    var onboarding = qs('#onboarding');
-    var app = qs('#appShell');
-    if (welcome) welcome.style.display = 'none';
-    if (app) app.style.display = 'none';
-    if (!onboarding) return;
-    onboarding.style.display = 'flex';
-    onboarding.tabIndex = -1;
-    onboarding.focus({ preventScroll: true });
+  function showWelcome() {
+    lockWorkspace();
+    if (qs('#welcomeScreen')) qs('#welcomeScreen').style.display = 'flex';
+    if (qs('#onboarding')) qs('#onboarding').style.display = 'none';
+    if (qs('#beginnerLibrary')) qs('#beginnerLibrary').hidden = true;
+    if (qs('#accountBilling')) qs('#accountBilling').hidden = true;
   }
 
-  function bootAsGuest() {
-    SESSION.user = null;
-    SESSION.startedAs = 'guest';
-    enterApp();
-    renderGuestChip();
-    logEvent('guest_session_started');
-    window.dispatchEvent(new CustomEvent('promptos:guest'));
+  function showOnboarding(access) {
+    lockWorkspace();
+    if (qs('#welcomeScreen')) qs('#welcomeScreen').style.display = 'none';
+    if (qs('#onboarding')) qs('#onboarding').style.display = 'flex';
+    if (qs('#beginnerLibrary')) qs('#beginnerLibrary').hidden = access === 'paid';
+    if (qs('#accountBilling')) qs('#accountBilling').hidden = !verifiedIdToken;
+    var subscription = qs('#billingUpgrade');
+    if (subscription) {
+      var canCheckSubscription = access === 'free' && window.PromptOSBilling?.hasBillingEndpoint === true;
+      subscription.hidden = !canCheckSubscription;
+      subscription.disabled = !canCheckSubscription;
+    }
+  }
+
+  function showWorkspace() {
+    if (currentAccess !== 'paid' || !verifiedIdToken) return;
+    if (qs('#welcomeScreen')) qs('#welcomeScreen').style.display = 'none';
+    if (qs('#onboarding')) qs('#onboarding').style.display = 'none';
+    if (qs('#beginnerLibrary')) qs('#beginnerLibrary').hidden = true;
+    if (qs('#accountBilling')) qs('#accountBilling').hidden = true;
+    var app = qs('#appShell');
+    if (app) { app.inert = false; app.style.display = ''; }
+    document.body.classList.add('paid-workspace');
+  }
+
+  async function refreshWorkspace() {
+    var credential = verifiedIdToken;
+    var generation = ++accessGeneration;
+    if (!credential) return;
+    var access = null;
+    try {
+      if (window.PromptOSBilling) access = await window.PromptOSBilling.accessStatus();
+    } catch { /* Provider outage does not unlock any library. */ }
+    if (generation !== accessGeneration || credential !== verifiedIdToken) return;
+    var previous = currentAccess;
+    currentAccess = access;
+    if (access !== 'paid') {
+      showOnboarding(access === 'free' ? 'free' : null);
+      if (previous === 'paid') window.dispatchEvent(new CustomEvent('promptos:access-revoked'));
+      return;
+    }
+    renderUserChip(SESSION.user);
+    showWorkspace();
+    window.dispatchEvent(new CustomEvent('promptos:paid-workspace'));
   }
 
   function triggerGoogleSignIn() {
-    return loadGIS(true);
+    return googleLoader.load(true);
   }
 
   window.__promptosGsiCallback = function (response) {
     if (!response || !response.credential) return;
     var payload = decodeJwt(response.credential);
     if (!payload) return;
+    accessGeneration++;
+    currentAccess = null;
+    verifiedIdToken = response.credential;
+    showOnboarding(null);
 
     var wasGuest = SESSION.startedAs === 'guest' && SESSION.user === null;
     SESSION.user = {
@@ -380,14 +436,18 @@
       picture: payload.picture || ''
     };
 
-    enterApp();
-    renderUserChip(SESSION.user);
     logEvent('google_signin_success');
     if (wasGuest) logEvent('guest_to_google_upgrade');
     window.dispatchEvent(new CustomEvent('promptos:authed', { detail: SESSION.user }));
+    refreshWorkspace();
   };
 
   function signOut() {
+    googleLoader.clearPending();
+    accessGeneration++;
+    currentAccess = null;
+    verifiedIdToken = null;
+    showWelcome();
     SESSION.user = null;
     SESSION.startedAs = 'guest';
     if (window.google && google.accounts && google.accounts.id) {
@@ -398,117 +458,96 @@
     window.dispatchEvent(new CustomEvent('promptos:signedout'));
   }
 
-  // The official Google button remains usable when One Tap is suppressed.
-  function renderGoogleButton() {
-    var mount = qs('#acctGsiButton');
-    var fallback = qs('#acctSignIn');
-    if (!mount || mount.dataset.gsiRendered === 'true') return !!mount && mount.dataset.gsiRendered === 'true';
-    if (!window.google || !google.accounts || !google.accounts.id || typeof google.accounts.id.renderButton !== 'function') return false;
-    try {
-      google.accounts.id.renderButton(mount, {
-        type: 'standard', theme: 'outline', size: 'large',
-        text: 'continue_with', shape: 'pill', width: 280
-      });
-      if (!mount.firstElementChild) return false;
-      mount.dataset.gsiRendered = 'true';
-      if (fallback) fallback.style.display = 'none';
-      return true;
-    } catch (e) {
-      console.warn('[PromptOS auth] Google button unavailable', e);
-      return false;
-    }
+  // BEGIN TESTABLE GOOGLE SDK LOADER
+function createGoogleLoader({window,document,location,clientId,onCredential,onFailure}){
+  let initializedApi=null,pending=false;
+  function api(){
+    const value=window.google?.accounts?.id;
+    return value&&typeof value.initialize==='function'&&typeof value.prompt==='function'?value:null;
   }
-
-  var gisInitialized = false;
-  var gisPromptPending = false;
-
-  function initGIS() {
-    if (!window.google || !google.accounts || !google.accounts.id) return false;
-    if (gisInitialized) return true;
-    google.accounts.id.initialize({
-      client_id: CLIENT_ID,
-      callback: window.__promptosGsiCallback,
-      auto_select: false,
-      cancel_on_tap_outside: true
-    });
-    gisInitialized = true;
-    if (qs('#page-account.on')) renderGoogleButton();
-    var onboardingMount = qs('#gsiButton');
-    if (onboardingMount && !onboardingMount.dataset.gsiRendered &&
-        typeof google.accounts.id.renderButton === 'function') {
-      google.accounts.id.renderButton(onboardingMount, {
-        type: 'standard', theme: 'outline', size: 'large',
-        text: 'continue_with', shape: 'pill', width: 280
-      });
-      onboardingMount.dataset.gsiRendered = 'true';
+  function fail(script){
+    pending=false;
+    if(script&&document.getElementById('gis-sdk')===script)script.remove();
+    onFailure();
+    return false;
+  }
+  function deliver(){
+    const current=api();
+    if(!current)return false;
+    if(initializedApi!==current){
+      current.initialize({client_id:clientId,callback:onCredential,auto_select:false,cancel_on_tap_outside:true});
+      initializedApi=current;
     }
+    if(pending){pending=false;current.prompt();}
     return true;
   }
-
-  function loadGIS(promptAfter) {
-    var ready = !!(window.google && google.accounts && google.accounts.id);
-    if (!ready && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) return false;
-    if (promptAfter) gisPromptPending = true;
-    function deliverPrompt() {
-      if (gisPromptPending) {
-        gisPromptPending = false;
-        google.accounts.id.prompt();
-      }
+  function load(promptAfter=false){
+    if(!api()&&['localhost','127.0.0.1'].includes(location.hostname))return false;
+    if(promptAfter)pending=true;
+    if(api()){
+      try{return deliver();}catch{return fail(document.getElementById('gis-sdk'));}
     }
-    function failed(script) {
-      gisPromptPending = false;
-      if (script) script.remove();
-      console.error('[PromptOS auth] GIS SDK failed to load or initialize');
-    }
-    if (ready) {
-      try {
-        if (!initGIS()) return false;
-        deliverPrompt();
-        return true;
-      } catch (e) {
-        failed(document.getElementById('gis-sdk'));
-        return false;
-      }
-    }
-    if (document.getElementById('gis-sdk')) return true;
-    var s = document.createElement('script');
-    s.id = 'gis-sdk';
-    s.src = 'https://accounts.google.com/gsi/client';
-    s.async = true;
-    s.defer = true;
-    s.onload = function () {
-      try {
-        if (!initGIS()) { failed(s); return; }
-        deliverPrompt();
-      } catch (e) { failed(s); }
+    if(document.getElementById('gis-sdk'))return true;
+    const script=document.createElement('script');
+    script.id='gis-sdk';
+    script.src='https://accounts.google.com/gsi/client';
+    script.async=true;script.defer=true;
+    script.onload=function(){
+      if(document.getElementById('gis-sdk')!==script)return;
+      try{if(!deliver())fail(script);}catch{fail(script);}
     };
-    s.onerror = function () { failed(s); };
-    document.head.appendChild(s);
-    return true;
+    script.onerror=function(){if(document.getElementById('gis-sdk')===script)fail(script);};
+    try{document.head.appendChild(script);return true;}catch{return fail(script);}
   }
+  return Object.freeze({load,clearPending(){pending=false;}});
+}
+  // END TESTABLE GOOGLE SDK LOADER
 
-  window.PromptOSAuth = {
-    // True means the sign-in request was accepted, not that authentication succeeded.
-    signIn: triggerGoogleSignIn,
-    renderGoogleButton: renderGoogleButton,
-    // Browser display identity only; not a verified backend account session.
-    serverAuthenticated: false,
-    signOut: signOut,
-    getUser: function () { return SESSION.user; },
-    isGuest: function () { return SESSION.user === null; }
-  };
+  var googleLoader=createGoogleLoader({window,document,location,clientId:CLIENT_ID,onCredential:window.__promptosGsiCallback,onFailure:function(){console.error('[PromptOS auth] GIS SDK failed to load or initialize');}});
+  function loadGIS(promptAfter){return googleLoader.load(promptAfter);}
+
+  window.PromptOSAuth = { signOut: signOut, signIn: triggerGoogleSignIn, getIdToken: function () { return verifiedIdToken; }, getUser: function () { return SESSION.user; }, isGuest: function () { return SESSION.user === null; } };
   window.promptOSSignOut = signOut;
   window.promptOSSession = SESSION;
 
+  // Home sign-up card (guest only): delegates to the same Google sign-in the topbar chip uses.
+  document.addEventListener('click', function (e) {
+    var start = e.target && e.target.closest ? e.target.closest('[data-start-onboarding]') : null;
+    var googleButton = e.target && e.target.closest ? e.target.closest('[data-google-signin]') : null;
+    if (start) { if (currentAccess === 'paid') showWorkspace(); else showOnboarding(currentAccess); }
+    if (googleButton) triggerGoogleSignIn();
+  });
+
+  window.addEventListener('focus', refreshWorkspace);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) refreshWorkspace(); });
+  setInterval(function(){ if (verifiedIdToken) refreshWorkspace(); }, 60000);
+
+  function compileGuestPrompt(event) {
+    event.preventDefault();
+    var templates = [
+      'Explain this topic in plain language, with an example and three key takeaways.',
+      'Break this goal into manageable steps. Ask about missing requirements and suggest a first step.',
+      'Review this draft for clarity and organization. Preserve my meaning and explain suggested changes.',
+      'Review this work against the stated goal. Identify strengths, gaps and one practical improvement.',
+      'Draft a concise, respectful message about this topic. Include the purpose and next step.'
+    ];
+    var index = qs('#guestPromptTemplate').value;
+    var context = qs('#guestPromptContext').value.trim();
+    var output = qs('#guestPromptOutput');
+    if (!/^[0-4]$/.test(index) || !context || context.length > 1000) {
+      output.textContent = 'Choose a beginner template and enter up to 1000 characters of context.';
+      return;
+    }
+    output.textContent = templates[Number(index)] + '\n\nContext:\n' + context;
+  }
+
   function boot() {
-    initVisitorIdentification();
+    qs('#guestPromptForm')?.addEventListener('submit', compileGuestPrompt);
+    qs('#billingRecheck')?.addEventListener('click', refreshWorkspace);
+    qs('#onboardingSignOut')?.addEventListener('click', signOut);
+    if (!document.querySelector('meta[name="promptos-no-visitor-tracking"]')) initVisitorIdentification();
+    showWelcome();
     renderPersistenceAuthority();
-    var start = qs('[data-start-onboarding]');
-    var guest = qs('#onboardingGuest');
-    if (start) start.addEventListener('click', showOnboarding);
-    if (guest) guest.addEventListener('click', bootAsGuest);
-    // Keep the Welcome screen in front. App state initializes behind it.
-    renderGuestChip();
     loadGIS();
   }
 

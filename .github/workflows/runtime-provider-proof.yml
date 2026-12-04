@@ -7,6 +7,8 @@ on:
     paths:
       - 'cloudflare-worker/**'
       - 'e2e/runtime-provider-proof.mjs'
+      - 'e2e/library-runtime-*.mjs'
+      - 'wrangler.library-runtime-proof.jsonc'
       - '.github/workflows/runtime-provider-proof.yml'
       - 'wrangler.provider.jsonc'
       - 'scripts/prepare-provider-deploy*'
@@ -17,6 +19,8 @@ on:
     paths:
       - 'cloudflare-worker/**'
       - 'e2e/runtime-provider-proof.mjs'
+      - 'e2e/library-runtime-*.mjs'
+      - 'wrangler.library-runtime-proof.jsonc'
       - '.github/workflows/runtime-provider-proof.yml'
       - 'wrangler.provider.jsonc'
       - 'scripts/prepare-provider-deploy*'
@@ -36,11 +40,11 @@ jobs:
     name: Verify bounded provider runtime contract
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
       - name: Run provider proof contract tests
@@ -77,6 +81,38 @@ jobs:
           console.log('Local protected runtime started and proved source identity; no provider request made.');
           JS
 
+      - name: Prove local SQLite Durable Object survives a runtime restart
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d "$RUNNER_TEMP/promptos-library-proof.XXXXXX")"
+          worker_pid=""
+          stop_worker() {
+            if [[ -n "$worker_pid" ]]; then
+              kill -TERM -- "-$worker_pid" 2>/dev/null || true
+              wait "$worker_pid" 2>/dev/null || true
+              worker_pid=""
+            fi
+          }
+          trap stop_worker EXIT
+          start_worker() {
+            setsid npx --yes wrangler@4.110.0 dev --config wrangler.library-runtime-proof.jsonc --local --ip 127.0.0.1 --port 8793 --persist-to "$state" --var LOCAL_LIBRARY_PROOF:enabled > "$RUNNER_TEMP/promptos-library-$1.log" 2>&1 &
+            worker_pid=$!
+          }
+          start_worker seed
+          node e2e/library-runtime-proof.mjs seed
+          stop_worker
+          for attempt in {1..30}; do
+            if ! curl --silent --max-time 1 http://127.0.0.1:8793/fixture-library >/dev/null; then break; fi
+            sleep 1
+          done
+          if curl --silent --max-time 1 http://127.0.0.1:8793/fixture-library >/dev/null; then
+            echo "First runtime did not stop"; exit 1
+          fi
+          start_worker restart
+          node e2e/library-runtime-proof.mjs restart
+          stop_worker
+
   deploy-runtime:
     if: github.event_name == 'workflow_dispatch'
     needs: contract
@@ -99,11 +135,11 @@ jobs:
       PROMPTOS_PUBLIC_URL: ${{ vars.PROMPTOS_PUBLIC_URL }}
       PROMPTOS_PROVIDER_URL: ${{ vars.PROMPTOS_PROVIDER_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
       - name: Enforce founder, current main, and exact dispatch head
@@ -162,11 +198,11 @@ jobs:
       PROMPTOS_RUNTIME_PROOF_PROVIDER: ${{ vars.PROMPTOS_RUNTIME_PROOF_PROVIDER || 'openai' }}
       EXPECTED_HEAD_SHA: ${{ github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
       - name: Require configured deployed runtime witness
@@ -190,7 +226,7 @@ jobs:
           test -s artifacts/promptos-runtime-proof/promptos-browser.png
       - name: Retain sanitized runtime evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: promptos-runtime-proof-${{ github.sha }}
           path: artifacts/promptos-runtime-proof
