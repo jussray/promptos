@@ -54,3 +54,11 @@ test('reports both missing origins and the Cloudflare token in a single receipt'
   assert.deepEqual(r.invalid, []);
   assert.equal(r.runtimeProof, 'NOT_RUN');
 });
+
+test('rejects origins that URL parsing silently normalizes', () => {
+  for (const value of ['https://public.example.test ', 'https://public.example.test\\', 'https://pub\tlic.example.test']) {
+    const r = configurationReceipt({ ...valid, PROMPTOS_PUBLIC_URL: value });
+    assert.equal(r.status, 'BLOCKED');
+    assert.deepEqual(r.invalid, ['PROMPTOS_PUBLIC_URL']);
+  }
+});
