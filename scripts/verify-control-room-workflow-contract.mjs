@@ -65,7 +65,9 @@ requirePushFilter(VSCODE_MCP_PATH);
 // Validate editor configuration without contacting providers or exposing credentials.
 let mcp;
 try { mcp = JSON.parse(mcpRaw); } catch { errors.push('VS Code MCP configuration must be valid JSON'); }
-if (mcp) {
+if (!mcp || typeof mcp !== 'object' || Array.isArray(mcp)) {
+  errors.push('VS Code MCP workspace must be a JSON object');
+} else {
   requireArray(Object.keys(mcp), ['servers'], 'VS Code MCP workspace must use the servers root');
   requireArray(Object.keys(mcp.servers ?? {}).sort(), Object.keys(MCP_ENDPOINTS).sort(), 'MCP server allowlist drifted');
   for (const [name, url] of Object.entries(MCP_ENDPOINTS)) {
