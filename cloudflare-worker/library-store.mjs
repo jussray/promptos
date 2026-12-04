@@ -1,12 +1,12 @@
 // Candidate private storage service. No public route or production binding is configured.
 import {verifyIdentity,eligibleInJussPay} from './prompt-paywall.js';
+import {validLibrarySubject} from './apple-session.mjs';
 import {validLibrary,limitedJson} from './private-library.mjs';
 import {accountMemory,validMemoryAction,MEMORY_STORE_URL,MEMORY_ACCOUNT_URL} from './account-memory.mjs';
 
 const SERVICE_URL='https://promptos-library.internal/v1/library';
 const ACCOUNT_URL='https://promptos-library-account.internal/v1/library';
 const OWNER_HEADER='X-PromptOS-Subject';
-const SUBJECT=/^https:\/\/accounts\.google\.com#[A-Za-z0-9_-]{1,128}$/;
 const RECORD_KEY='library-v1';
 const response=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const validMethod=m=>m==='GET'||m==='POST';
@@ -18,13 +18,13 @@ function ownedRecord(row,subject){
 }
 
 export class PromptLibraryAccount {
-  constructor(ctx,env){this.storage=ctx.storage;}
+  constructor(ctx,env){this.storage=ctx.storage;this.env=env;}
   async fetch(request){
     const memory=request.url===MEMORY_ACCOUNT_URL;
     if(!memory&&request.url!==ACCOUNT_URL) return response({error:'not found'},404);
     if(!validMethod(request.method)) return response({error:'method not allowed'},405);
     const subject=request.headers.get(OWNER_HEADER);
-    if(!SUBJECT.test(subject||'')) return response({error:'invalid owner'},403);
+    if(!validLibrarySubject(subject,this.env)) return response({error:'invalid owner'},403);
     if(memory) return accountMemory(request,this.storage,subject,response);
     let input;
     if(request.method==='POST'){
@@ -52,7 +52,7 @@ export default {
     if(!validMethod(request.method)) return response({error:'method not allowed'},405);
     if(env.PROMPTOS_LIBRARY_STORE_ENABLED!=='true'||!env.LIBRARY_ACCOUNTS||!env.PROMPTOS_JUSSPAY?.fetch) return response({error:'account storage unavailable'},503);
     const subject=await verifyIdentity(request,env);
-    if(!subject||!SUBJECT.test(subject)) return response({error:'sign in required'},401);
+    if(!subject||!validLibrarySubject(subject,env)) return response({error:'sign in required'},401);
     if(request.headers.get(OWNER_HEADER)!==subject) return response({error:'invalid owner'},403);
     try{
       if(!await eligibleInJussPay(request,env)) return response({error:'paid account required'},402);

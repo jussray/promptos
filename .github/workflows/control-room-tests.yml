@@ -54,6 +54,7 @@ on:
       - "skills/browser-reality-inspector/SKILL.md"
       - "skills/evidence-decision-loop/SKILL.md"
       - "scripts/verify-control-room-tests.mjs"
+      - "scripts/google-signin-paid-retry.test.mjs"
       - "scripts/verify-skill-alignment.mjs"
       - "scripts/verify-app-manifest-registry-v2.mjs"
       - "manifests/apps/**"
@@ -113,6 +114,8 @@ jobs:
         run: node --test workflows/continuity/task-continuity.test.mjs
       - name: Generate private quick library for Worker tests
         run: node scripts/generate-quick-library.mjs
+      - name: Verify Apple-linked session issuer and identity isolation
+        run: node --test cloudflare-worker/apple-session.test.mjs cloudflare-worker/opaque-apple-session.test.mjs
       - name: Verify paid prompt server authority and Stripe webhook tests
         run: node --test cloudflare-worker/prompt-paywall.test.mjs
       - name: Prove private library store authority and transactional account isolation

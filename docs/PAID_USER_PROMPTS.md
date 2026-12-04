@@ -70,3 +70,11 @@ The requested launch price is USD $1.00 for the first month, then USD $9.99 per 
 ## Rollback
 
 PR #60 is unmerged. The branch can be reverted to its previous commit without touching production. For any future released bridge, restore the previously proven Worker artifact and keep its billing disabled until authorization works again. Preserve JussPay Durable Object/Stripe customer, payment and webhook receipts on rollback; never erase financial evidence. No production deployment is authorized by this document.
+
+### Apple-linked session candidate
+
+The provider and private account store share the same issuer-scoped identity validation. Apple-linked Supabase sessions require explicit enablement, a configured dedicated issuer, and provider-confirmed account identity. Both services continue to require JussPay entitlement checks. The feature defaults to disabled in all checked-in configurations. Fixture tests do not establish live JussPay acceptance, browser Apple sign-in, or production readiness. Enablement requires separately verified provider configuration, entitlement subject compatibility, and end-to-end proof.
+
+### Native Apple private-session integration candidate
+
+The existing Apple sandbox verifier and JussPay scoped entitlement service can be consumed through their exact internal endpoints using a server-owned opaque session. The native mode and Supabase-linked mode are mutually exclusive and default disabled. Apple-qualified subjects are isolated from Google and Supabase records; no account linking, migration, generic Apple checkout, portal, live charge or browser token exposure is authorized. Sandbox bindings target the existing isolated Workers; no production Apple bindings are added. Browser-to-provider HttpOnly-cookie mediation, credential configuration, live entitlement and storage proof, and the independent security/merge gates remain required.

@@ -76,9 +76,25 @@ test('candidate configuration has no public routes, production binding or enable
   assert.equal(config.workers_dev,false);assert.equal(config.preview_urls,false);
   assert.equal(config.routes.length,0);
   assert.equal(config.vars.PROMPTOS_LIBRARY_STORE_ENABLED,'false');
-  assert(config.services.every(s=>s.service.endsWith('-sandbox')));
+  assert.deepEqual(Object.fromEntries(config.services.map(s=>[s.binding,s.service])),{
+    PROMPTOS_JUSSPAY:'jusspay-promptos-sandbox',
+    PROMPTOS_APPLE_AUTH:'promptos-apple-verifier-sandbox',
+    PROMPTOS_APPLE_JUSSPAY:'jusspay-promptos-apple-candidate'
+  });
+  assert.equal(config.vars.PROMPTOS_APPLE_SESSION_ENABLED,'false');
+  assert.equal(config.vars.PROMPTOS_OPAQUE_APPLE_ENABLED,'false');
   const provider=JSON.parse(readFileSync(new URL('../wrangler.provider.jsonc',import.meta.url),'utf8'));
   assert(!provider.services.some(s=>s.binding==='PROMPTOS_LIBRARY_STORE'));
+  assert.equal(provider.vars.PROMPTOS_APPLE_SESSION_ENABLED,'false');
+  assert.equal(provider.vars.PROMPTOS_OPAQUE_APPLE_ENABLED,'false');
+  assert.equal(provider.env.sandbox.vars.PROMPTOS_APPLE_SESSION_ENABLED,'false');
+  assert.equal(provider.env.sandbox.vars.PROMPTOS_OPAQUE_APPLE_ENABLED,'false');
+  assert(!provider.services.some(s=>s.binding.startsWith('PROMPTOS_APPLE_')));
+  assert.deepEqual(Object.fromEntries(provider.env.sandbox.services.map(s=>[s.binding,s.service])),{
+    PROMPTOS_JUSSPAY:'jusspay-promptos-sandbox',
+    PROMPTOS_APPLE_AUTH:'promptos-apple-verifier-sandbox',
+    PROMPTOS_APPLE_JUSSPAY:'jusspay-promptos-apple-candidate'
+  });
 });
 
 test('provider-to-private-store integration verifies both entitlement boundaries, writes and reads the same account',async()=>{
@@ -165,4 +181,58 @@ test('account prompt memory is explicit, scoped, revisioned and never a verified
   f.setPaid(false);
   assert.equal((await call('GET',a)).status,402);
   assert.equal((await worker.fetch(request('GET',a,subject('a'),undefined,memoryUrl),f.env)).status,402);
+});
+
+test('Apple-linked account uses the same provider-verified identity across paid admission and private storage',async()=>{
+  const {handlePromptPaywall}=await import('./prompt-paywall.js');
+  const f=fixture(), origin='https://abcdefghijklmnopqrst.supabase.co', issuer=origin+'/auth/v1';
+  const a='01234567-89ab-4def-8123-456789abcdef', b='11234567-89ab-4def-8123-456789abcdef';
+  const credential=await token(a,{iss:issuer,aud:'authenticated',role:'authenticated'});
+  const wrong=await token(b,{iss:issuer,aud:'authenticated',role:'authenticated'});
+  Object.assign(f.env,{PROMPTOS_APPLE_SESSION_ENABLED:'true',PROMPTOS_SUPABASE_URL:origin,PROMPTOS_SUPABASE_ANON_KEY:'fixture-public-key'});
+  const previous=globalThis.fetch;
+  globalThis.fetch=async(url,options)=>{
+    assert.equal(String(url),issuer+'/user');
+    assert.equal(options.redirect,'error');
+    if(options.headers.authorization!=='Bearer '+credential)return Response.json({error:'invalid'}, {status:401});
+    return Response.json({id:a,aud:'authenticated',is_anonymous:false,email_confirmed_at:new Date(Date.now()-1000).toISOString(),app_metadata:{providers:['apple']}});
+  };
+  const admit=(env=f.env)=>handlePromptPaywall(new Request('https://promptos.example/prompts/admit',{method:'POST',headers:{Authorization:'Bearer '+credential}}),env,'/prompts/admit',{});
+  try{
+    assert.equal((await admit({...f.env,PROMPTOS_APPLE_SESSION_ENABLED:'false'})).status,401);
+    const admitted=await admit();
+    assert.equal(admitted.status,200);
+    assert.equal((await admitted.json()).subject,issuer+'#'+a);
+    const saved=await worker.fetch(request('POST',credential,issuer+'#'+a,{revision:0,prompts:[prompt]}),f.env);
+    assert.equal(saved.status,200);
+    assert.equal((await worker.fetch(request('GET',credential,issuer+'#'+b),f.env)).status,403);
+    assert.equal((await worker.fetch(request('GET',wrong,issuer+'#'+b),f.env)).status,401);
+    assert.equal(f.accounts.size,1);
+    f.setPaid(false);
+    assert.equal((await admit()).status,402);
+    assert.equal((await worker.fetch(request('GET',credential,issuer+'#'+a),f.env)).status,402);
+    f.setOutage(true);
+    assert.equal((await admit()).status,503);
+    assert.equal((await worker.fetch(request('GET',credential,issuer+'#'+a),f.env)).status,503);
+  }finally{globalThis.fetch=previous;}
+});
+
+test('opaque Apple candidate preserves separate verified identity and paid storage boundaries without enabling checkout',async()=>{
+  const {handlePromptPaywall}=await import('./prompt-paywall.js');
+  const f=fixture(), credential='b'.repeat(64), owner='https://appleid.apple.com#fixture';
+  let paid=true, revoked=false, verifications=0, billingReads=0;
+  Object.assign(f.env,{PROMPTOS_OPAQUE_APPLE_ENABLED:'true',PROMPTOS_APPLE_SESSION_ENABLED:'false',
+    PROMPTOS_APPLE_AUTH:{fetch:async req=>{verifications++;assert.equal(req.url,'https://promptos-apple-auth.internal/verify');assert.equal(req.headers.get('authorization'),'Bearer '+credential);return revoked?Response.json({error:'revoked'},{status:401}):Response.json({subject:owner,audience:'jusspay',product:'promptos',expiresAt:now()+120});}},
+    PROMPTOS_APPLE_JUSSPAY:{fetch:async req=>{billingReads++;assert.equal(req.url,'https://jusspay.internal/entitlements/promptos/apple');return Response.json({entitlements:paid?[{product:'promptos',until:now()+120,entitlements:['promptos.personal_prompts']}]:[]});}}});
+  const call=(path,method)=>handlePromptPaywall(new Request('https://promptos.example'+path,{method,headers:{Authorization:'Bearer '+credential}}),f.env,path,{});
+  assert.equal((await call('/billing/checkout','POST')).status,403);
+  assert.equal(verifications,0);assert.equal(billingReads,0);
+  const admitted=await call('/prompts/admit','POST');assert.equal(admitted.status,200);assert.equal((await admitted.json()).subject,owner);
+  assert.equal((await worker.fetch(request('POST',credential,owner,{revision:0,prompts:[prompt]}),f.env)).status,200);
+  assert.equal((await worker.fetch(request('GET',credential,'https://appleid.apple.com#other'),f.env)).status,403);
+  assert.equal(f.accounts.size,1);
+  paid=false;assert.equal((await call('/prompts/admit','POST')).status,402);
+  assert.equal((await worker.fetch(request('GET',credential,owner),f.env)).status,402);
+  revoked=true;assert.equal((await call('/prompts/admit','POST')).status,401);
+  assert.equal((await worker.fetch(request('GET',credential,owner),f.env)).status,401);
 });
