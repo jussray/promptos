@@ -2,7 +2,7 @@ name: PromptOS Provider Configuration Readiness
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/provider-config-readiness-20261203]
   pull_request:
     branches: [main]
     paths:
