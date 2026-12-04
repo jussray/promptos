@@ -5,7 +5,7 @@ export { researchExpansionPrompts, researchExpansionGroups } from './catalog/res
 export { slashCommandPackPrompts } from './catalog/slashCommandPack.js';
 export { practicalPromptPackPrompts } from './catalog/practicalPromptPack.js';
 export { compilePrompt } from './compiler/compilePrompt.js';
-export { PROMPT_TIERS, markPrompt, recommendedTier, tierGuidance, assertUniqueCuratedBodies } from './catalog/promptMarking.js';
+export { PROMPT_TIERS, markPrompt, recommendedTier, tierGuidance, assertUniqueCuratedBodies, resolvePromptAlias, groupPromptVariants } from './catalog/promptMarking.js';
 export { openPromptCard } from './openPromptCard.js';
 export { canonicalFamilies, ALL_STAGES, ALL_MODES, ALL_RISK_LENSES } from './catalog/families.js';
 export { clauses } from './catalog/clauses.js';

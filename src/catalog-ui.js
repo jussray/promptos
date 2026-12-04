@@ -1,4 +1,4 @@
-import { PROMPT_TIERS, PUBLIC_COMMAND_CATEGORIES, buildCatalogRecipes, canonicalFamilies, openPromptCard, publicCommands, resolvePublicCommand } from './catalog-runtime/index.js';
+import { PROMPT_TIERS, PUBLIC_COMMAND_CATEGORIES, buildCatalogRecipes, canonicalFamilies, openPromptCard, publicCommands, resolvePublicCommand, resolvePromptAlias, groupPromptVariants } from './catalog-runtime/index.js';
 
 const PAGE_SIZE = 24;
 const LONG_INPUTS = new Set([
@@ -342,11 +342,13 @@ function addOption(select, value, label = value) {
   select.appendChild(item);
 }
 
-function cardFor(recipe, onOpen) {
+function cardFor(recipe, onOpen, variants = []) {
   const card = document.createElement('button');
   card.type = 'button';
   card.className = 'promptos-card';
   card.dataset.family = recipe.familyId;
+  card.dataset.recipeId = recipe.id;
+  card.dataset.intentGroup = recipe.promptMark.intentGroup;
   card.innerHTML = `
     <div class="promptos-card-kicker"><span></span><span></span></div>
     <h3></h3>
@@ -363,7 +365,7 @@ function cardFor(recipe, onOpen) {
   badges[0].textContent = recipe.stage;
   badges[1].textContent = recipe.modes.join(', ');
   badges[2].textContent = `${recipe.riskLens} · ${recipe.promptMark.tier}`;
-  card.querySelector('.promptos-card-foot span').textContent = `${recipe.promptMark.origin} · ${recipe.inputs.length} required inputs`;
+  card.querySelector('.promptos-card-foot span').textContent = `${recipe.promptMark.origin} · ${recipe.inputs.length} required inputs${variants.length > 1 ? ` · ${variants.length} variants` : ''}`;
   card.addEventListener('click', () => onOpen(recipe));
   return card;
 }
@@ -417,6 +419,19 @@ export function mountPromptOSCatalog() {
     const stage = page.querySelector('#catalogStage');
     const tier = page.querySelector('#catalogTier');
     const compileTier = dialog.querySelector('#catalogCompileTier');
+    const variantPicker = document.createElement('select');
+    variantPicker.id = 'catalogVariant';
+    const variantLabel = document.createElement('label');
+    variantLabel.className = 'field';
+    const variantCaption = document.createElement('span');
+    variantCaption.textContent = 'Recipe variant';
+    variantLabel.append(variantCaption, variantPicker);
+    compileTier.closest('label').before(variantLabel);
+    let activeVariants = [];
+    variantPicker.addEventListener('change', () => {
+      const next = activeVariants.find(r => r.id === variantPicker.value);
+      if (next) openRecipe(next, activeVariants);
+    });
     for (const value of PROMPT_TIERS) { addOption(tier, value); addOption(compileTier, value); }
     compileTier.addEventListener('change', () => {
       currentResult = null;
@@ -435,19 +450,26 @@ export function mountPromptOSCatalog() {
     for (const value of [...new Set(recipes.map((recipe) => recipe.stage))].sort()) addOption(stage, value);
 
     function filtered() {
-      const query = search.value.trim().toLowerCase().replace(/^\/+/, '');
+      const query = search.value.trim().normalize('NFKC').toLowerCase().replace(/^\/+/, '');
+      const alias = resolvePromptAlias(recipes, search.value);
       return recipes.filter((recipe) => {
         if (family.value && recipe.familyId !== family.value) return false;
         if (platform.value && recipe.platform !== platform.value) return false;
         if (stage.value && recipe.stage !== stage.value) return false;
         if (tier.value && recipe.promptMark.recommendedTier !== tier.value) return false;
         if (!query) return true;
+        if (alias.ok) return recipe.id === alias.recipeId;
         return [recipe.title, recipe.description, recipe.pack, recipe.familyId, recipe.riskLens, ...recipe.modes, ...(recipe.promptMark.searchAliases ?? [])]
           .some((value) => String(value).toLowerCase().includes(query));
       });
     }
 
-    function openRecipe(recipe) {
+    function openRecipe(recipe, variants = [recipe]) {
+      activeVariants = variants;
+      variantPicker.replaceChildren();
+      for (const variant of variants) addOption(variantPicker, variant.id, variant.title);
+      variantPicker.value = recipe.id;
+      variantLabel.hidden = variants.length < 2;
       currentRecipe = recipe;
       currentResult = null;
       compileTier.value = recipe.promptMark.recommendedTier;
@@ -477,17 +499,18 @@ export function mountPromptOSCatalog() {
       dialog.querySelector('#catalogCopy').disabled = true;
       dialog.querySelector('#catalogProvenance').textContent = `${recipe.platform} · ${recipe.stage} · ${recipe.modes.join(', ')} · ${recipe.riskLens}`;
       emitAnalytics('card_opened', recipe);
-      dialog.showModal();
+      if (!dialog.open) dialog.showModal();
       inputs.querySelector('input, textarea')?.focus();
     }
 
     function render() {
       const list = filtered();
-      const visible = list.slice(0, visibleCount);
-      grid.replaceChildren(...visible.map((recipe) => cardFor(recipe, openRecipe)));
+      const groups = groupPromptVariants(list);
+      const visible = groups.slice(0, visibleCount);
+      grid.replaceChildren(...visible.map(({primary,variants}) => cardFor(primary, () => openRecipe(primary, variants), variants)));
       resultCount.textContent = `${list.length.toLocaleString()} recipe${list.length === 1 ? '' : 's'}`;
-      shownCount.textContent = `${visible.length.toLocaleString()} shown`;
-      more.hidden = visible.length >= list.length;
+      shownCount.textContent = `${visible.length.toLocaleString()} cards shown${groups.length !== list.length ? ` · ${groups.length.toLocaleString()} intent groups` : ''}`;
+      more.hidden = visible.length >= groups.length;
     }
 
     function resetAndRender() {

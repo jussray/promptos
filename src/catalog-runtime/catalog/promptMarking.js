@@ -163,3 +163,30 @@ export function reviewKnownOverlaps(recipes){
  const index=new Map(recipes.map(r=>[r.title,r.id]));
  return GROUPS.map(([intentGroup,...titles])=>({intentGroup,ids:titles.map(t=>index.get(t)),status:'review-required'}));
 }
+
+// Resolve a prompt alias separately from the public capability registry; no tool authority.
+export function resolvePromptAlias(recipes,input){
+ const raw=String(input??'').trim().normalize('NFKC');
+ const match=raw.match(/^\/?([a-z0-9][a-z0-9/-]*)(?=\s|:|$):?\s*([\s\S]*)$/i);
+ if(!match)return {ok:false,error:'unknown-prompt-alias'};
+ const key=normalizeAlias(match[1]);
+ const candidates=recipes.filter(r=>(r.promptMark?.searchAliases??promptIdentity(r).searchAliases).some(a=>normalizeAlias(a)===key));
+ if(candidates.length!==1)return {ok:false,error:candidates.length?'ambiguous-prompt-alias':'unknown-prompt-alias'};
+ const recipe=candidates[0];
+ return Object.freeze({ok:true,recipeId:recipe.id,title:recipe.title,alias:key,arguments:match[2].trim(),promptMark:markPrompt(recipe),authorityCeiling:'prompt-only',execution:Object.freeze({status:'not-executed',mutationAuthorized:false})});
+}
+
+// Group only the filtered presentation; preserve every recipe and its input contract.
+export function groupPromptVariants(recipes){
+ const groups=new Map();
+ for(const r of recipes){
+  const key=r.promptMark?.intentGroup??promptIdentity(r).intentGroup;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(r);
+ }
+ return [...groups].map(([intentGroup,variants])=>{
+  const preferred=GROUPS.find(g=>g[0]===intentGroup)?.[1];
+  const primary=variants.find(r=>r.title===preferred)??variants[0];
+  return {intentGroup,primary,variants:[primary,...variants.filter(r=>r!==primary)]};
+ });
+}

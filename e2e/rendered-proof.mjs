@@ -1,7 +1,7 @@
 import {enterGuestWorkspace} from './workspace-entry.mjs';
 import {mkdir, writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {buildCatalogRecipes} from '../src/catalog-runtime/index.js';
+import {buildCatalogRecipes, PROMPT_TIERS} from '../src/catalog-runtime/index.js';
 
 const BASE_URL = process.env.PROMPTOS_BASE_URL || 'http://127.0.0.1:4173';
 const OUTPUT_DIR = process.env.PROMPTOS_PROOF_DIR || 'artifacts/promptos-rendered-proof';
@@ -207,8 +207,24 @@ async function proveViewport(browser, {name, width, height}) {
   const compiledOutput = (await page.locator('#catalogOutput').textContent()) || '';
   assert(compiledOutput.includes('FOUNDER INPUT CONTEXT'), `${name}: compiled catalog output omitted founder input context`);
   assert(compiledOutput.includes('proof-repoName'), `${name}: compiled catalog output did not bind supplied context`);
+  const tierReceipts = [];
+  for (const tier of PROMPT_TIERS) {
+    await page.locator('#catalogCompileTier').selectOption(tier);
+    await page.locator('#catalogCompile').click();
+    await page.locator('#catalogReadiness[data-state="ready"]').waitFor({state:'visible'});
+    const output = (await page.locator('#catalogOutput').textContent()) || '';
+    const mark = (await page.locator('#catalogProvenance').textContent()) || '';
+    assert(output.includes(`PROMPTOS TIER: ${tier.toUpperCase()}`), `${name}: ${tier} compilation missing tier`);
+    assert(mark.includes(` · ${tier} · `), `${name}: ${tier} provenance missing tier`);
+    tierReceipts.push({tier,canonicalId:mark.split(' · ').at(-1)});
+  }
+  assert(new Set(tierReceipts.map(r=>r.canonicalId)).size===1, `${name}: tiers created different canonical IDs`);
   await page.keyboard.press('Escape');
 
+  await page.locator('#catalogReset').click();
+  await page.locator('#catalogSearch').fill('/content30 launch campaign');
+  assert(await catalogCards.count()===1, `${name}: exact prompt alias did not resolve one card`);
+  assert((await catalogCards.first().locator('h3').textContent())==='30-Day Content Calendar', `${name}: wrong alias card`);
   await page.locator('#catalogReset').click();
   await page.locator('#catalogFamily').selectOption('application.builder');
   const builderResultText = (await page.locator('#catalogResultCount').textContent()) || '';
@@ -262,6 +278,8 @@ async function proveViewport(browser, {name, width, height}) {
       familyId,
       concreteInputCount: controlCount,
       compiledReady: true,
+      tierReceipts,
+      promptAliasResolved: true,
       builderFamilyId,
       builderRecipeCount,
       builderControlCount,

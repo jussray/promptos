@@ -14,6 +14,8 @@ import {
   PUBLIC_COMMAND_CATEGORIES,
   publicCommands,
   resolvePublicCommand,
+  resolvePromptAlias,
+  groupPromptVariants,
   researchExpansionGroups,
   researchExpansionPrompts,
   slashCommandPackPrompts,
@@ -63,6 +65,22 @@ validatePromptIdentity(allCurated);
 assert.equal(built.recipes.find(r=>r.promptMark.searchAliases.includes('content30')).title,'30-Day Content Calendar');
 assert.equal(built.recipes.find(r=>r.promptMark.searchAliases.includes('viral60')).title,'60-Second Short-Form Video Script');
 assert.equal(reviewKnownOverlaps(allCurated).length,7);
+const aliasRoute = resolvePromptAlias(built.recipes, '/CONTENT30 launch campaign');
+assert.equal(aliasRoute.ok,true);
+assert.equal(aliasRoute.title,'30-Day Content Calendar');
+assert.equal(aliasRoute.arguments,'launch campaign');
+assert.equal(aliasRoute.execution.mutationAuthorized,false);
+assert.equal(resolvePromptAlias(built.recipes,'/80/20 prioritize').ok,true);
+assert.equal(resolvePromptAlias(built.recipes,'/unregistered').ok,false);
+assert.equal(resolvePromptAlias(built.recipes,'/godmode').ok,false);
+assert.equal(resolvePromptAlias(built.recipes,'/content3').ok,false);
+const grouped=groupPromptVariants(built.recipes);
+assert.equal(grouped.length,built.recipes.length-7);
+assert.equal(new Set(grouped.flatMap(g=>g.variants.map(r=>r.id))).size,built.recipes.length);
+const calendars=grouped.find(g=>g.intentGroup==='content-calendar');
+assert.equal(calendars.primary.title,'30-Day Content Calendar');
+assert.equal(calendars.variants.length,2);
+assert.equal(groupPromptVariants(calendars.variants.filter(r=>r.title==='110 · Content Week'))[0].primary.title,'110 · Content Week');
 assert.throws(()=>validatePromptIdentity([]),/Alias target/);
 assert.deepEqual(reviewNearDuplicates([{id:'a',instructions:'one two three four five six seven eight nine ten'},{id:'b',instructions:'one two three four five six seven eight nine ten!'},{id:'c',instructions:'unrelated text only'}]),[{left:'a',right:'b',score:1}]);
 assert.throws(() => assertUniqueCuratedBodies([{id:'a', instructions:' SAME  body '},{id:'b', instructions:'same body'}]), /Duplicate curated body/);
