@@ -6,6 +6,8 @@ import {
   builderPrompts,
   canonicalFamilies,
   compilePrompt,
+  PROMPT_TIERS,
+  assertUniqueCuratedBodies,
   deepReasoningPrompts,
   openPromptCard,
   PUBLIC_COMMAND_CATEGORIES,
@@ -54,6 +56,19 @@ assert.equal(unknownCommand.ok, false, 'unknown public command must fail closed'
 
 const built = buildCatalogRecipes();
 const allCurated = [...builderPrompts, ...workflowPrompts, ...researchExpansionPrompts, ...slashCommandPackPrompts];
+assert.doesNotThrow(() => assertUniqueCuratedBodies(allCurated));
+assert.throws(() => assertUniqueCuratedBodies([{id:'a', instructions:' SAME  body '},{id:'b', instructions:'same body'}]), /Duplicate curated body/);
+assert.deepEqual(PROMPT_TIERS, ['beginner','intermediate','advanced','expert']);
+for (const tier of PROMPT_TIERS) {
+  const recipe = built.recipes[0];
+  const compiled = compilePrompt(recipe, inputsFor(recipe), {tier});
+  assert.equal(compiled.ok, true);
+  assert.equal(compiled.provenance.promptMark.tier, tier);
+  assert.equal(compiled.provenance.promptMark.canonicalId, recipe.id);
+  assert.match(compiled.prompt, new RegExp('PROMPTOS TIER: '+tier.toUpperCase()));
+}
+assert.equal(compilePrompt(built.recipes[0], inputsFor(built.recipes[0]), {tier:'invalid'}).ok, false);
+assert.deepEqual(new Set(built.recipes.map(r => r.promptMark.tier)), new Set(PROMPT_TIERS));
 assert.equal(built.recipes.length, 5000, 'PromptOS catalog must contain exactly 5,000 selected recipes');
 assert.ok(built.candidateCount > 5000, 'catalog must select from a larger valid candidate pool');
 assert.equal(built.rejected.length, 0, 'canonical catalog candidates must not be rejected');
@@ -137,6 +152,8 @@ for (const recipe of built.recipes) {
   const compiled = compilePrompt(recipe, inputs);
   assert.equal(compiled.ok, true, `recipe failed compilation: ${recipe.id}`);
   assert.equal(compiled.readyToCopy, true, `recipe has missing inputs after complete input: ${recipe.id}`);
+  assert.equal(compiled.provenance?.promptMark.canonicalId, recipe.id);
+  assert.equal(compiled.provenance?.promptMark.tier, recipe.promptMark.tier);
   assert.equal(compiled.provenance?.canonicalFamilyId, recipe.familyId, `provenance drift: ${recipe.id}`);
   if (recipe.familyId === 'application.builder') {
     assert.match(compiled.prompt, /RECIPE BUILD BRIEF/, `builder instructions were not compiled: ${recipe.id}`);

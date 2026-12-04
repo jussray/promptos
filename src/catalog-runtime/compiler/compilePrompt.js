@@ -2,6 +2,7 @@ import { canonicalFamilies } from '../catalog/families.js';
 import { clauses } from '../catalog/clauses.js';
 import { validateRecipeSpec, shouldRequirePlaywright } from '../catalog/compatibility.js';
 import { getPlatformAdapter } from './platformAdapters.js';
+import { markPrompt, tierGuidance, recommendedTier, PROMPT_TIERS } from '../catalog/promptMarking.js';
 
 function readTemplate(value, input) {
   return value.replace(/\[([A-Z0-9_]+)\]/g, (_, rawKey) => {
@@ -19,6 +20,9 @@ function inputContext(requiredInputs, input) {
 export function compilePrompt(recipe, input = {}, appContext = {}) {
   const validation = validateRecipeSpec(recipe, appContext);
   if (!validation.valid) return { ok:false, readyToCopy:false, errors:validation.errors, prompt:'', missingInputs:recipe.inputs ?? [], provenance:null };
+  const tier = appContext.tier ?? recommendedTier(recipe);
+  if (!PROMPT_TIERS.includes(tier)) return { ok:false, readyToCopy:false, errors:['Invalid PromptOS tier'], prompt:'', missingInputs:[], provenance:null };
+  const promptMark = markPrompt(recipe, tier);
   const family = canonicalFamilies[recipe.familyId];
   const requiredInputs = recipe.inputs ?? family.requiredInputs;
   const missing = missingRequiredInputs(requiredInputs, input);
@@ -36,7 +40,7 @@ export function compilePrompt(recipe, input = {}, appContext = {}) {
   const recipeInstructions = String(recipe.instructions ?? '').trim();
   const instructionBody = recipeInstructions ? `RECIPE BUILD BRIEF\n${readTemplate(recipeInstructions, input)}` : '';
   const clauseBody = appliedClauseIds.map((id) => readTemplate(clauses[id].body, input)).filter(Boolean).join('\n\n');
-  const body = [inputContext(requiredInputs, input), instructionBody, clauseBody].filter(Boolean).join('\n\n');
+  const body = [`PROMPTOS TIER: ${tier.toUpperCase()}\n${tierGuidance(tier)}`, inputContext(requiredInputs, input), instructionBody, clauseBody].filter(Boolean).join('\n\n');
   const prompt = adapter.wrap({ title:recipe.title, body, input });
   return {
     ok:true,
@@ -46,6 +50,7 @@ export function compilePrompt(recipe, input = {}, appContext = {}) {
     errors:[],
     provenance:{
       recipeId:recipe.id,
+      promptMark,
       canonicalFamilyId:family.id,
       appliedClauseIds,
       platform:recipe.platform,

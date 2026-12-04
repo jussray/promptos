@@ -4,6 +4,7 @@ export { workflowPrompts, deepReasoningPrompts, adversarialChallengePrompts } fr
 export { researchExpansionPrompts, researchExpansionGroups } from './catalog/researchExpansionPrompts.js';
 export { slashCommandPackPrompts } from './catalog/slashCommandPack.js';
 export { compilePrompt } from './compiler/compilePrompt.js';
+export { PROMPT_TIERS, markPrompt, recommendedTier, tierGuidance, assertUniqueCuratedBodies } from './catalog/promptMarking.js';
 export { openPromptCard } from './openPromptCard.js';
 export { canonicalFamilies, ALL_STAGES, ALL_MODES, ALL_RISK_LENSES } from './catalog/families.js';
 export { clauses } from './catalog/clauses.js';

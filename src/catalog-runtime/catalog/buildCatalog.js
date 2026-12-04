@@ -4,6 +4,7 @@ import { workflowPrompts } from './workflowPrompts.js';
 import { researchExpansionPrompts } from './researchExpansionPrompts.js';
 import { slashCommandPackPrompts } from './slashCommandPack.js';
 import { validateRecipeSpec } from './compatibility.js';
+import { markPrompt, assertUniqueCuratedBodies } from './promptMarking.js';
 
 export const CATALOG_TARGET = 5000;
 export const CATALOG_VERSION = 'catalog-v1';
@@ -86,6 +87,7 @@ export function buildCatalogRecipes({ target = CATALOG_TARGET } = {}) {
   const valid = [];
   const rejected = [];
   const curated = validatedCuratedPrompts(rejected);
+  assertUniqueCuratedBodies(curated);
 
   for (const spec of candidateSpecs()) {
     const result = recipeFromSpec(spec);
@@ -116,7 +118,7 @@ export function buildCatalogRecipes({ target = CATALOG_TARGET } = {}) {
   if (ids.size !== selected.length) throw new Error('Catalog recipe ids are not unique.');
 
   return {
-    recipes: selected,
+    recipes: selected.map(recipe => ({ ...recipe, promptMark: markPrompt(recipe) })),
     rejected,
     candidateCount: valid.length + curated.length,
     curatedCount: curated.length,

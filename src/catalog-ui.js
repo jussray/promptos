@@ -1,4 +1,4 @@
-import { PUBLIC_COMMAND_CATEGORIES, buildCatalogRecipes, canonicalFamilies, openPromptCard, publicCommands, resolvePublicCommand } from './catalog-runtime/index.js';
+import { PROMPT_TIERS, PUBLIC_COMMAND_CATEGORIES, buildCatalogRecipes, canonicalFamilies, openPromptCard, publicCommands, resolvePublicCommand } from './catalog-runtime/index.js';
 
 const PAGE_SIZE = 24;
 const LONG_INPUTS = new Set([
@@ -170,6 +170,7 @@ function createPage() {
       <label><span>Family</span><select id="catalogFamily"><option value="">All families</option></select></label>
       <label><span>Platform</span><select id="catalogPlatform"><option value="">All platforms</option></select></label>
       <label><span>Stage</span><select id="catalogStage"><option value="">All stages</option></select></label>
+      <label><span>Recommended tier</span><select id="catalogTier"><option value="">All tiers</option></select></label>
       <button class="mini-btn" id="catalogReset" type="button">Reset filters</button>
     </div>
     <div class="promptos-resultbar"><strong id="catalogResultCount">Catalog loads when opened</strong><span id="catalogShownCount">0 shown</span></div>
@@ -193,6 +194,7 @@ function createDialog() {
         <div class="promptos-input-panel">
           <div class="panel-title"><span class="dot"></span>Concrete task context</div>
           <div id="catalogInputs"></div>
+          <label class="field"><span>Prompt tier</span><select id="catalogCompileTier"></select></label>
           <button class="mini-btn solid" id="catalogCompile" type="button">Compile prompt</button>
           <div class="promptos-readiness" id="catalogReadiness" role="status"></div>
         </div>
@@ -360,8 +362,8 @@ function cardFor(recipe, onOpen) {
   const badges = card.querySelectorAll('.badge');
   badges[0].textContent = recipe.stage;
   badges[1].textContent = recipe.modes.join(', ');
-  badges[2].textContent = recipe.riskLens;
-  card.querySelector('.promptos-card-foot span').textContent = `${recipe.inputs.length} required inputs`;
+  badges[2].textContent = `${recipe.riskLens} · ${recipe.promptMark.tier}`;
+  card.querySelector('.promptos-card-foot span').textContent = `${recipe.promptMark.origin} · ${recipe.inputs.length} required inputs`;
   card.addEventListener('click', () => onOpen(recipe));
   return card;
 }
@@ -413,6 +415,16 @@ export function mountPromptOSCatalog() {
     const family = page.querySelector('#catalogFamily');
     const platform = page.querySelector('#catalogPlatform');
     const stage = page.querySelector('#catalogStage');
+    const tier = page.querySelector('#catalogTier');
+    const compileTier = dialog.querySelector('#catalogCompileTier');
+    for (const value of PROMPT_TIERS) { addOption(tier, value); addOption(compileTier, value); }
+    compileTier.addEventListener('change', () => {
+      currentResult = null;
+      dialog.querySelector('#catalogCopy').disabled = true;
+      dialog.querySelector('#catalogOutput').textContent = 'Tier changed. Compile again.';
+      dialog.querySelector('#catalogReadiness').textContent = 'Recompile required';
+      dialog.querySelector('#catalogReadiness').removeAttribute('data-state');
+    });
     const grid = page.querySelector('#catalogGrid');
     const resultCount = page.querySelector('#catalogResultCount');
     const shownCount = page.querySelector('#catalogShownCount');
@@ -428,6 +440,7 @@ export function mountPromptOSCatalog() {
         if (family.value && recipe.familyId !== family.value) return false;
         if (platform.value && recipe.platform !== platform.value) return false;
         if (stage.value && recipe.stage !== stage.value) return false;
+        if (tier.value && recipe.promptMark.recommendedTier !== tier.value) return false;
         if (!query) return true;
         return [recipe.title, recipe.description, recipe.pack, recipe.familyId, recipe.riskLens, ...recipe.modes]
           .some((value) => String(value).toLowerCase().includes(query));
@@ -437,6 +450,7 @@ export function mountPromptOSCatalog() {
     function openRecipe(recipe) {
       currentRecipe = recipe;
       currentResult = null;
+      compileTier.value = recipe.promptMark.recommendedTier;
       dialog.querySelector('#catalogDialogFamily').textContent = recipe.familyId;
       dialog.querySelector('#catalogDialogTitle').textContent = recipe.title;
       dialog.querySelector('#catalogDialogDescription').textContent = recipe.description;
@@ -487,7 +501,7 @@ export function mountPromptOSCatalog() {
       });
     }
 
-    for (const control of [search, family, platform, stage]) {
+    for (const control of [search, family, platform, stage, tier]) {
       control.addEventListener(control === search ? 'input' : 'change', resetAndRender);
     }
     page.querySelector('#catalogReset').addEventListener('click', () => {
@@ -495,6 +509,7 @@ export function mountPromptOSCatalog() {
       family.value = '';
       platform.value = '';
       stage.value = '';
+      tier.value = '';
       resetAndRender();
     });
     more.addEventListener('click', () => {
@@ -513,7 +528,9 @@ export function mountPromptOSCatalog() {
       dialog.querySelectorAll('[data-catalog-input]').forEach((control) => {
         values[control.dataset.catalogInput] = control.value;
       });
-      currentResult = openPromptCard(currentRecipe, values, {});
+      currentResult = openPromptCard(currentRecipe, values, { tier: compileTier.value });
+      const mark = currentResult.promptMark;
+      dialog.querySelector('#catalogProvenance').textContent = mark ? `${mark.origin} · ${mark.tier} · ${currentRecipe.platform} · ${mark.canonicalId}` : '';
       const output = dialog.querySelector('#catalogOutput');
       const readiness = dialog.querySelector('#catalogReadiness');
       const copy = dialog.querySelector('#catalogCopy');
