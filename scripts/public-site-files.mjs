@@ -28,6 +28,8 @@ export const PUBLIC_SITE_FILES = Object.freeze([
   'src/catalog-runtime/catalog/workflowPrompts.js',
   'src/catalog-runtime/catalog/researchExpansionPrompts.js',
   'src/catalog-runtime/catalog/slashCommandPack.js',
+  'src/catalog-runtime/catalog/promptMarking.js',
+  'src/catalog-runtime/catalog/practicalPromptPack.js',
   'src/catalog-runtime/catalog/clauses.js',
   'src/catalog-runtime/catalog/compatibility.js',
   'src/catalog-runtime/catalog/families.js',
