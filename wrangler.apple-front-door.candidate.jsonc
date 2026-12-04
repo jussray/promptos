@@ -10,7 +10,8 @@
   },
   "vars": {
     "PROMPTOS_APPLE_BROWSER_ENABLED": "false",
-    "PROMPTOS_APPLE_ENTITLEMENTS_ENABLED": "false"
+    "PROMPTOS_APPLE_ENTITLEMENTS_ENABLED": "false",
+    "PROMPTOS_APPLE_WORKSPACE_ADMISSION_ENABLED": "false"
   },
   "durable_objects": {
     "bindings": [
@@ -25,6 +26,10 @@
     {
       "binding": "PROMPTOS_APPLE_JUSSPAY",
       "service": "jusspay-promptos-apple-candidate"
+    },
+    {
+      "binding": "PROMPTOS_APPLE_PROVIDER",
+      "service": "promptos-provider-sandbox"
     }
   ]
 }

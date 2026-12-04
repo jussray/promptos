@@ -7,3 +7,7 @@ Local Node 22.16.0: the new browser suite failed on missing implementation, then
 Apple's documented form-post authorization response is the basis of the callback contract: https://developer.apple.com/documentation/signinwithapplerestapi/request-an-authorization-to-the-sign-in-with-apple-server.
 
 Rollback: omit this isolated candidate. The existing public front door remains unchanged.
+
+## Private workspace admission candidate
+
+The account view can separately check the existing provider's `/prompts/admit` route after state-session validation and active JussPay entitlement. It forwards only the HttpOnly session credential through a fixed private sandbox service binding, validates the Apple-qualified subject and exact admission response shape, and renders a status only. No subject, token, provider body, payment route, or workspace launch is exposed. The additional flag defaults false, all existing flags remain false, and the sandbox provider must be separately deployed and verified at an approved compatible candidate. The existing provider is not assumed to exist because a binding is declared. Full browser workspace mediation, per-request authorization and live Safari verification remain outstanding.

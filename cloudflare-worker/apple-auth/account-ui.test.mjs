@@ -25,3 +25,18 @@ test('Apple account status is read only and never exposes its session token',asy
  const invalid=fixture(401);Object.assign(invalid.env,{PROMPTOS_APPLE_ENTITLEMENTS_ENABLED:'true',PROMPTOS_APPLE_JUSSPAY:f.env.PROMPTOS_APPLE_JUSSPAY});
  assert.doesNotMatch(await (await candidate.fetch(new Request(page,{headers:{cookie}}),invalid.env)).text(),/subscription access is active/);assert.equal(billingCalls.length,1);
 });
+
+test('account admission is read-only, gated by valid session and active billing, and never exposes the token or subject',async()=>{
+ const f=fixture(),calls=[],subject='https://appleid.apple.com#fixture';
+ Object.assign(f.env,{PROMPTOS_APPLE_ENTITLEMENTS_ENABLED:'true',PROMPTOS_APPLE_WORKSPACE_ADMISSION_ENABLED:'true',
+ PROMPTOS_APPLE_JUSSPAY:{fetch:async()=>Response.json({entitlements:[{product:'promptos',until:Math.floor(Date.now()/1000)+60,entitlements:['promptos.personal_prompts']}]})},
+ PROMPTOS_APPLE_PROVIDER:{fetch:async req=>{calls.push(req);return Response.json({admitted:true,persistence:'session-only',subject});}}});
+ const html=await (await candidate.fetch(new Request(page,{headers:{cookie}}),f.env)).text();
+ assert.match(html,/Provider admission check passed/);assert.match(html,/Workspace activation is not enabled here/);
+ assert.ok(!html.includes(token)&&!html.includes(subject));assert.equal(calls.length,1);
+ assert.equal(calls[0].url,'https://promptos-provider.internal/prompts/admit');
+ await candidate.fetch(new Request(page),f.env);
+ await candidate.fetch(new Request(page,{headers:{cookie}}),{...f.env,PROMPTOS_APPLE_WORKSPACE_ADMISSION_ENABLED:'false'});
+ await candidate.fetch(new Request(page,{headers:{cookie}}),{...f.env,PROMPTOS_APPLE_JUSSPAY:{fetch:async()=>Response.json({entitlements:[]})}});
+ assert.equal(calls.length,1);
+});

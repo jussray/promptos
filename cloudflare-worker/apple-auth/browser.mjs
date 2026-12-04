@@ -10,6 +10,11 @@ const cookie=(name,value,age)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameS
 function readCookie(request,name){const raw=request.headers.get('cookie')||'';if(raw.length>8192)return null;const matches=raw.split(';').map(s=>s.trim()).filter(s=>s.startsWith(name+'='));if(matches.length!==1)return null;const value=matches[0].slice(name.length+1);return validHex(value)?value:null;}
 import {boundedText} from './bounded-text.mjs';
 import {readAppleEntitlement} from './apple-entitlements.mjs';
+import {readAppleWorkspaceAdmission} from './workspace-admission.mjs';
+export async function readAppleAccountAdmission(request,env){
+ if(request.url!==ORIGIN+'/account/apple'||request.method!=='GET')return 'disabled';
+ return readAppleWorkspaceAdmission(readCookie(request,SESSION),env);
+}
 export async function readAppleAccountEntitlement(request,env){
  if(request.url!==ORIGIN+'/account/apple'||request.method!=='GET'||env?.PROMPTOS_APPLE_BROWSER_ENABLED!=='true')return 'disabled';
  return readAppleEntitlement(readCookie(request,SESSION),env);
