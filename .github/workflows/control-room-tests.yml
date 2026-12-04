@@ -109,6 +109,8 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
+      - name: Verify JPromptOS review receipt consumption
+        run: node --test workflows/continuity/jpromptos-distribution-review.test.mjs
       - name: Verify existing scheduled task preservation
         run: node --test workflows/continuity/task-continuity.test.mjs
       - name: Generate private quick library for Worker tests
