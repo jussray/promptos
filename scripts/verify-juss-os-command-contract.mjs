@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { resolvePortableLens } from './resolve-portable-lens.mjs';
 
 const entrypoint = await readFile('AGENTS_FOUNDER_INTELLIGENCE.md', 'utf8');
 const rootAgents = await readFile('AGENTS.md', 'utf8');
@@ -173,6 +174,18 @@ const checks = [
   ['root merge authority remains exact-head gated', /exact head SHA/.test(rootAgents)],
   ['separate privileged gates remain explicit', /Do not deploy, roll back production, run destructive migrations, alter auth\/RLS, rotate or expose secrets/.test(rootAgents)],
 ];
+
+// Exercise the actual local resolver against the canonical, non-published grammar.
+const lensCases = [['/Hormozi','hormozi'],['/lens 80/20','80-20'],['/lens First Principles','first-principles'],['/truthmode','truth'],['/Socrates','socratic-challenge'],['/FutureYOU','futureyou'],['/Caveman','caveman'],['/V10','v10'],['/Insights','insights'],['/YCOMBINATOR','ycombinator']];
+for (const [input, expected] of lensCases) for (const tier of grammar.lensContract.tiers) {
+  const result = resolvePortableLens(input, grammar, tier);
+  checks.push([`local lens ${input} / ${tier} resolves without authority`, result.ok && result.canonicalLens === expected && result.tier === tier && result.executed === false && result.mutationAuthorized === false]);
+}
+for (const input of ['__proto__','constructor','/deploy','/lens','/lens truthmode extra','/truth\nmode','//truth',null]) {
+  checks.push(['reject malformed or undeclared lens '+String(input), resolvePortableLens(input,grammar).ok === false]);
+}
+checks.push(['invalid tier rejected', !resolvePortableLens('/truthmode',grammar,'godmode').ok]);
+checks.push(['invalid contract authority rejected', !resolvePortableLens('/truthmode',{...grammar,authority:'admin'}).ok]);
 
 const failed = checks.filter(([, passed]) => !passed);
 if (failed.length) {
