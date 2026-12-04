@@ -48,7 +48,7 @@ jobs:
         with:
           node-version: 24
       - name: Run provider proof contract tests
-        run: node --test cloudflare-worker/runtime-proof.test.mjs cloudflare-worker/providers.test.mjs scripts/prepare-provider-deploy.test.mjs scripts/runtime-provider-witness-receipt.test.mjs
+        run: node --test cloudflare-worker/runtime-proof.test.mjs cloudflare-worker/providers.test.mjs scripts/prepare-provider-deploy.test.mjs scripts/prepare-provider-deploy-config.test.mjs scripts/runtime-provider-witness-receipt.test.mjs
       - name: Prove local protected Worker starts with the pinned runtime
         shell: bash
         env:
@@ -154,14 +154,7 @@ jobs:
           test "$EXPECTED_HEAD_SHA" = "$DISPATCH_SHA"
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD_SHA"
           test "$(gh api repos/jussray/promptos/git/ref/heads/main --jq .object.sha)" = "$EXPECTED_HEAD_SHA"
-          python3 - <<'PY'
-          import os
-          from urllib.parse import urlsplit
-          for name in ['PROMPTOS_PUBLIC_URL', 'PROMPTOS_PROVIDER_URL']:
-              url = urlsplit(os.environ.get(name, ''))
-              if url.scheme != 'https' or not url.hostname or url.username or url.password or url.query or url.fragment or url.path not in ['', '/']:
-                  raise SystemExit(f'{name} must be a configured HTTPS origin before deployment')
-          PY
+          node scripts/prepare-provider-deploy-config.mjs
       - name: Deploy with existing project keys and preserve installed secrets
         shell: bash
         env:
