@@ -8,10 +8,19 @@ const WORKFLOW_ARTIFACT_PATH = 'src/workflow-artifact.mjs';
 const WORKFLOW_REGISTRY_GLOB = 'workflows/**';
 const WORKFLOW_MAKER_PATH = 'scripts/make-workflow.mjs';
 const CONTINUITY_VERIFIER_PATH = 'workflows/continuity/verify.mjs';
+const VSCODE_MCP_PATH = '.vscode/mcp.json';
+const MCP_ENDPOINTS = Object.freeze({
+  "cloudflare": "https://mcp.cloudflare.com/mcp",
+  "cloudflare-docs": "https://docs.mcp.cloudflare.com/mcp",
+  "cloudflare-bindings": "https://bindings.mcp.cloudflare.com/mcp",
+  "cloudflare-builds": "https://builds.mcp.cloudflare.com/mcp",
+  "cloudflare-observability": "https://observability.mcp.cloudflare.com/mcp"
+});
 
-const [workflow, founderControlRaw] = await Promise.all([
+const [workflow, founderControlRaw, mcpRaw] = await Promise.all([
   readFile(WORKFLOW_PATH, 'utf8'),
   readFile(FOUNDER_CONTROL_CONTRACT, 'utf8'),
+  readFile(VSCODE_MCP_PATH, 'utf8'),
 ]);
 const founderControl = JSON.parse(founderControlRaw);
 const errors = [];
@@ -51,6 +60,21 @@ function requirePushFilter(path) {
 }
 
 requirePushFilter(FOUNDER_CONTROL_CONTRACT);
+requirePushFilter(VSCODE_MCP_PATH);
+
+// Validate editor configuration without contacting providers or exposing credentials.
+let mcp;
+try { mcp = JSON.parse(mcpRaw); } catch { errors.push('VS Code MCP configuration must be valid JSON'); }
+if (mcp) {
+  requireArray(Object.keys(mcp), ['servers'], 'VS Code MCP workspace must use the servers root');
+  requireArray(Object.keys(mcp.servers ?? {}).sort(), Object.keys(MCP_ENDPOINTS).sort(), 'MCP server allowlist drifted');
+  for (const [name, url] of Object.entries(MCP_ENDPOINTS)) {
+    const entry = mcp.servers?.[name];
+    requireEqual(entry?.type, 'http', `MCP ${name}: HTTP transport required`);
+    requireEqual(entry?.url, url, `MCP ${name}: endpoint drifted`);
+    requireArray(Object.keys(entry ?? {}).sort(), ['type', 'url'], `MCP ${name}: only type and url allowed`);
+  }
+}
 requirePushFilter(VERIFIER_PATH);
 requirePushFilter(WORKFLOW_ARTIFACT_PATH);
 requirePushFilter(WORKFLOW_REGISTRY_GLOB);
@@ -155,6 +179,8 @@ console.log(JSON.stringify({
   workflowRegistryGlob: WORKFLOW_REGISTRY_GLOB,
   workflowMakerPath: WORKFLOW_MAKER_PATH,
   continuityVerifierPath: CONTINUITY_VERIFIER_PATH,
+  mcpWorkspaceSchema: 'validated',
+  mcpProviderContacted: false,
   pullRequestUnconditional: true,
   pushPathFiltersRetained: true,
   founderKernelContract: founderControl.kernelConsumer.contract,
