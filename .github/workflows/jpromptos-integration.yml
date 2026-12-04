@@ -18,4 +18,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test teaser/worker.test.mjs cloudflare-worker/teaser-intelligence.test.mjs cloudflare-worker/runtime-proof.test.mjs
+      - run: node --test teaser/worker.test.mjs cloudflare-worker/teaser-intelligence.test.mjs cloudflare-worker/runtime-proof.test.mjs teaser/account.test.mjs
