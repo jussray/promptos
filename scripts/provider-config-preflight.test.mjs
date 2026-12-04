@@ -46,3 +46,11 @@ test('rejects credential-bearing and query-bearing origins', () => {
   const r = configurationReceipt({ ...valid, PROMPTOS_PUBLIC_URL: 'https://user:pass@public.example.test', PROMPTOS_PROVIDER_URL: 'https://provider.example.test?q=private' });
   assert.deepEqual(r.invalid, ['PROMPTOS_PUBLIC_URL', 'PROMPTOS_PROVIDER_URL']);
 });
+
+test('reports both missing origins and the Cloudflare token in a single receipt', () => {
+  const r = configurationReceipt({ ...valid, PROMPTOS_PUBLIC_URL: '', PROMPTOS_PROVIDER_URL: '', CLOUDFLARE_API_TOKEN: '' });
+  assert.equal(r.status, 'BLOCKED');
+  assert.deepEqual(r.missing, ['PROMPTOS_PUBLIC_URL', 'PROMPTOS_PROVIDER_URL', 'CLOUDFLARE_API_TOKEN']);
+  assert.deepEqual(r.invalid, []);
+  assert.equal(r.runtimeProof, 'NOT_RUN');
+});
