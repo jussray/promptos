@@ -8,3 +8,67 @@ test('public page and health expose starter catalog only',async()=>{const p=awai
 test('consent, origin and raw-content rejection precede storage',async()=>{const env={PROMPTOS_INTELLIGENCE:{prepare(){throw Error('must not write')}}};for(const body of [{...valid,consent:false},{...valid,prompt_text:'private'},{...valid,prompt_id:'jp-999'},{...valid,rating:6}])assert.equal((await send(body,env)).status,400);assert.equal((await send(valid,env,'https://example.invalid')).status,403);});
 test('accepted event binds metadata only, duplicate is rejected',async()=>{let params;let changes=1;const env={PROMPTOS_INTELLIGENCE:{prepare(sql){assert.match(sql,/INSERT OR IGNORE/);return {bind(...values){params=values;return {run:async()=>({meta:{changes}})}}}}}};assert.equal((await send(valid,env)).status,201);assert.deepEqual(params.slice(0,6),[valid.event_id,'test','jp-001','original',4,'success']);changes=0;assert.equal((await send(valid,env)).status,409);});
 test('missing analytics does not break public entry',async()=>{assert.equal((await send(valid)).status,503);assert.equal((await worker.fetch(new Request(host),{})).status,200);});
+
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import providerWorker from '../cloudflare-worker/analytics.js';
+
+// Real in-memory SQLite executes the same SQL as the D1 binding; no production writes.
+function isolatedDatabase() {
+  const db = new DatabaseSync(':memory:');
+  db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+  const binding = { prepare(sql) {
+    const statement = db.prepare(sql);
+    const bind = (...values) => ({
+      run: async () => ({ success: true, meta: statement.run(...values) }),
+      all: async () => ({ success: true, results: statement.all(...values) })
+    });
+    return { ...bind(), bind };
+  } };
+  return { db, binding };
+}
+
+test('consented events round-trip from teaser through actual SQL to protected flagship aggregate', async () => {
+  const { db, binding } = isolatedDatabase();
+  try {
+    const writer = { PROMPTOS_INTELLIGENCE: binding };
+    const reader = { PROMPTOS_TEASER_INTELLIGENCE: binding, PROMPTOS_AI_OPERATOR_KEY: 'fixture-only' };
+    const requestSummary = (headers = {}) => providerWorker.fetch(new Request('https://promptos.example/intelligence/teaser', { headers }), reader);
+    const event = (overrides = {}) => ({ ...valid, event_id: randomUUID(), ...overrides });
+    const first = event();
+    assert.equal((await send(first, writer)).status, 201);
+    assert.equal((await send(first, writer)).status, 409);
+    for (let i = 0; i < 4; i++) assert.equal((await send(event(), writer)).status, 201);
+    for (let i = 0; i < 4; i++) assert.equal((await send(event({ variant: 'remix' }), writer)).status, 201);
+    for (let i = 0; i < 5; i++) assert.equal((await send(event({ event_type: 'copy', rating: null, outcome: null }), writer)).status, 201);
+    assert.equal((await send(event({ consent: false }), writer)).status, 400);
+    assert.equal((await send(event({ prompt_text: 'fixture private text' }), writer)).status, 400);
+    assert.equal((await send(event(), writer, 'https://example.invalid')).status, 403);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM teaser_events').get().n, 14);
+    // A historical and a future record cannot inflate the current 30-day result.
+    const insert = db.prepare('INSERT INTO teaser_events VALUES (?,?,?,?,?,?,?)');
+    for (const day of ['2000-01-01', '2999-01-01']) insert.run(randomUUID(), 'test', 'jp-001', 'original', 1, 'failed', day);
+    assert.equal((await requestSummary()).status, 401);
+    const response = await requestSummary({ Authorization: 'Bearer fixture-only' });
+    assert.equal(response.status, 200);
+    const report = await response.json();
+    assert.equal(report.authority, 'none');
+    assert.match(report.evidence, /not verified executions/);
+    assert.deepEqual(report.rows, [
+      { prompt_id: 'jp-001', variant: 'original', event_type: 'copy', samples: 5, average_rating: null, successes: null },
+      { prompt_id: 'jp-001', variant: 'original', event_type: 'test', samples: 5, average_rating: 4, successes: 5 }
+    ]);
+    const serialized = JSON.stringify(report);
+    for (const forbidden of [first.event_id, 'fixture private text', 'fixture-only']) assert.equal(serialized.includes(forbidden), false);
+  } finally { db.close(); }
+});
+
+test('actual SQL daily cap prevents a new event after 10,000 records', async () => {
+  const { db, binding } = isolatedDatabase();
+  try {
+    db.exec("WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<10000) INSERT INTO teaser_events SELECT 'synthetic-'||n,'view','jp-001','original',NULL,NULL,date('now') FROM seq");
+    assert.equal((await send({ ...valid, event_id: randomUUID() }, { PROMPTOS_INTELLIGENCE: binding })).status, 409);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM teaser_events').get().n, 10000);
+  } finally { db.close(); }
+});
