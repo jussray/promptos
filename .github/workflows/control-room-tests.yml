@@ -47,6 +47,7 @@ on:
       - "scripts/make-workflow.mjs"
       - "scripts/verify-product-boundary.mjs"
       - "scripts/verify-control-room-workflow-contract.mjs"
+      - ".vscode/mcp.json"
       - "control-room.manifest.json"
       - ".control-room/repository.manifest.json"
       - ".control-room/plugin-management.json"
