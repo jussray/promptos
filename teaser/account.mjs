@@ -68,6 +68,15 @@ export async function handleAccount(request,env={},fetchKeys=fetch){
   if(typeof aud!=='string'||!/^[A-Za-z0-9.-]+\.apps\.googleusercontent\.com$/.test(aud))return json({error:'account service unavailable'},503);
   const session=readCookie(request,SESSION);
   try{
+    // Keep logout available even if new sign-ins are temporarily disabled.
+    if(path!=='/api/account/sign-out'&&path!=='/api/account/session'&&env.JPROMPTOS_ACCOUNT_ENABLED!=='true')return json({error:'account sign-in not activated'},503);
+    if(path==='/api/account/challenge'||path==='/api/account/sign-in'){
+      const ip=request.headers.get('CF-Connecting-IP');
+      if(!ip||ip.length>64||typeof env.JPROMPTOS_AUTH_LIMITER?.limit!=='function')return json({error:'account protection unavailable'},503);
+      // Use only a transient edge counter; never persist the address in account or analytics records.
+      const decision=await env.JPROMPTOS_AUTH_LIMITER.limit({key:'jpromptos:auth:'+await hash(ip)});
+      if(decision?.success!==true)return json({error:'Please wait before trying again'},429);
+    }
     if(path==='/api/account/challenge'){
       await db.prepare('SELECT 1 FROM teaser_accounts LIMIT 1').first();
       const nonce=random();
