@@ -4,13 +4,18 @@ import {resolvePortableLens} from './resolve-portable-lens.mjs';
 import {compileWorkflowArtifact, validateWorkflowArtifact} from '../src/workflow-artifact.mjs';
 
 function args(argv) {
-  const out = {};
+  const out = Object.create(null);
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (!token.startsWith('--')) continue;
     const key = token.slice(2);
     const value = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : 'true';
-    out[key] = value;
+    if (key === 'lens') {
+      (out.lens ??= []).push(value);
+    } else {
+      if (['lens-tier','lineage'].includes(key) && Object.hasOwn(out,key)) throw new Error('Duplicate --' + key + ' argument.');
+      out[key] = value;
+    }
   }
   return out;
 }
@@ -81,9 +86,11 @@ function modelExecutionFromInput(input) {
   };
 }
 
-const input = args(process.argv.slice(2));
+let input;
+try { input = args(process.argv.slice(2)); }
+catch (error) { console.error(error.message); process.exit(2); }
 if (input.help === 'true') {
-  console.log('Usage: node scripts/make-workflow.mjs --intent "..." [--project owner/repo] [--id workflow-id] [--title "..."] [--constraints "a,b"] [--providers "github,cloudflare,openai"] [--risk low|medium|high|critical] [--aliases "/alias"] [--lineage "ultrathink,goalfix"] [--lens "/lens First Principles"] [--lens-tier beginner|intermediate|advanced|expert] [--model-profile chatgpt-sol|claude-code --observed-provider openai|anthropic --runtime-model "observed model" --capabilities "github,playwright" --truth-refs "repo:exact-head" --continuity-fingerprint "fingerprint"]');
+  console.log('Usage: node scripts/make-workflow.mjs --intent "..." [--project owner/repo] [--id workflow-id] [--title "..."] [--constraints "a,b"] [--providers "github,cloudflare,openai"] [--risk low|medium|high|critical] [--aliases "/alias"] [--lineage "ultrathink,goalfix"] [--lens "/lens First Principles" (repeatable)] [--lens-tier beginner|intermediate|advanced|expert] [--model-profile chatgpt-sol|claude-code --observed-provider openai|anthropic --runtime-model "observed model" --capabilities "github,playwright" --truth-refs "repo:exact-head" --continuity-fingerprint "fingerprint"]');
   process.exit(0);
 }
 if (!input.intent?.trim()) {
@@ -103,12 +110,16 @@ if (Object.hasOwn(input, 'lens-tier') && !Object.hasOwn(input, 'lens')) {
 }
 if (Object.hasOwn(input, 'lens')) {
   const grammar = JSON.parse(await readFile(new URL('../.control-room/product-boundary.json', import.meta.url), 'utf8')).portableGrammar;
-  const resolved = resolvePortableLens(input.lens, grammar, input['lens-tier'] ?? 'intermediate');
-  if (!resolved.ok) {
-    console.error('Invalid advisory lens request: ' + resolved.code);
-    process.exit(2);
+  const requested = new Set();
+  for (const label of input.lens) {
+    const resolved = resolvePortableLens(label, grammar, input['lens-tier'] ?? 'intermediate');
+    if (!resolved.ok) {
+      console.error('Invalid advisory lens request: ' + resolved.code);
+      process.exit(2);
+    }
+    requested.add('advisory-lens:' + resolved.canonicalLens + '@' + resolved.tier);
   }
-  lineage.push('advisory-lens:' + resolved.canonicalLens + '@' + resolved.tier);
+  lineage.push(...requested);
 }
 
 const source = await readFile('parts/p10-cont-ops-growth.js', 'utf8');
