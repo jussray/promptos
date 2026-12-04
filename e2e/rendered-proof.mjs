@@ -225,6 +225,11 @@ async function proveViewport(browser, {name, width, height}) {
   await page.locator('#catalogSearch').fill('/content30 launch campaign');
   assert(await catalogCards.count()===1, `${name}: exact prompt alias did not resolve one card`);
   assert((await catalogCards.first().locator('h3').textContent())==='30-Day Content Calendar', `${name}: wrong alias card`);
+  for (const [query, title] of [['/moneymap','110 · Money Map'],['/pricethis','110 · Price This'],['/budgetboss','110 · Budget Boss']]) {
+    await page.locator('#catalogSearch').fill(query);
+    assert(await catalogCards.count()===1, `${name}: slash-pack alias did not resolve one card: ${query}`);
+    assert((await catalogCards.first().locator('h3').textContent())===title, `${name}: wrong slash-pack alias card: ${query}`);
+  }
   // Alias palette is a preview-only route, distinct from public capability dispatch.
   await page.evaluate(() => { window.__promptAliasCapabilityEvents = 0; window.addEventListener('promptos:command', () => { window.__promptAliasCapabilityEvents += 1; }); });
   await commandInput.fill('/content30 launch campaign');
