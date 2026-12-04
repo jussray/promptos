@@ -77,8 +77,42 @@
       "80-20",
       "unlearn",
       "human",
-      "truth"
+      "truth",
+      "hormozi",
+      "ycombinator",
+      "caveman",
+      "v10",
+      "insights"
     ],
+    "lensContract": {
+      "classification": "advisory-reasoning-lens",
+      "authority": "advisory-only",
+      "tiers": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "expert"
+      ],
+      "aliases": {
+        "80/20": "80-20",
+        "80-20": "80-20",
+        "first principles": "first-principles",
+        "firstprinciples": "first-principles",
+        "antiadvice": "anti-advice",
+        "socrates": "socratic-challenge",
+        "truthmode": "truth",
+        "humanize": "human",
+        "futureyou": "futureyou"
+      },
+      "profiles": {
+        "hormozi": "Outcome-first value and delivery; quantify only supported outcomes, respect age and consent boundaries, and avoid manipulative sales claims.",
+        "ycombinator": "Test a problem, user need and smallest viable experiment; compare evidence, feedback and iteration without claiming accelerator endorsement.",
+        "caveman": "Use the shortest clear response preserving essential context, safety, evidence, blockers and next action.",
+        "v10": "Separate expected, authored, user-reported and observed state; require scoped independent evidence for verified outcomes. The name is a requested lens label, not proof of an installed or validated version.",
+        "insights": "Extract material observations, patterns, uncertainty, implications and testable next actions from the supplied evidence; do not infer causation from correlation."
+      },
+      "availability": "declared-not-executed"
+    },
     "promptPackClasses": [
       "social-strategy",
       "content-pillars",
@@ -87,7 +121,9 @@
       "short-video-script",
       "community-growth",
       "performance-analysis",
-      "website-workflow"
+      "website-workflow",
+      "technical-portfolio",
+      "data-dashboard"
     ],
     "rules": [
       "Portable semantics describe intent and workflow behavior, not vendor-native command availability.",

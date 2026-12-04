@@ -55,6 +55,7 @@ requirePushFilter(VERIFIER_PATH);
 requirePushFilter(WORKFLOW_ARTIFACT_PATH);
 requirePushFilter(WORKFLOW_REGISTRY_GLOB);
 requirePushFilter(WORKFLOW_MAKER_PATH);
+requirePushFilter('scripts/resolve-portable-lens.mjs');
 
 if (!workflow.includes(`run: node ${VERIFIER_PATH}`)) {
   errors.push(`${VERIFIER_PATH} must run in the PromptOS control-room verification job`);
