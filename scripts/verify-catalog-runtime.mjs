@@ -16,6 +16,7 @@ import {
   researchExpansionGroups,
   researchExpansionPrompts,
   slashCommandPackPrompts,
+  practicalPromptPackPrompts,
   workflowPrompts,
 } from '../src/catalog-runtime/index.js';
 
@@ -55,7 +56,7 @@ const unknownCommand = resolvePublicCommand('/doesnotexist');
 assert.equal(unknownCommand.ok, false, 'unknown public command must fail closed');
 
 const built = buildCatalogRecipes();
-const allCurated = [...builderPrompts, ...workflowPrompts, ...researchExpansionPrompts, ...slashCommandPackPrompts];
+const allCurated = [...builderPrompts, ...workflowPrompts, ...researchExpansionPrompts, ...slashCommandPackPrompts, ...practicalPromptPackPrompts];
 assert.doesNotThrow(() => assertUniqueCuratedBodies(allCurated));
 assert.throws(() => assertUniqueCuratedBodies([{id:'a', instructions:' SAME  body '},{id:'b', instructions:'same body'}]), /Duplicate curated body/);
 assert.deepEqual(PROMPT_TIERS, ['beginner','intermediate','advanced','expert']);
@@ -81,14 +82,29 @@ assert.equal(adversarialChallengePrompts.length, 24, 'PromptOS must expose exact
 assert.equal(researchExpansionGroups.length, 15, 'PromptOS research expansion must contain exactly 15 research groups');
 assert.equal(researchExpansionPrompts.length, 150, 'PromptOS research expansion must contain exactly 150 curated prompts');
 assert.equal(slashCommandPackPrompts.length, 110, 'PromptOS must expose exactly 110 founder slash-pack prompts');
-assert.equal(allCurated.length, 508, 'PromptOS must expose exactly 508 curated prompts after research expansion and founder slash pack');
-assert.equal(built.curatedCount, 508, 'all curated prompts must be pinned into the selected catalog');
+assert.equal(allCurated.length, 517, 'PromptOS must expose exactly 517 curated prompts after research expansion and founder packs');
+assert.equal(built.curatedCount, 517, 'all curated prompts must be pinned into the selected catalog');
 assert.equal(built.curatedBuilderCount, 200, 'builder curated count drifted');
 assert.equal(built.curatedWorkflowCount, 48, 'workflow curated count drifted');
 assert.equal(built.curatedResearchExpansionCount, 150, 'research expansion curated count drifted');
 assert.equal(built.curatedSlash110Count, 110, 'slash-110 curated count drifted');
-assert.equal(new Set(allCurated.map((recipe) => recipe.id)).size, 508, 'curated prompt ids must be globally unique');
-assert.equal(new Set(allCurated.map((recipe) => normalized(recipe.title))).size, 508, 'curated prompt titles must be globally unique');
+assert.equal(practicalPromptPackPrompts.length, 9, 'practical pack must have nine distinct templates');
+assert.equal(built.curatedPracticalCount, 9, 'practical pack count drifted');
+for (const recipe of practicalPromptPackPrompts) {
+  assert.equal(recipe.familyId, 'founder.practical');
+  assert.equal(recipe.pack, 'founder-practical-pack');
+  assert.equal(recipe.status, 'curated');
+  assert.ok(recipe.instructions.length >= 300);
+  assert.equal(compilePrompt(recipe, {}).readyToCopy, false, 'missing inputs must not compile as ready');
+  const compiled = compilePrompt(recipe, inputsFor(recipe));
+  assert.equal(compiled.ok, true);
+  assert.equal(compiled.readyToCopy, true);
+  assert.equal(compiled.provenance.promptMark.authority, 'prompt-only');
+  assert.match(compiled.prompt, /RECIPE BUILD BRIEF/);
+  if (recipe.requiresUiProof) assert.ok(compiled.provenance.appliedClauseIds.includes('verification.playwright-if-ui'));
+}
+assert.equal(new Set(allCurated.map((recipe) => recipe.id)).size, 517, 'curated prompt ids must be globally unique');
+assert.equal(new Set(allCurated.map((recipe) => normalized(recipe.title))).size, 517, 'curated prompt titles must be globally unique');
 assert.equal(new Set(builderPrompts.map((recipe) => normalized(recipe.instructions))).size, 200, 'builder prompt instructions must be semantically distinct at the normalized text level');
 assert.equal(new Set(workflowPrompts.map((recipe) => normalized(recipe.instructions))).size, 48, 'workflow prompt instructions must be semantically distinct at the normalized text level');
 assert.equal(new Set(researchExpansionPrompts.map((recipe) => normalized(recipe.instructions))).size, 150, 'research expansion instructions must be semantically distinct at the normalized text level');
@@ -216,6 +232,7 @@ console.log(JSON.stringify({
   curatedBuilders:builderPrompts.length,
   curatedResearchExpansion:researchExpansionPrompts.length,
   curatedSlash110:slashCommandPackPrompts.length,
+  curatedPractical:practicalPromptPackPrompts.length,
   researchExpansionGroups:researchExpansionGroups.length,
   implicitDeepReasoningTriggers:deepReasoningPrompts.length,
   implicitAdversarialTriggers:adversarialChallengePrompts.length,
