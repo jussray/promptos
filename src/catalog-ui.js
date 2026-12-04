@@ -209,7 +209,7 @@ function createDialog() {
   return dialog;
 }
 
-function initializeCommandPalette(page) {
+function initializeCommandPalette(page, getRecipes) {
   const form = page.querySelector('#commandForm');
   if (!form) return;
 
@@ -287,6 +287,20 @@ function initializeCommandPalette(page) {
 
   function resolveAndRender() {
     const result = resolvePublicCommand(input.value, { project: project.value });
+    const prompt = result.ok ? null : resolvePromptAlias(getRecipes(), input.value);
+    if (prompt?.ok) {
+      currentResult = {catalogQuery: `/${prompt.alias}`, promptOnly: true};
+      route.dataset.state = 'resolved';
+      routeToken.textContent = `/${prompt.alias}`;
+      routeState.textContent = `${prompt.title} · prompt draft only. Execution has not been claimed.`;
+      routeCapability.textContent = 'prompt-preview';
+      routeSpecialist.textContent = 'promptos';
+      routeAuthority.textContent = prompt.authorityCeiling;
+      routeArgs.textContent = prompt.arguments || 'None';
+      browse.disabled = false;
+      // Prompt aliases do not dispatch capability or execution events.
+      return;
+    }
     currentResult = result.ok ? result : null;
     if (!result.ok) {
       route.dataset.state = 'error';
@@ -317,7 +331,18 @@ function initializeCommandPalette(page) {
     event.preventDefault();
     resolveAndRender();
   });
-  input.addEventListener('input', renderSuggestions);
+  input.addEventListener('input', () => {
+    currentResult = null;
+    browse.disabled = true;
+    route.dataset.state = 'idle';
+    routeState.textContent = 'Submit the command to inspect its route.';
+    routeToken.textContent = input.value.trim() || '/command';
+    routeCapability.textContent = 'Not resolved';
+    routeSpecialist.textContent = 'Not resolved';
+    routeAuthority.textContent = 'Not resolved';
+    routeArgs.textContent = 'None';
+    renderSuggestions();
+  });
   project.addEventListener('input', () => {
     if (currentResult) resolveAndRender();
   });
@@ -325,6 +350,7 @@ function initializeCommandPalette(page) {
     if (!currentResult) return;
     const catalogSearch = page.querySelector('#catalogSearch');
     if (!catalogSearch) return;
+    if (currentResult.promptOnly) page.querySelector('#catalogReset')?.click();
     catalogSearch.value = currentResult.catalogQuery;
     catalogSearch.dispatchEvent(new Event('input', { bubbles:true }));
     catalogSearch.scrollIntoView({ behavior:'smooth', block:'center' });
@@ -399,7 +425,7 @@ export function mountPromptOSCatalog() {
   }
 
   mountNavigation(showCatalog);
-  initializeCommandPalette(page);
+  initializeCommandPalette(page, () => recipes);
 
   function initializeCatalog() {
     if (initialized) return;
@@ -433,12 +459,17 @@ export function mountPromptOSCatalog() {
       if (next) openRecipe(next, activeVariants);
     });
     for (const value of PROMPT_TIERS) { addOption(tier, value); addOption(compileTier, value); }
-    compileTier.addEventListener('change', () => {
+    function invalidatePreview(message) {
       currentResult = null;
       dialog.querySelector('#catalogCopy').disabled = true;
-      dialog.querySelector('#catalogOutput').textContent = 'Tier changed. Compile again.';
+      dialog.querySelector('#catalogOutput').textContent = message;
       dialog.querySelector('#catalogReadiness').textContent = 'Recompile required';
       dialog.querySelector('#catalogReadiness').removeAttribute('data-state');
+      dialog.querySelector('#catalogProvenance').textContent = 'Not compiled';
+    }
+    compileTier.addEventListener('change', () => invalidatePreview('Tier changed. Compile again.'));
+    dialog.querySelector('#catalogInputs').addEventListener('input', () => {
+      if (currentResult) invalidatePreview('Inputs changed. Compile again.');
     });
     const grid = page.querySelector('#catalogGrid');
     const resultCount = page.querySelector('#catalogResultCount');
@@ -459,7 +490,7 @@ export function mountPromptOSCatalog() {
         if (tier.value && recipe.promptMark.recommendedTier !== tier.value) return false;
         if (!query) return true;
         if (alias.ok) return recipe.id === alias.recipeId;
-        return [recipe.title, recipe.description, recipe.pack, recipe.familyId, recipe.riskLens, ...recipe.modes, ...(recipe.promptMark.searchAliases ?? [])]
+        return [recipe.title, recipe.description, recipe.pack, recipe.familyId, recipe.riskLens, recipe.promptMark.intentGroup, ...recipe.modes, ...(recipe.promptMark.searchAliases ?? [])]
           .some((value) => String(value).toLowerCase().includes(query));
       });
     }

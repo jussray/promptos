@@ -225,6 +225,39 @@ async function proveViewport(browser, {name, width, height}) {
   await page.locator('#catalogSearch').fill('/content30 launch campaign');
   assert(await catalogCards.count()===1, `${name}: exact prompt alias did not resolve one card`);
   assert((await catalogCards.first().locator('h3').textContent())==='30-Day Content Calendar', `${name}: wrong alias card`);
+  // Alias palette is a preview-only route, distinct from public capability dispatch.
+  await page.evaluate(() => { window.__promptAliasCapabilityEvents = 0; window.addEventListener('promptos:command', () => { window.__promptAliasCapabilityEvents += 1; }); });
+  await commandInput.fill('/content30 launch campaign');
+  await commandInput.press('Enter');
+  assert((await page.locator('#commandRouteAuthority').textContent())==='prompt-only', `${name}: alias gained capability authority`);
+  assert((await page.locator('#commandRouteArgs').textContent())==='launch campaign', `${name}: alias lost arguments`);
+  assert(await page.evaluate(() => window.__promptAliasCapabilityEvents)===0, `${name}: prompt alias dispatched capability event`);
+  await page.locator('#commandBrowse').click();
+  assert(await catalogCards.count()===1, `${name}: palette alias browse did not resolve one card`);
+  await commandInput.fill('/unknown-prompt-alias');
+  assert(await page.locator('#commandBrowse').isDisabled(), `${name}: edited command retained stale route`);
+  await page.locator('#catalogReset').click();
+  await page.locator('#catalogSearch').fill('content-calendar');
+  const calendarCard = page.locator('#catalogGrid [data-intent-group="content-calendar"]');
+  assert(await calendarCard.count()===1, `${name}: calendar group rendered duplicate cards`);
+  await calendarCard.click();
+  const variantPicker = page.locator('#catalogVariant');
+  assert(await variantPicker.locator('option').count()===2, `${name}: calendar variants not preserved`);
+  const variantIds = await variantPicker.locator('option').evaluateAll(options=>options.map(o=>o.value));
+  assert(new Set(variantIds).size===2, `${name}: variant IDs collided`);
+  const calendarControls = page.locator('#catalogInputs [data-catalog-input]');
+  for(const control of await calendarControls.all()) await control.fill('variant proof');
+  await page.locator('#catalogCompile').click();
+  assert(await page.locator('#catalogCopy').isEnabled(), `${name}: calendar did not compile`);
+  await calendarControls.first().fill('updated variant proof');
+  assert(await page.locator('#catalogCopy').isDisabled(), `${name}: stale preview remained copyable`);
+  await variantPicker.selectOption(variantIds[1]);
+  assert((await page.locator('#catalogDialogTitle').textContent())==='110 · Content Week', `${name}: wrong variant opened`);
+  assert(await page.locator('#catalogCopy').isDisabled(), `${name}: variant switch retained old output`);
+  for(const control of await calendarControls.all()) await control.fill('weekly proof');
+  await page.locator('#catalogCompile').click();
+  assert((await page.locator('#catalogProvenance').textContent())?.endsWith(variantIds[1]), `${name}: variant provenance drifted`);
+  await page.keyboard.press('Escape');
   await page.locator('#catalogReset').click();
   await page.locator('#catalogFamily').selectOption('application.builder');
   const builderResultText = (await page.locator('#catalogResultCount').textContent()) || '';
@@ -280,6 +313,9 @@ async function proveViewport(browser, {name, width, height}) {
       compiledReady: true,
       tierReceipts,
       promptAliasResolved: true,
+      promptAliasAuthority: 'prompt-only',
+      groupedCalendarVariantIds: variantIds,
+      stalePreviewInvalidated: true,
       builderFamilyId,
       builderRecipeCount,
       builderControlCount,
