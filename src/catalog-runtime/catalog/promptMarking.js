@@ -128,7 +128,12 @@ const GROUPS = [
 ];
 function normalizeAlias(value){return String(value).normalize('NFKC').toLowerCase().trim().replace(/^\/+/,'').replace(/\s+/g,' ');}
 function promptIdentity(recipe){
- const names=Object.hasOwn(ALIASES,recipe.title)?ALIASES[recipe.title]:[];
+ const names=Object.hasOwn(ALIASES,recipe.title)?[...ALIASES[recipe.title]]:[];
+ if(recipe.familyId==='founder.slash110'&&recipe.pack==='founder-110-pack'){
+  const match=String(recipe.id).match(/^slash\.founder110\.[a-z0-9-]+\.\d{2}\.([a-z0-9-]+)\|catalog-v1$/);
+  if(!match)throw Error('Invalid founder slash recipe id: '+recipe.id);
+  if(!names.some(name=>normalizeAlias(name)===match[1]))names.push(match[1]);
+ }
  const group=GROUPS.find(([, ...titles])=>titles.includes(recipe.title));
  return {searchAliases:Object.freeze([...names]),intentGroup:group?.[0]??recipe.id};
 }
@@ -137,7 +142,13 @@ export function validatePromptIdentity(recipes){
  for(const r of recipes)titles.set(r.title,(titles.get(r.title)??0)+1);
  for(const [title,names] of Object.entries(ALIASES)){
   if(titles.get(title)!==1)throw Error('Alias target must resolve once: '+title);
-  for(const alias of names){const key=normalizeAlias(alias);if(!key||used.has(key))throw Error('Duplicate alias: '+key);used.add(key);}
+ }
+ for(const recipe of recipes){
+  for(const alias of promptIdentity(recipe).searchAliases){
+   const key=normalizeAlias(alias);
+   if(!key||used.has(key))throw Error('Duplicate alias: '+key);
+   used.add(key);
+  }
  }
  for(const [, ...names] of GROUPS)for(const title of names)if(titles.get(title)!==1)throw Error('Overlap target must resolve once: '+title);
 }
