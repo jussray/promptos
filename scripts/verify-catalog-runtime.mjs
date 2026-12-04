@@ -1,18 +1,25 @@
 import './verify-portfolio-release-workflow.mjs';
 import assert from 'node:assert/strict';
+import { validatePromptIdentity, reviewNearDuplicates, reviewKnownOverlaps } from '../src/catalog-runtime/catalog/promptMarking.js';
 import {
   adversarialChallengePrompts,
   buildCatalogRecipes,
   builderPrompts,
   canonicalFamilies,
   compilePrompt,
+  PROMPT_TIERS,
+  assertUniqueCuratedBodies,
   deepReasoningPrompts,
   openPromptCard,
   PUBLIC_COMMAND_CATEGORIES,
   publicCommands,
   resolvePublicCommand,
+  resolvePromptAlias,
+  groupPromptVariants,
   researchExpansionGroups,
   researchExpansionPrompts,
+  slashCommandPackPrompts,
+  practicalPromptPackPrompts,
   workflowPrompts,
 } from '../src/catalog-runtime/index.js';
 
@@ -52,7 +59,51 @@ const unknownCommand = resolvePublicCommand('/doesnotexist');
 assert.equal(unknownCommand.ok, false, 'unknown public command must fail closed');
 
 const built = buildCatalogRecipes();
-const allCurated = [...builderPrompts, ...workflowPrompts, ...researchExpansionPrompts];
+const allCurated = [...builderPrompts, ...workflowPrompts, ...researchExpansionPrompts, ...slashCommandPackPrompts, ...practicalPromptPackPrompts];
+assert.doesNotThrow(() => assertUniqueCuratedBodies(allCurated));
+validatePromptIdentity(allCurated);
+assert.equal(built.recipes.find(r=>r.promptMark.searchAliases.includes('content30')).title,'30-Day Content Calendar');
+assert.equal(built.recipes.find(r=>r.promptMark.searchAliases.includes('viral60')).title,'60-Second Short-Form Video Script');
+assert.equal(reviewKnownOverlaps(allCurated).length,7);
+const aliasRoute = resolvePromptAlias(built.recipes, '/CONTENT30 launch campaign');
+assert.equal(aliasRoute.ok,true);
+assert.equal(aliasRoute.title,'30-Day Content Calendar');
+assert.equal(aliasRoute.arguments,'launch campaign');
+assert.equal(aliasRoute.execution.mutationAuthorized,false);
+assert.equal(resolvePromptAlias(built.recipes,'/80/20 prioritize').ok,true);
+for (const recipe of slashCommandPackPrompts) {
+  const token = recipe.id.match(/\.([a-z0-9-]+)\|catalog-v1$/)[1];
+  const route = resolvePromptAlias(built.recipes, '/'+token.toUpperCase()+' example');
+  assert.equal(route.ok,true,token);
+  assert.equal(route.recipeId,recipe.id,token);
+  assert.equal(route.authorityCeiling,'prompt-only',token);
+  assert.equal(route.execution.mutationAuthorized,false,token);
+  assert.equal(route.arguments,'example',token);
+}
+assert.equal(resolvePromptAlias(built.recipes,'/unregistered').ok,false);
+assert.equal(resolvePromptAlias(built.recipes,'/godmode').ok,false);
+assert.equal(resolvePromptAlias(built.recipes,'/content3').ok,false);
+const grouped=groupPromptVariants(built.recipes);
+assert.equal(grouped.length,built.recipes.length-7);
+assert.equal(new Set(grouped.flatMap(g=>g.variants.map(r=>r.id))).size,built.recipes.length);
+const calendars=grouped.find(g=>g.intentGroup==='content-calendar');
+assert.equal(calendars.primary.title,'30-Day Content Calendar');
+assert.equal(calendars.variants.length,2);
+assert.equal(groupPromptVariants(calendars.variants.filter(r=>r.title==='110 · Content Week'))[0].primary.title,'110 · Content Week');
+assert.throws(()=>validatePromptIdentity([]),/Alias target/);
+assert.deepEqual(reviewNearDuplicates([{id:'a',instructions:'one two three four five six seven eight nine ten'},{id:'b',instructions:'one two three four five six seven eight nine ten!'},{id:'c',instructions:'unrelated text only'}]),[{left:'a',right:'b',score:1}]);
+assert.throws(() => assertUniqueCuratedBodies([{id:'a', instructions:' SAME  body '},{id:'b', instructions:'same body'}]), /Duplicate curated body/);
+assert.deepEqual(PROMPT_TIERS, ['beginner','intermediate','advanced','expert']);
+for (const tier of PROMPT_TIERS) {
+  const recipe = built.recipes[0];
+  const compiled = compilePrompt(recipe, inputsFor(recipe), {tier});
+  assert.equal(compiled.ok, true);
+  assert.equal(compiled.provenance.promptMark.tier, tier);
+  assert.equal(compiled.provenance.promptMark.canonicalId, recipe.id);
+  assert.match(compiled.prompt, new RegExp('PROMPTOS TIER: '+tier.toUpperCase()));
+}
+assert.equal(compilePrompt(built.recipes[0], inputsFor(built.recipes[0]), {tier:'invalid'}).ok, false);
+assert.deepEqual(new Set(built.recipes.map(r => r.promptMark.tier)), new Set(PROMPT_TIERS));
 assert.equal(built.recipes.length, 5000, 'PromptOS catalog must contain exactly 5,000 selected recipes');
 assert.ok(built.candidateCount > 5000, 'catalog must select from a larger valid candidate pool');
 assert.equal(built.rejected.length, 0, 'canonical catalog candidates must not be rejected');
@@ -64,16 +115,41 @@ assert.equal(deepReasoningPrompts.length, 24, 'PromptOS must expose exactly 24 d
 assert.equal(adversarialChallengePrompts.length, 24, 'PromptOS must expose exactly 24 adversarial challenge triggers');
 assert.equal(researchExpansionGroups.length, 15, 'PromptOS research expansion must contain exactly 15 research groups');
 assert.equal(researchExpansionPrompts.length, 150, 'PromptOS research expansion must contain exactly 150 curated prompts');
-assert.equal(allCurated.length, 398, 'PromptOS must expose exactly 398 curated prompts after research expansion');
-assert.equal(built.curatedCount, 398, 'all curated prompts must be pinned into the selected catalog');
+assert.equal(slashCommandPackPrompts.length, 110, 'PromptOS must expose exactly 110 founder slash-pack prompts');
+assert.equal(allCurated.length, 517, 'PromptOS must expose exactly 517 curated prompts after research expansion and founder packs');
+assert.equal(built.curatedCount, 517, 'all curated prompts must be pinned into the selected catalog');
 assert.equal(built.curatedBuilderCount, 200, 'builder curated count drifted');
 assert.equal(built.curatedWorkflowCount, 48, 'workflow curated count drifted');
 assert.equal(built.curatedResearchExpansionCount, 150, 'research expansion curated count drifted');
-assert.equal(new Set(allCurated.map((recipe) => recipe.id)).size, 398, 'curated prompt ids must be globally unique');
-assert.equal(new Set(allCurated.map((recipe) => normalized(recipe.title))).size, 398, 'curated prompt titles must be globally unique');
+assert.equal(built.curatedSlash110Count, 110, 'slash-110 curated count drifted');
+assert.equal(practicalPromptPackPrompts.length, 9, 'practical pack must have nine distinct templates');
+assert.equal(built.curatedPracticalCount, 9, 'practical pack count drifted');
+for (const recipe of practicalPromptPackPrompts) {
+  assert.equal(recipe.familyId, 'founder.practical');
+  assert.equal(recipe.pack, 'founder-practical-pack');
+  assert.equal(recipe.status, 'curated');
+  assert.ok(recipe.instructions.length >= 300);
+  assert.equal(compilePrompt(recipe, {}).readyToCopy, false, 'missing inputs must not compile as ready');
+  const compiled = compilePrompt(recipe, inputsFor(recipe));
+  assert.equal(compiled.ok, true);
+  assert.equal(compiled.readyToCopy, true);
+  assert.equal(compiled.provenance.promptMark.authority, 'prompt-only');
+  assert.match(compiled.prompt, /RECIPE BUILD BRIEF/);
+  if (recipe.requiresUiProof) assert.ok(compiled.provenance.appliedClauseIds.includes('verification.playwright-if-ui'));
+}
+assert.equal(new Set(allCurated.map((recipe) => recipe.id)).size, 517, 'curated prompt ids must be globally unique');
+assert.equal(new Set(allCurated.map((recipe) => normalized(recipe.title))).size, 517, 'curated prompt titles must be globally unique');
 assert.equal(new Set(builderPrompts.map((recipe) => normalized(recipe.instructions))).size, 200, 'builder prompt instructions must be semantically distinct at the normalized text level');
 assert.equal(new Set(workflowPrompts.map((recipe) => normalized(recipe.instructions))).size, 48, 'workflow prompt instructions must be semantically distinct at the normalized text level');
 assert.equal(new Set(researchExpansionPrompts.map((recipe) => normalized(recipe.instructions))).size, 150, 'research expansion instructions must be semantically distinct at the normalized text level');
+assert.equal(new Set(slashCommandPackPrompts.map((recipe) => recipe.id)).size, 110, 'slash-110 prompt ids must be unique');
+assert.equal(new Set(slashCommandPackPrompts.map((recipe) => normalized(recipe.instructions))).size, 110, 'slash-110 prompt instructions must be semantically distinct at the normalized text level');
+for (const recipe of slashCommandPackPrompts) {
+  assert.equal(recipe.familyId, 'founder.slash110', `slash-110 recipe in wrong family: ${recipe.id}`);
+  assert.equal(recipe.pack, 'founder-110-pack', `slash-110 recipe in wrong pack: ${recipe.id}`);
+  assert.equal(recipe.status, 'curated', `slash-110 recipe status drift: ${recipe.id}`);
+  assert.ok(recipe.instructions.length >= 300, `slash-110 recipe is too thin: ${recipe.id}`);
+}
 
 for (const group of researchExpansionGroups) {
   assert.equal(group.promptCount, 10, `research group must contain exactly ten prompts: ${group.id}`);
@@ -126,6 +202,8 @@ for (const recipe of built.recipes) {
   const compiled = compilePrompt(recipe, inputs);
   assert.equal(compiled.ok, true, `recipe failed compilation: ${recipe.id}`);
   assert.equal(compiled.readyToCopy, true, `recipe has missing inputs after complete input: ${recipe.id}`);
+  assert.equal(compiled.provenance?.promptMark.canonicalId, recipe.id);
+  assert.equal(compiled.provenance?.promptMark.tier, recipe.promptMark.tier);
   assert.equal(compiled.provenance?.canonicalFamilyId, recipe.familyId, `provenance drift: ${recipe.id}`);
   if (recipe.familyId === 'application.builder') {
     assert.match(compiled.prompt, /RECIPE BUILD BRIEF/, `builder instructions were not compiled: ${recipe.id}`);
@@ -187,6 +265,8 @@ console.log(JSON.stringify({
   curatedTotal:built.curatedCount,
   curatedBuilders:builderPrompts.length,
   curatedResearchExpansion:researchExpansionPrompts.length,
+  curatedSlash110:slashCommandPackPrompts.length,
+  curatedPractical:practicalPromptPackPrompts.length,
   researchExpansionGroups:researchExpansionGroups.length,
   implicitDeepReasoningTriggers:deepReasoningPrompts.length,
   implicitAdversarialTriggers:adversarialChallengePrompts.length,
