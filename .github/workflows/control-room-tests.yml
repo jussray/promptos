@@ -115,7 +115,7 @@ jobs:
       - name: Generate private quick library for Worker tests
         run: node scripts/generate-quick-library.mjs
       - name: Verify Apple-linked session issuer and identity isolation
-        run: node --test cloudflare-worker/apple-session.test.mjs
+        run: node --test cloudflare-worker/apple-session.test.mjs cloudflare-worker/opaque-apple-session.test.mjs
       - name: Verify paid prompt server authority and Stripe webhook tests
         run: node --test cloudflare-worker/prompt-paywall.test.mjs
       - name: Prove private library store authority and transactional account isolation

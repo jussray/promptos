@@ -200,3 +200,23 @@ test('Apple-linked account uses the same provider-verified identity across paid 
     assert.equal((await worker.fetch(request('GET',credential,issuer+'#'+a),f.env)).status,503);
   }finally{globalThis.fetch=previous;}
 });
+
+test('opaque Apple candidate preserves separate verified identity and paid storage boundaries without enabling checkout',async()=>{
+  const {handlePromptPaywall}=await import('./prompt-paywall.js');
+  const f=fixture(), credential='b'.repeat(64), owner='https://appleid.apple.com#fixture';
+  let paid=true, revoked=false, verifications=0, billingReads=0;
+  Object.assign(f.env,{PROMPTOS_OPAQUE_APPLE_ENABLED:'true',PROMPTOS_APPLE_SESSION_ENABLED:'false',
+    PROMPTOS_APPLE_AUTH:{fetch:async req=>{verifications++;assert.equal(req.url,'https://promptos-apple-auth.internal/verify');assert.equal(req.headers.get('authorization'),'Bearer '+credential);return revoked?Response.json({error:'revoked'},{status:401}):Response.json({subject:owner,audience:'jusspay',product:'promptos',expiresAt:now()+120});}},
+    PROMPTOS_APPLE_JUSSPAY:{fetch:async req=>{billingReads++;assert.equal(req.url,'https://jusspay.internal/entitlements/promptos/apple');return Response.json({entitlements:paid?[{product:'promptos',until:now()+120,entitlements:['promptos.personal_prompts']}]:[]});}}});
+  const call=(path,method)=>handlePromptPaywall(new Request('https://promptos.example'+path,{method,headers:{Authorization:'Bearer '+credential}}),f.env,path,{});
+  assert.equal((await call('/billing/checkout','POST')).status,403);
+  assert.equal(verifications,0);assert.equal(billingReads,0);
+  const admitted=await call('/prompts/admit','POST');assert.equal(admitted.status,200);assert.equal((await admitted.json()).subject,owner);
+  assert.equal((await worker.fetch(request('POST',credential,owner,{revision:0,prompts:[prompt]}),f.env)).status,200);
+  assert.equal((await worker.fetch(request('GET',credential,'https://appleid.apple.com#other'),f.env)).status,403);
+  assert.equal(f.accounts.size,1);
+  paid=false;assert.equal((await call('/prompts/admit','POST')).status,402);
+  assert.equal((await worker.fetch(request('GET',credential,owner),f.env)).status,402);
+  revoked=true;assert.equal((await call('/prompts/admit','POST')).status,401);
+  assert.equal((await worker.fetch(request('GET',credential,owner),f.env)).status,401);
+});

@@ -74,3 +74,7 @@ PR #60 is unmerged. The branch can be reverted to its previous commit without to
 ### Apple-linked session candidate
 
 The provider and private account store share the same issuer-scoped identity validation. Apple-linked Supabase sessions require explicit enablement, a configured dedicated issuer, and provider-confirmed account identity. Both services continue to require JussPay entitlement checks. The feature defaults to disabled in all checked-in configurations. Fixture tests do not establish live JussPay acceptance, browser Apple sign-in, or production readiness. Enablement requires separately verified provider configuration, entitlement subject compatibility, and end-to-end proof.
+
+### Native Apple private-session integration candidate
+
+The existing Apple sandbox verifier and JussPay scoped entitlement service can be consumed through their exact internal endpoints using a server-owned opaque session. The native mode and Supabase-linked mode are mutually exclusive and default disabled. Apple-qualified subjects are isolated from Google and Supabase records; no account linking, migration, generic Apple checkout, portal, live charge or browser token exposure is authorized. Sandbox bindings target the existing isolated Workers; no production Apple bindings are added. Browser-to-provider HttpOnly-cookie mediation, credential configuration, live entitlement and storage proof, and the independent security/merge gates remain required.
