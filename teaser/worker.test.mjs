@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from './worker.mjs';
+const host='https://tpromptos.foundercontrolroom.org';
+const valid={event_id:'12345678-1234-4123-8123-123456789abc',event_type:'test',prompt_id:'jp-001',variant:'original',rating:4,outcome:'success',consent:true};
+const send=(body,env={},origin=host)=>worker.fetch(new Request(host+'/api/events',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)}),env);
+test('public page and health expose starter catalog only',async()=>{const p=await worker.fetch(new Request(host),{});assert.equal(p.status,200);assert.match(p.headers.get('content-security-policy'),/nonce-/);const health=await worker.fetch(new Request(host+'/health'),{});assert.equal((await health.json()).catalog_count,60);});
+test('consent, origin and raw-content rejection precede storage',async()=>{const env={PROMPTOS_INTELLIGENCE:{prepare(){throw Error('must not write')}}};for(const body of [{...valid,consent:false},{...valid,prompt_text:'private'},{...valid,prompt_id:'jp-999'},{...valid,rating:6}])assert.equal((await send(body,env)).status,400);assert.equal((await send(valid,env,'https://example.invalid')).status,403);});
+test('accepted event binds metadata only, duplicate is rejected',async()=>{let params;let changes=1;const env={PROMPTOS_INTELLIGENCE:{prepare(sql){assert.match(sql,/INSERT OR IGNORE/);return {bind(...values){params=values;return {run:async()=>({meta:{changes}})}}}}}};assert.equal((await send(valid,env)).status,201);assert.deepEqual(params.slice(0,6),[valid.event_id,'test','jp-001','original',4,'success']);changes=0;assert.equal((await send(valid,env)).status,409);});
+test('missing analytics does not break public entry',async()=>{assert.equal((await send(valid)).status,503);assert.equal((await worker.fetch(new Request(host),{})).status,200);});
