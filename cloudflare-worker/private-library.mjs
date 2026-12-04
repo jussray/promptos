@@ -1,3 +1,4 @@
+import '../parts/state.js';
 // Candidate private account-library bridge. No backing service is provisioned here.
 // The receiving private service must independently verify the bearer and subject,
 // enforce per-account storage and atomically compare revisions.
@@ -22,7 +23,8 @@ export function validLibrary(value) {
     value.revision >= 0 && value.revision < Number.MAX_SAFE_INTEGER &&
     Array.isArray(value.prompts) && value.prompts.length <= MAX_PROMPTS &&
     value.prompts.every(validPrompt) &&
-    new Set(value.prompts.map(p => p.id)).size === value.prompts.length;
+    new Set(value.prompts.map(p => p.id)).size === value.prompts.length &&
+    globalThis.PromptOSState.scanState({custom:value.prompts}).length === 0;
 }
 export async function limitedJson(message) {
   if (!message.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) throw new Error('invalid content type');

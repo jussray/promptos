@@ -1,0 +1,2486 @@
+{
+  "schemaVersion": "1.0",
+  "registry": "promptos/repository-skill-audit",
+  "authority": "read-only-source-audit",
+  "coverageStatus": "partial",
+  "scope": "Initial 12 PromptOS app profiles plus related portfolio repositories discovered during the first source pass.",
+  "method": [
+    "GitHub repository-scoped code search for SKILL.md",
+    "Direct reads of discovered skill files, skill metadata, AGENTS.md and skills-lock.json",
+    "Blob SHA recorded for each directly fetched file",
+    "Search-index misses are not treated as proof that a repository has no skills",
+    "Recursive Git tree inventory of the default main branch, recording commit SHA, all SKILL.md paths and blob SHAs, skill.yaml counts, and path-root classifications."
+  ],
+  "records": [
+    {
+      "repository": "jussray/founder-control-room",
+      "profile": "founder-control-room",
+      "inventoryStatus": "verified-skill-sources-found",
+      "skillSources": [
+        {
+          "id": "devil",
+          "path": "skills/devil/SKILL.md",
+          "blobSha": "ebb9a2331bfba80ac5e9497ce0cca015914576e9",
+          "status": "active",
+          "classification": "fcr-native-founder-skill"
+        },
+        {
+          "id": "portfolio-control-plane",
+          "path": "skills/portfolio-control-plane/SKILL.md",
+          "blobSha": "8aed3f38145fc61d3ec5195e8444ddaf559a08fc",
+          "status": "active",
+          "classification": "fcr-native-governance-skill"
+        },
+        {
+          "id": "typescript-audit",
+          "path": "skills/typescript-audit/SKILL.md",
+          "blobSha": "151a278c6f003d0ede06acba752f2107d5674ba9",
+          "status": "active",
+          "classification": "fcr-native-engineering-skill"
+        },
+        {
+          "id": "typescript-behavior-tests",
+          "path": "skills/typescript-behavior-tests/SKILL.md",
+          "blobSha": "aba94ababb70f729c34a542af48f5e1048484a6e",
+          "status": "active",
+          "classification": "fcr-native-engineering-skill"
+        },
+        {
+          "id": "ultrathink-attack-godmode",
+          "path": "skills/ultrathink-attack-godmode/SKILL.md",
+          "blobSha": "709a8fd9a891bcc0de23e07ec821b7f28dd84a2a",
+          "status": "not-declared-in-frontmatter",
+          "classification": "fcr-native-execution-skill"
+        },
+        {
+          "id": "local-devil",
+          "path": "systems/skills/local-devil/SKILL.md",
+          "blobSha": "fed9bcc2c1379a674feddfe27b85af9c5d11818c",
+          "status": "retired-export-copy",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-lean-build-orchestrator",
+          "path": "systems/skills/local-lean-build-orchestrator/SKILL.md",
+          "blobSha": "54d912543aa027dc841c530d073f9fb8bbd84471",
+          "status": "retired-export-copy",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "agents-sdk",
+          "path": ".agents/skills/agents-sdk/SKILL.md",
+          "blobSha": "d9f1c8a9eaeb271888fb82ecda5d79ebf264944a",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "artifact-template-creator-response",
+          "path": ".agents/skills/artifact-template-creator-response/SKILL.md",
+          "blobSha": "b7f61e21baaef9596b6e4e55b8f72fab47f34e13",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "change-genealogy-audit",
+          "path": ".agents/skills/change-genealogy-audit/SKILL.md",
+          "blobSha": "3d79f0acbb8956538190eb91aab0334ed8c01225",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "cloudflare-email-service",
+          "path": ".agents/skills/cloudflare-email-service/SKILL.md",
+          "blobSha": "fb3565111a2ce94761e5ad6642d20d02e7707946",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "cloudflare-one-migrations",
+          "path": ".agents/skills/cloudflare-one-migrations/SKILL.md",
+          "blobSha": "53c770fb2cad0339cccffbc85b68b2b9810dbcb4",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "cloudflare-one",
+          "path": ".agents/skills/cloudflare-one/SKILL.md",
+          "blobSha": "753ab60c176e82f11097caa958cd4646ecd67078",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "cloudflare",
+          "path": ".agents/skills/cloudflare/SKILL.md",
+          "blobSha": "2c7da21964ab4168422c5775ec8eeb469c89b1f7",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "control-room-agent-handoff",
+          "path": ".agents/skills/control-room-agent-handoff/SKILL.md",
+          "blobSha": "5edf6150f90400af4dd6a96acc12ccd4bea34620",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "control-room-agent-router",
+          "path": ".agents/skills/control-room-agent-router/SKILL.md",
+          "blobSha": "29c95b0888ede17f69f9aa5a07ec2c3fad973305",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "control-room-cloudflare-agent-fleet",
+          "path": ".agents/skills/control-room-cloudflare-agent-fleet/SKILL.md",
+          "blobSha": "5131537d853429c925bcfbcbff00b78a37fb6b31",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "control-room-design-implementation",
+          "path": ".agents/skills/control-room-design-implementation/SKILL.md",
+          "blobSha": "be251e41bda983d984b3e005f294b0bc6394bc9c",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "control-room-figma-builder",
+          "path": ".agents/skills/control-room-figma-builder/SKILL.md",
+          "blobSha": "6e23315a5dbfbfd4608ada5c371d8969b664edfd",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "control-room-futureyou-leverage",
+          "path": ".agents/skills/control-room-futureyou-leverage/SKILL.md",
+          "blobSha": "cfcae1a7e3f0316c9f758550529ac07fd693f82b",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "control-room-incident-triage",
+          "path": ".agents/skills/control-room-incident-triage/SKILL.md",
+          "blobSha": "6edaf7abedf48a77ab641246dbc7da85f939f6d6",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "control-room-proof-ladder",
+          "path": ".agents/skills/control-room-proof-ladder/SKILL.md",
+          "blobSha": "55dcb155465d7959911d1ce6ee3ebe9a2d5362fa",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "control-room-repo-contract",
+          "path": ".agents/skills/control-room-repo-contract/SKILL.md",
+          "blobSha": "5ff0ea47bfc6bdd29e94675eefc1a8cac71a3f6c",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "control-room-skill-router",
+          "path": ".agents/skills/control-room-skill-router/SKILL.md",
+          "blobSha": "8712264b3a757c4734b9de41fa8c91b2321a0469",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "control-room-token-efficient-execution",
+          "path": ".agents/skills/control-room-token-efficient-execution/SKILL.md",
+          "blobSha": "987c54ae4fc1c57eddfd6bdca4ee3fad28d2039d",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "devil--agents-skills-devil",
+          "path": ".agents/skills/devil/SKILL.md",
+          "blobSha": "59eeba6a21adf5194d31412c97f7b835a7ac3f00",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "durable-objects",
+          "path": ".agents/skills/durable-objects/SKILL.md",
+          "blobSha": "b595f1c2182f3b7d6f944d7ba0ac59667fba78aa",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "fact-check-every-claim",
+          "path": ".agents/skills/fact-check-every-claim/SKILL.md",
+          "blobSha": "90bf0e469ef9a00b701504271ec7f6a65e64e6f4",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "figma-build-implement",
+          "path": ".agents/skills/figma-build-implement/SKILL.md",
+          "blobSha": "b3a71bcc9a3e4af39ce4639b4fbd89181729b9ba",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "founder-control-room-operator",
+          "path": ".agents/skills/founder-control-room-operator/SKILL.md",
+          "blobSha": "28586503145cc7e84f282917186b4bd5efe41910",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "l99-v21-transactional-authority",
+          "path": ".agents/skills/l99-v21-transactional-authority/SKILL.md",
+          "blobSha": "10eceef2936f997dbca119b544f221eb2101e506",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "outcome-first",
+          "path": ".agents/skills/outcome-first/SKILL.md",
+          "blobSha": "d52cac7c03aab3000fe111e61cf480467cb1ab42",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "sales",
+          "path": ".agents/skills/sales/SKILL.md",
+          "blobSha": "7d22d0b4f3316b1712ad8ba3dfdf093775d46d4c",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "sandbox-migrate-to-next",
+          "path": ".agents/skills/sandbox-migrate-to-next/SKILL.md",
+          "blobSha": "745bcc5655dec3b690d6df4c31141a2b46a6d4c3",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "sandbox-next",
+          "path": ".agents/skills/sandbox-next/SKILL.md",
+          "blobSha": "6384327710feced81e896501510bd76dd57770ff",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "sandbox-stable",
+          "path": ".agents/skills/sandbox-stable/SKILL.md",
+          "blobSha": "8faf22bf1a77afdcfbf419e7de49762b9fff7d7f",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "sauce-guard",
+          "path": ".agents/skills/sauce-guard/SKILL.md",
+          "blobSha": "4f94279ebe57cbace05fa5e36e25cd7c4cb594a2",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "truth-decay",
+          "path": ".agents/skills/truth-decay/SKILL.md",
+          "blobSha": "8b787299706fc7db1051c04063f8c0303c01b476",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "turnstile-spin",
+          "path": ".agents/skills/turnstile-spin/SKILL.md",
+          "blobSha": "57188f97bbbcf2e4ac498c73b19cfe3022b9d8a7",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "web-perf",
+          "path": ".agents/skills/web-perf/SKILL.md",
+          "blobSha": "0fb166e8e8cb12e42dff4a40905ee4d3d626fcda",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "workers-best-practices",
+          "path": ".agents/skills/workers-best-practices/SKILL.md",
+          "blobSha": "bebd018cdcae1771eacdee30cfb96af3ad3bd936",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "wrangler",
+          "path": ".agents/skills/wrangler/SKILL.md",
+          "blobSha": "07d4dbbee98b6a55db42a2a01cb2c84df864a8e6",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "chatgpt-openai-developers-zapier-bridge",
+          "path": ".ai/skills/chatgpt-openai-developers-zapier-bridge/SKILL.md",
+          "blobSha": "d6caae2daa4298faee5945dd2c0fbd2b94108614",
+          "status": "source-present-pending-content-review",
+          "classification": "ai-agent-adapter-skill"
+        },
+        {
+          "id": "claude-zapier-founder-operator",
+          "path": ".ai/skills/claude-zapier-founder-operator/SKILL.md",
+          "blobSha": "35582f9866956e0ade62859bc69abac834f4f5bf",
+          "status": "source-present-pending-content-review",
+          "classification": "ai-agent-adapter-skill"
+        },
+        {
+          "id": "fact-check-every-claim--ai-skills-fact-check-every-claim",
+          "path": ".ai/skills/fact-check-every-claim/SKILL.md",
+          "blobSha": "b082b975391b272502fc3dcb77f351de5703edb8",
+          "status": "source-present-pending-content-review",
+          "classification": "ai-agent-adapter-skill"
+        },
+        {
+          "id": "goalfix",
+          "path": ".ai/skills/goalfix/SKILL.md",
+          "blobSha": "440bcecf6edc37226989f042e84f0bb0f0ca43df",
+          "status": "source-present-pending-content-review",
+          "classification": "ai-agent-adapter-skill"
+        },
+        {
+          "id": "juss-flow-launch-loop",
+          "path": ".ai/skills/juss-flow-launch-loop/SKILL.md",
+          "blobSha": "091d58c4e2df302f0d576fde0674bd27e812eeaa",
+          "status": "source-present-pending-content-review",
+          "classification": "ai-agent-adapter-skill"
+        },
+        {
+          "id": "juss-founder-os",
+          "path": ".ai/skills/juss-founder-os/SKILL.md",
+          "blobSha": "30a9f25ac10b689294ade7330e8bc1d881a15df4",
+          "status": "source-present-pending-content-review",
+          "classification": "ai-agent-adapter-skill"
+        },
+        {
+          "id": "truth-decay-audit",
+          "path": ".ai/skills/truth-decay-audit/SKILL.md",
+          "blobSha": "ba0758b52d5746a09b2868d3b6d06f6da7694a6b",
+          "status": "source-present-pending-content-review",
+          "classification": "ai-agent-adapter-skill"
+        },
+        {
+          "id": "ultrathink-devil",
+          "path": ".ai/skills/ultrathink-devil/SKILL.md",
+          "blobSha": "cc0c984751e2e7c010c62ed4c817603466448fb8",
+          "status": "source-present-pending-content-review",
+          "classification": "ai-agent-adapter-skill"
+        },
+        {
+          "id": "unified-growth-inbox",
+          "path": ".ai/skills/unified-growth-inbox/SKILL.md",
+          "blobSha": "265dd9bd5698eed28c27ab9862990250439b2c35",
+          "status": "source-present-pending-content-review",
+          "classification": "ai-agent-adapter-skill"
+        },
+        {
+          "id": "confidentiality-gate",
+          "path": ".claude/skills/confidentiality-gate/SKILL.md",
+          "blobSha": "41b1e2da04f2dbaab81ac414d59a98706ac33cce",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "founder-end-to-end",
+          "path": ".claude/skills/founder-end-to-end/SKILL.md",
+          "blobSha": "96d7d5abf1d2875149ef8d8f8e4d28ba9d08c65f",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "goalfix--claude-skills-goalfix",
+          "path": ".claude/skills/goalfix/SKILL.md",
+          "blobSha": "ad98549169946b5b69a9a073811eadb4669c8b1a",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "juss-chief-ai",
+          "path": ".claude/skills/juss-chief-ai/SKILL.md",
+          "blobSha": "e625a7fd7762a0cae8bd42853d6768b220ece538",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "makevideo",
+          "path": ".claude/skills/makevideo/SKILL.md",
+          "blobSha": "1bc4b55f7887c113377668c00996d48ef5cdff30",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "outcome-first--claude-skills-outcome-first",
+          "path": ".claude/skills/outcome-first/SKILL.md",
+          "blobSha": "004a0a73cc48c121f1676dba08609cd159fc89d1",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "playwright-proof",
+          "path": ".claude/skills/playwright-proof/SKILL.md",
+          "blobSha": "ac3f89b450e562e4e0f3897a24cb4aa7063d9a7a",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "proof-led-publishing",
+          "path": ".claude/skills/proof-led-publishing/SKILL.md",
+          "blobSha": "cf1baf9b672dfe7fc550388f60feaaf054d4c094",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "repo-truth",
+          "path": ".claude/skills/repo-truth/SKILL.md",
+          "blobSha": "cd5061021f78b1cdd176bc669ac06bc9577cc3df",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "review-verify-merge",
+          "path": ".claude/skills/review-verify-merge/SKILL.md",
+          "blobSha": "3f42d0159a61c27e0a4a20f8631869ab37e993cd",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "sekret-bip-canon",
+          "path": ".claude/skills/sekret-bip-canon/SKILL.md",
+          "blobSha": "2e1522b1bc503530fdecc908c1601b2f596af36d",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "ultrathink",
+          "path": ".claude/skills/ultrathink/SKILL.md",
+          "blobSha": "682d3196ce2004a7429aa0a36629cfeedb335f03",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "buffer-control",
+          "path": "plugins/buffer-control/skills/buffer-control/SKILL.md",
+          "blobSha": "af2375742db22f33a797bacff7107eebb986a0cc",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-plugin-skill"
+        },
+        {
+          "id": "fcr-public-workflows",
+          "path": "plugins/fcr-public/skills/fcr-public-workflows/SKILL.md",
+          "blobSha": "41eda0048f9d86ced54b418df3c072a140fc1f92",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-plugin-skill"
+        },
+        {
+          "id": "continuity-proof-ledger",
+          "path": "skills/continuity-proof-ledger/SKILL.md",
+          "blobSha": "a2212a02a4fb89a7badc1828a2a7b32facfbff4a",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "fact-check-every-claim-skills-fact-check-every-claim",
+          "path": "skills/fact-check-every-claim/SKILL.md",
+          "blobSha": "18d44e2719aa21714faeb5ef6bf5c0403b9548aa",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "confess",
+          "path": "skills/juss-authored/confess/SKILL.md",
+          "blobSha": "3724a1f42078e89dbf3b1d050d1eb36b04a3feb9",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "founder-action-implant-verify",
+          "path": "skills/juss-authored/founder-action-implant-verify/SKILL.md",
+          "blobSha": "f3360730e01ff3de278c48be7824bca7071bdd94",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "futureyou-me-v10",
+          "path": "skills/juss-authored/futureyou-me-v10/SKILL.md",
+          "blobSha": "0495abc871a02d80e0a9b9fabc323f3e1ef56074",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "goalfix-skills-juss-authored-goalfix",
+          "path": "skills/juss-authored/goalfix/SKILL.md",
+          "blobSha": "53552e5cef18a03399be78b2edf97d2c635b504b",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "godmode-devil-ultrathink",
+          "path": "skills/juss-authored/godmode-devil-ultrathink/SKILL.md",
+          "blobSha": "0be3ce5dc4ce3176b79b3a7f0174c9c83fde7723",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "godmode",
+          "path": "skills/juss-authored/godmode/SKILL.md",
+          "blobSha": "0a2b638d268cb3708573fbc86eee2facb1c48c63",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "juss-af-skills-pack",
+          "path": "skills/juss-authored/juss-af-skills-pack/SKILL.md",
+          "blobSha": "d29849ef773c0cb31af062b5e121fe1f2f5289ec",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "juss-command-codex",
+          "path": "skills/juss-authored/juss-command-codex/SKILL.md",
+          "blobSha": "baa40db798212adbb1c20645b416118eac6bd302",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "juss-os",
+          "path": "skills/juss-authored/juss-os/SKILL.md",
+          "blobSha": "3617e2b45566a7b5dd9fb53fe42ea3977ad9f364",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "l99-v21-transactional-authority-skills-juss-authored-l99-v21-transactional-authority",
+          "path": "skills/juss-authored/l99-v21-transactional-authority/SKILL.md",
+          "blobSha": "fa1a52e0fdc660b05be6f976039cd8eb6ced787f",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "patch-implant-verify",
+          "path": "skills/juss-authored/patch-implant-verify/SKILL.md",
+          "blobSha": "0765eef5b1c799b3a2c1f68d0cd5518e9bbac9c3",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "reasoning-stack",
+          "path": "skills/juss-authored/reasoning-stack/SKILL.md",
+          "blobSha": "7e87a6032b98dbb582d97bed6e48815f4dff5d21",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "runtime-kernel",
+          "path": "skills/juss-authored/runtime-kernel/SKILL.md",
+          "blobSha": "f8324e55d66606bc7287f244217e6a9f18e48efa",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "sauce-guard-skills-juss-authored-sauce-guard",
+          "path": "skills/juss-authored/sauce-guard/SKILL.md",
+          "blobSha": "1ef6cfcab1e1bb65d69338541ae74cbe08fed92e",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "truth-decay-skills-juss-authored-truth-decay",
+          "path": "skills/juss-authored/truth-decay/SKILL.md",
+          "blobSha": "dacdc202b608db67af156c29ee110805132bd11a",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "truthmode",
+          "path": "skills/juss-authored/truthmode/SKILL.md",
+          "blobSha": "8322b161b85b89268780ef5721671768e8c3f1f3",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "outcome-first-skills-outcome-first",
+          "path": "skills/outcome-first/SKILL.md",
+          "blobSha": "b19d58afa39dcaa53e97243c684fcaaf4e0e289a",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "product-design-gate",
+          "path": "skills/product-design-gate/SKILL.md",
+          "blobSha": "7836baac587f6213934dd53a9e816c4f5a181458",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "repair-to-proof",
+          "path": "skills/repair-to-proof/SKILL.md",
+          "blobSha": "1ab037bd501b40a04489ca2ef462aa9525956587",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "sales-skills-sales",
+          "path": "skills/sales/SKILL.md",
+          "blobSha": "7bfa980bcd00be89cd411d9ccc7454d1c1cc70f9",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "typescript-minimal-patch",
+          "path": "skills/typescript-minimal-patch/SKILL.md",
+          "blobSha": "e8525ec71bd9c3e89dfdcedbd3162e3fca938872",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "typescript-root-cause-debugger",
+          "path": "skills/typescript-root-cause-debugger/SKILL.md",
+          "blobSha": "f0ecad72df51ec5a0cfa97877d13aa727ac57142",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "typescript-strict-review",
+          "path": "skills/typescript-strict-review/SKILL.md",
+          "blobSha": "3c63ae2e80523370d538e6bd72c9f228c73cae50",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "ultrathink-devil-skills-ultrathink-devil",
+          "path": "skills/ultrathink-devil/SKILL.md",
+          "blobSha": "cc0c984751e2e7c010c62ed4c817603466448fb8",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "urlfix",
+          "path": "skills/urlfix/SKILL.md",
+          "blobSha": "ca873b7243bd819c68d389df116b3fd64c7d100e",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "local-80-20",
+          "path": "systems/skills/local-80-20/SKILL.md",
+          "blobSha": "36ff07a75e44caf4b7684e9eddc1e060ea7087e0",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-antiadvice",
+          "path": "systems/skills/local-antiadvice/SKILL.md",
+          "blobSha": "819d8588ba72f435153e135c7a673cd2303ba35d",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-build",
+          "path": "systems/skills/local-build/SKILL.md",
+          "blobSha": "70ed7fb5244670e1e7895825ff3e81c6124185e9",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-capability-mode-router",
+          "path": "systems/skills/local-capability-mode-router/SKILL.md",
+          "blobSha": "540282c9e07da93faf6e2011ef93b4d52af90c03",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-cortex",
+          "path": "systems/skills/local-cortex/SKILL.md",
+          "blobSha": "3cc684afe649e954a5dc82b4f5feb94cb9b5cd93",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-first-principles",
+          "path": "systems/skills/local-first-principles/SKILL.md",
+          "blobSha": "d6b35d11d03fa6b28c68d3457a27534d08874edd",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-futureyou",
+          "path": "systems/skills/local-futureyou/SKILL.md",
+          "blobSha": "d5350374d0925564ebc84691fc4246efdf608232",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-goalfix",
+          "path": "systems/skills/local-goalfix/SKILL.md",
+          "blobSha": "466854235eeb7a029c3cebe5fa1f38a5f9e2e2fd",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-hormozi",
+          "path": "systems/skills/local-hormozi/SKILL.md",
+          "blobSha": "35fc262a4747b8607cdf250099527dc2e6ab12bf",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-humanize",
+          "path": "systems/skills/local-humanize/SKILL.md",
+          "blobSha": "5fc6166d8090c6ca7feeec9f86f31e39f00090e6",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-intent-repair-reader",
+          "path": "systems/skills/local-intent-repair-reader/SKILL.md",
+          "blobSha": "8d9867abe343c5be5843b84be5ce7b15197670d5",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-minimal-token-protocol",
+          "path": "systems/skills/local-minimal-token-protocol/SKILL.md",
+          "blobSha": "e8c1b42efc8e5b1d2e0170d4bf2372d1875818d5",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-moscow",
+          "path": "systems/skills/local-moscow/SKILL.md",
+          "blobSha": "e3c8f888757002ece60090d7e597f7fa4f3e0703",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-prompts",
+          "path": "systems/skills/local-prompts/SKILL.md",
+          "blobSha": "f552b6b55e6f76e8679418dc45ced323ceb4f9c4",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-regression-stagnation-guard",
+          "path": "systems/skills/local-regression-stagnation-guard/SKILL.md",
+          "blobSha": "a35e5fa4256834231f588589397cf865f74aa092",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-runtime-kernel",
+          "path": "systems/skills/local-runtime-kernel/SKILL.md",
+          "blobSha": "50b54616130156049ec3bf75afd7700525dc0df1",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-socrates",
+          "path": "systems/skills/local-socrates/SKILL.md",
+          "blobSha": "96db3d9677fa18f82701f2268ce594866c3942d9",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-truth-research-optimizer",
+          "path": "systems/skills/local-truth-research-optimizer/SKILL.md",
+          "blobSha": "66212a0ad9886293846b608d2418f1d21ee6e7e3",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-truthmode",
+          "path": "systems/skills/local-truthmode/SKILL.md",
+          "blobSha": "658accf770e5300da54d13a51cdf30c9def3ac88",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-urlfix",
+          "path": "systems/skills/local-urlfix/SKILL.md",
+          "blobSha": "ff1b93ec08fa1a64707d787d3b0aea3a92601277",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        }
+      ],
+      "retirementMetadata": [
+        {
+          "id": "local-devil",
+          "path": "systems/skills/local-devil/skill.yaml",
+          "blobSha": "1b2c04c32810747307dea89ab0e9c81b1bfb3d33",
+          "declaredStatus": "retired"
+        },
+        {
+          "id": "local-lean-build-orchestrator",
+          "path": "systems/skills/local-lean-build-orchestrator/skill.yaml",
+          "blobSha": "3b5aada47f761f12702277d7f772f246a2bf6b3c",
+          "declaredStatus": "retired"
+        }
+      ],
+      "lockfiles": [
+        {
+          "path": "skills-lock.json",
+          "blobSha": "8273d840307572bb08eb4c59d0018a8f88a6aa9c",
+          "source": "cloudflare/skills",
+          "lockedPackageCount": 13,
+          "interpretation": "locked external skill references; not proof of runtime installation or activation"
+        }
+      ],
+      "inventorySnapshot": {
+        "branch": "main",
+        "commitSha": "48396f75a6543f4ccb54275e416594b7112fac3e",
+        "recursiveTree": true,
+        "treeEntryCount": 3333,
+        "skillFileCount": 112,
+        "skillMetadataCount": 22,
+        "skillFilesByRoot": {
+          ".agents": 35,
+          ".ai": 9,
+          ".claude": 12,
+          "plugins": 2,
+          "skills": 32,
+          "systems": 22
+        },
+        "contentReview": "pending-for-newly-discovered-sources"
+      }
+    },
+    {
+      "repository": "jussray/chief-ai-machine",
+      "profile": "chief-ai-machine",
+      "inventoryStatus": "verified-skill-sources-found",
+      "skillSources": [
+        {
+          "id": "futureyou-me-v10",
+          "path": ".claude/skills/futureyou-me-v10/SKILL.md",
+          "blobSha": "2ca1fe87faa006814202854b8d68dfd62df6899c",
+          "status": "not-declared-in-frontmatter",
+          "classification": "chief-native-orchestration-adapter"
+        },
+        {
+          "id": "juss-os",
+          "path": ".agents/skills/juss-os/SKILL.md",
+          "blobSha": "3617e2b45566a7b5dd9fb53fe42ea3977ad9f364",
+          "status": "canonicalization-unknown",
+          "classification": "shared-operating-kernel-export"
+        },
+        {
+          "id": "nvidia-capability-evaluation",
+          "path": ".agents/skills/nvidia-capability-evaluation/SKILL.md",
+          "blobSha": "7a1fb4820895c2f9eab85a1c7ad58680a08c88fa",
+          "status": "advisory-only",
+          "classification": "chief-native-vendor-evaluation-skill"
+        },
+        {
+          "id": "pr-autopilot-triage",
+          "path": ".claude/skills/pr-autopilot-triage/SKILL.md",
+          "blobSha": "48becc7d6b52372f2e7e5c371055c50569ba7027",
+          "status": "not-declared-in-frontmatter",
+          "classification": "chief-native-workflow-skill"
+        },
+        {
+          "id": "local-build",
+          "path": "systems/skills/local-build/SKILL.md",
+          "blobSha": "70ed7fb5244670e1e7895825ff3e81c6124185e9",
+          "status": "shared-export",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-cortex",
+          "path": "systems/skills/local-cortex/SKILL.md",
+          "blobSha": "3cc684afe649e954a5dc82b4f5feb94cb9b5cd93",
+          "status": "shared-export",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "turnstile-spin",
+          "path": ".agents/skills/turnstile-spin/SKILL.md",
+          "blobSha": "57188f97bbbcf2e4ac498c73b19cfe3022b9d8a7",
+          "status": "external-cloudflare-skill-copy",
+          "classification": "vendor-capability-skill"
+        },
+        {
+          "id": "local-devil",
+          "path": "systems/skills/local-devil/SKILL.md",
+          "blobSha": "fed9bcc2c1379a674feddfe27b85af9c5d11818c",
+          "status": "retired-export-copy",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-lean-build-orchestrator",
+          "path": "systems/skills/local-lean-build-orchestrator/SKILL.md",
+          "blobSha": "54d912543aa027dc841c530d073f9fb8bbd84471",
+          "status": "retired-export-copy",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "agents-sdk",
+          "path": ".agents/skills/agents-sdk/SKILL.md",
+          "blobSha": "d9f1c8a9eaeb271888fb82ecda5d79ebf264944a",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "chief-ai-operator",
+          "path": ".agents/skills/chief-ai-operator/SKILL.md",
+          "blobSha": "352004a4775dfa9a8f6a9342093f74772ebc0286",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "cloudflare-email-service",
+          "path": ".agents/skills/cloudflare-email-service/SKILL.md",
+          "blobSha": "fb3565111a2ce94761e5ad6642d20d02e7707946",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "cloudflare-one-migrations",
+          "path": ".agents/skills/cloudflare-one-migrations/SKILL.md",
+          "blobSha": "53c770fb2cad0339cccffbc85b68b2b9810dbcb4",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "cloudflare-one",
+          "path": ".agents/skills/cloudflare-one/SKILL.md",
+          "blobSha": "753ab60c176e82f11097caa958cd4646ecd67078",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "cloudflare",
+          "path": ".agents/skills/cloudflare/SKILL.md",
+          "blobSha": "2c7da21964ab4168422c5775ec8eeb469c89b1f7",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "durable-objects",
+          "path": ".agents/skills/durable-objects/SKILL.md",
+          "blobSha": "b595f1c2182f3b7d6f944d7ba0ac59667fba78aa",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "figma-build-implement",
+          "path": ".agents/skills/figma-build-implement/SKILL.md",
+          "blobSha": "cc2dbdcb1f269821c098a156c85b1863027cd320",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "futureyou-me-v10--agents-skills-futureyou-me-v10",
+          "path": ".agents/skills/futureyou-me-v10/SKILL.md",
+          "blobSha": "0495abc871a02d80e0a9b9fabc323f3e1ef56074",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "goalfix",
+          "path": ".agents/skills/goalfix/SKILL.md",
+          "blobSha": "7cbc1fda5c04d7d7023dda85117a98d8ad97a8ac",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "godmode-devil-ultrathink",
+          "path": ".agents/skills/godmode-devil-ultrathink/SKILL.md",
+          "blobSha": "f6231e5387bc35a58df23d703774bcbd2b5eed7a",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "portfolio-bottleneck-finder",
+          "path": ".agents/skills/portfolio-bottleneck-finder/SKILL.md",
+          "blobSha": "8d0afb9a9d8dece7d4c76c5d78b80c5457f491a9",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "sandbox-migrate-to-next",
+          "path": ".agents/skills/sandbox-migrate-to-next/SKILL.md",
+          "blobSha": "745bcc5655dec3b690d6df4c31141a2b46a6d4c3",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "sandbox-next",
+          "path": ".agents/skills/sandbox-next/SKILL.md",
+          "blobSha": "6384327710feced81e896501510bd76dd57770ff",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "sandbox-stable",
+          "path": ".agents/skills/sandbox-stable/SKILL.md",
+          "blobSha": "8faf22bf1a77afdcfbf419e7de49762b9fff7d7f",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "scoped-parallel-proof-workflow",
+          "path": ".agents/skills/scoped-parallel-proof-workflow/SKILL.md",
+          "blobSha": "a9675d4a00e82e11a8fefa5d81c5dbb4a74f99ed",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "web-perf",
+          "path": ".agents/skills/web-perf/SKILL.md",
+          "blobSha": "0fb166e8e8cb12e42dff4a40905ee4d3d626fcda",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "workers-best-practices",
+          "path": ".agents/skills/workers-best-practices/SKILL.md",
+          "blobSha": "bebd018cdcae1771eacdee30cfb96af3ad3bd936",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "wrangler",
+          "path": ".agents/skills/wrangler/SKILL.md",
+          "blobSha": "07d4dbbee98b6a55db42a2a01cb2c84df864a8e6",
+          "status": "source-present-pending-content-review",
+          "classification": "agent-adapter-or-vendor-skill-pending-origin-review"
+        },
+        {
+          "id": "evidence-decision-loop",
+          "path": ".claude/skills/evidence-decision-loop/SKILL.md",
+          "blobSha": "db23ec07798195690234ae727937efeef95c2ed5",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "goalfix--claude-skills-goalfix",
+          "path": ".claude/skills/goalfix/SKILL.md",
+          "blobSha": "0084caae13e486c571972fdaedf2f3250fdb2d2e",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "juss-chief-ai",
+          "path": ".claude/skills/juss-chief-ai/SKILL.md",
+          "blobSha": "c4f84915c48e86a45d00c0231563448234994aba",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "playwright-proof",
+          "path": ".claude/skills/playwright-proof/SKILL.md",
+          "blobSha": "ac3f89b450e562e4e0f3897a24cb4aa7063d9a7a",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "proof-led-publishing",
+          "path": ".claude/skills/proof-led-publishing/SKILL.md",
+          "blobSha": "cf1baf9b672dfe7fc550388f60feaaf054d4c094",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "repo-truth",
+          "path": ".claude/skills/repo-truth/SKILL.md",
+          "blobSha": "cd5061021f78b1cdd176bc669ac06bc9577cc3df",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "review-verify-merge",
+          "path": ".claude/skills/review-verify-merge/SKILL.md",
+          "blobSha": "3f42d0159a61c27e0a4a20f8631869ab37e993cd",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "sekret-bip-canon",
+          "path": ".claude/skills/sekret-bip-canon/SKILL.md",
+          "blobSha": "2e1522b1bc503530fdecc908c1601b2f596af36d",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "ultrathink-devil",
+          "path": ".claude/skills/ultrathink-devil/SKILL.md",
+          "blobSha": "cc0c984751e2e7c010c62ed4c817603466448fb8",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "actions-mail-audit",
+          "path": ".github/skills/actions-mail-audit/SKILL.md",
+          "blobSha": "798089692c7642b2ce461f58bb920ffa7d6d4069",
+          "status": "source-present-pending-content-review",
+          "classification": "github-workflow-skill-pending-content-review"
+        },
+        {
+          "id": "gmail-resolve",
+          "path": "skills/gmail-resolve/SKILL.md",
+          "blobSha": "a28f91a596230637ee7b80f9fa1cf56262d3aeba",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-native-skill-pending-content-review"
+        },
+        {
+          "id": "local-80-20",
+          "path": "systems/skills/local-80-20/SKILL.md",
+          "blobSha": "36ff07a75e44caf4b7684e9eddc1e060ea7087e0",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-antiadvice",
+          "path": "systems/skills/local-antiadvice/SKILL.md",
+          "blobSha": "819d8588ba72f435153e135c7a673cd2303ba35d",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-capability-mode-router",
+          "path": "systems/skills/local-capability-mode-router/SKILL.md",
+          "blobSha": "540282c9e07da93faf6e2011ef93b4d52af90c03",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-first-principles",
+          "path": "systems/skills/local-first-principles/SKILL.md",
+          "blobSha": "d6b35d11d03fa6b28c68d3457a27534d08874edd",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-futureyou",
+          "path": "systems/skills/local-futureyou/SKILL.md",
+          "blobSha": "d5350374d0925564ebc84691fc4246efdf608232",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-goalfix",
+          "path": "systems/skills/local-goalfix/SKILL.md",
+          "blobSha": "466854235eeb7a029c3cebe5fa1f38a5f9e2e2fd",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-hormozi",
+          "path": "systems/skills/local-hormozi/SKILL.md",
+          "blobSha": "35fc262a4747b8607cdf250099527dc2e6ab12bf",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-humanize",
+          "path": "systems/skills/local-humanize/SKILL.md",
+          "blobSha": "5fc6166d8090c6ca7feeec9f86f31e39f00090e6",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-intent-repair-reader",
+          "path": "systems/skills/local-intent-repair-reader/SKILL.md",
+          "blobSha": "8d9867abe343c5be5843b84be5ce7b15197670d5",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-minimal-token-protocol",
+          "path": "systems/skills/local-minimal-token-protocol/SKILL.md",
+          "blobSha": "e8c1b42efc8e5b1d2e0170d4bf2372d1875818d5",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-moscow",
+          "path": "systems/skills/local-moscow/SKILL.md",
+          "blobSha": "e3c8f888757002ece60090d7e597f7fa4f3e0703",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-prompts",
+          "path": "systems/skills/local-prompts/SKILL.md",
+          "blobSha": "f552b6b55e6f76e8679418dc45ced323ceb4f9c4",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-regression-stagnation-guard",
+          "path": "systems/skills/local-regression-stagnation-guard/SKILL.md",
+          "blobSha": "a35e5fa4256834231f588589397cf865f74aa092",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-runtime-kernel",
+          "path": "systems/skills/local-runtime-kernel/SKILL.md",
+          "blobSha": "3597261771abac7ebeaab866818cd3a82460bf9e",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-socrates",
+          "path": "systems/skills/local-socrates/SKILL.md",
+          "blobSha": "96db3d9677fa18f82701f2268ce594866c3942d9",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-truth-research-optimizer",
+          "path": "systems/skills/local-truth-research-optimizer/SKILL.md",
+          "blobSha": "66212a0ad9886293846b608d2418f1d21ee6e7e3",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-truthmode",
+          "path": "systems/skills/local-truthmode/SKILL.md",
+          "blobSha": "658accf770e5300da54d13a51cdf30c9def3ac88",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-urlfix",
+          "path": "systems/skills/local-urlfix/SKILL.md",
+          "blobSha": "ff1b93ec08fa1a64707d787d3b0aea3a92601277",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        }
+      ],
+      "lockfiles": [
+        {
+          "path": "skills-lock.json",
+          "blobSha": "8273d840307572bb08eb4c59d0018a8f88a6aa9c",
+          "source": "cloudflare/skills",
+          "lockedPackageCount": 13,
+          "interpretation": "locked external skill references; not proof of runtime installation or activation"
+        }
+      ],
+      "retirementMetadata": [
+        {
+          "id": "local-devil",
+          "path": "systems/skills/local-devil/skill.yaml",
+          "blobSha": "1b2c04c32810747307dea89ab0e9c81b1bfb3d33",
+          "declaredStatus": "retired"
+        },
+        {
+          "id": "local-lean-build-orchestrator",
+          "path": "systems/skills/local-lean-build-orchestrator/skill.yaml",
+          "blobSha": "3b5aada47f761f12702277d7f772f246a2bf6b3c",
+          "declaredStatus": "retired"
+        }
+      ],
+      "inventorySnapshot": {
+        "branch": "main",
+        "commitSha": "c154767b8e570cf50bfb7f5d8d042dbab76d7358",
+        "recursiveTree": true,
+        "treeEntryCount": 3006,
+        "skillFileCount": 57,
+        "skillMetadataCount": 22,
+        "skillFilesByRoot": {
+          ".agents": 22,
+          ".claude": 11,
+          ".github": 1,
+          "skills": 1,
+          "systems": 22
+        },
+        "contentReview": "pending-for-newly-discovered-sources"
+      }
+    },
+    {
+      "repository": "jussray/promptos",
+      "profile": "promptos",
+      "inventoryStatus": "verified-exported-operating-skills",
+      "skillSources": [
+        {
+          "id": "local-build",
+          "path": "systems/skills/local-build/SKILL.md",
+          "blobSha": "70ed7fb5244670e1e7895825ff3e81c6124185e9",
+          "status": "active-export",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-cortex",
+          "path": "systems/skills/local-cortex/SKILL.md",
+          "blobSha": "3cc684afe649e954a5dc82b4f5feb94cb9b5cd93",
+          "status": "active-export",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-socrates",
+          "path": "systems/skills/local-socrates/SKILL.md",
+          "blobSha": "96db3d9677fa18f82701f2268ce594866c3942d9",
+          "status": "question-led-only",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-minimal-token-protocol",
+          "path": "systems/skills/local-minimal-token-protocol/SKILL.md",
+          "blobSha": "e8c1b42efc8e5b1d2e0170d4bf2372d1875818d5",
+          "status": "active-export",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-devil",
+          "path": "systems/skills/local-devil/SKILL.md",
+          "blobSha": "fed9bcc2c1379a674feddfe27b85af9c5d11818c",
+          "status": "retired-export-copy",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-lean-build-orchestrator",
+          "path": "systems/skills/local-lean-build-orchestrator/SKILL.md",
+          "blobSha": "54d912543aa027dc841c530d073f9fb8bbd84471",
+          "status": "retired-export-copy",
+          "classification": "shared-operating-skill-export"
+        }
+      ],
+      "lockfiles": [],
+      "notes": [
+        "systems/EXPORT-INDEX.md describes a 22-skill exported set, while local-cortex says twenty-seven skills; reconcile the inventory count before calling it complete.",
+        "The inspected local-socrates source asks decision-changing questions and does not contain the full Devil steelman procedure.",
+        "The existing PromptOS app registry is catalog-only; proposed app-owned IDs are not verified installed skills."
+      ],
+      "retirementMetadata": [
+        {
+          "id": "local-devil",
+          "path": "systems/skills/local-devil/skill.yaml",
+          "blobSha": "1b2c04c32810747307dea89ab0e9c81b1bfb3d33",
+          "declaredStatus": "retired"
+        },
+        {
+          "id": "local-lean-build-orchestrator",
+          "path": "systems/skills/local-lean-build-orchestrator/skill.yaml",
+          "blobSha": "3b5aada47f761f12702277d7f772f246a2bf6b3c",
+          "declaredStatus": "retired"
+        }
+      ]
+    },
+    {
+      "repository": "jussray/Sekret-Bip",
+      "profile": "sekret-bip",
+      "inventoryStatus": "verified-product-specific-skill-and-lockfile",
+      "skillSources": [
+        {
+          "id": "bip-current-state",
+          "path": ".agents/skills/bip-current-state/SKILL.md",
+          "blobSha": "8c2703ff10116b142b60b12284bd4d5c6d9615ea",
+          "status": "source-present",
+          "classification": "bip-native-founder-operator-skill"
+        }
+      ],
+      "lockfiles": [
+        {
+          "path": "skills-lock.json",
+          "blobSha": "6c105fe753ece0152519c6d11cf9a05d0ec0046a",
+          "source": "supabase/agent-skills",
+          "lockedPackageCount": 2,
+          "interpretation": "locked external skill references; not proof of runtime installation or activation"
+        }
+      ],
+      "notes": [
+        "AGENTS.md explicitly separates FCR governance, Chief orchestration, PromptOS skill ownership, SolContinuity verification, and Se’kret Bip product privacy and safety.",
+        "docs/MCP_SKILL_ROUTING.md is routing policy, not itself a SKILL.md package."
+      ]
+    },
+    {
+      "repository": "jussray/StoryEngine",
+      "profile": "storyengine",
+      "inventoryStatus": "verified-product-and-engineering-skills",
+      "skillSources": [
+        {
+          "id": "makevideo",
+          "path": ".claude/skills/makevideo/SKILL.md",
+          "blobSha": "857134ffca54f93072c0db776e67d32021004e69",
+          "status": "source-present",
+          "classification": "storyengine-native-creator-skill"
+        },
+        {
+          "id": "l99-operator",
+          "path": ".agents/skills/l99-operator/SKILL.md",
+          "blobSha": "f9ade212603dda48ad3a7e08443f438315ec92e7",
+          "status": "source-present",
+          "classification": "storyengine-native-operator-skill"
+        },
+        {
+          "id": "typescript-debugging-chain",
+          "path": "skills/typescript-debugging-chain/SKILL.md",
+          "blobSha": "1f9f00e6c9c995edd84caf0e8a16afe336fe387d",
+          "status": "source-present",
+          "classification": "storyengine-native-engineering-skill"
+        },
+        {
+          "id": "typescript-behavior-tests",
+          "path": "skills/typescript-behavior-tests/SKILL.md",
+          "blobSha": "94f046db610bd99bba3e37866e24f3a824b71201",
+          "status": "active",
+          "classification": "storyengine-native-engineering-skill"
+        },
+        {
+          "id": "local-build",
+          "path": "systems/skills/local-build/SKILL.md",
+          "blobSha": "70ed7fb5244670e1e7895825ff3e81c6124185e9",
+          "status": "shared-export",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-cortex",
+          "path": "systems/skills/local-cortex/SKILL.md",
+          "blobSha": "3cc684afe649e954a5dc82b4f5feb94cb9b5cd93",
+          "status": "shared-export",
+          "classification": "shared-operating-skill-export"
+        }
+      ],
+      "lockfiles": [],
+      "notes": [
+        "AGENTS.md directly references l99-operator and typescript-debugging-chain; this is stronger evidence than code-search results alone."
+      ]
+    },
+    {
+      "repository": "jussray/solcontinuity",
+      "profile": "solcontinuity",
+      "inventoryStatus": "verified-vendor-skill-imports",
+      "skillSources": [
+        {
+          "id": "turnstile-spin",
+          "path": ".agents/skills/turnstile-spin/SKILL.md",
+          "blobSha": "57188f97bbbcf2e4ac498c73b19cfe3022b9d8a7",
+          "status": "external-cloudflare-skill-copy",
+          "classification": "vendor-capability-skill"
+        }
+      ],
+      "lockfiles": [
+        {
+          "path": "skills-lock.json",
+          "blobSha": "8273d840307572bb08eb4c59d0018a8f88a6aa9c",
+          "source": "cloudflare/skills",
+          "lockedPackageCount": 13,
+          "interpretation": "locked external skill references; not proof of runtime installation or activation"
+        }
+      ],
+      "notes": [
+        "systems/live-branding-rule.md is a system instruction, not a skill package.",
+        "No SolContinuity-native domain skill was confirmed in this first source pass."
+      ]
+    },
+    {
+      "repository": "jussray/jbh-private",
+      "profile": "juss-beautiful-hair",
+      "inventoryStatus": "verified-private-operations-skills",
+      "skillSources": [
+        {
+          "id": "juss-beautiful-hair-private",
+          "path": "skills/juss-beautiful-hair-private/SKILL.md",
+          "blobSha": "7e21c0fa9065c6bef6de3fb41dda36a1d323217d",
+          "status": "active",
+          "classification": "jbh-native-private-operator-skill"
+        },
+        {
+          "id": "devil",
+          "path": "skills/devil/SKILL.md",
+          "blobSha": "ece689ea733adc5c883bdf471a54e2f091be17b2",
+          "status": "active",
+          "classification": "jbh-native-founder-skill"
+        },
+        {
+          "id": "sales",
+          "path": "skills/sales/SKILL.md",
+          "blobSha": "7a03afcc0414e183b2475c72dd38f4ac1146439c",
+          "status": "active",
+          "classification": "jbh-native-founder-skill"
+        },
+        {
+          "id": "jbh-private-operator",
+          "path": ".agents/skills/jbh-private-operator/SKILL.md",
+          "blobSha": "8562ee9b3674c3f43e1a4d7222dcceac51708910",
+          "status": "source-present",
+          "classification": "jbh-native-agent-adapter"
+        }
+      ],
+      "lockfiles": [],
+      "notes": [
+        "Juss-beautiful-hair- and jussbeautifulhair-site are separate repositories; the private operator skill is verified in jbh-private, not assumed to be present in the storefront repo."
+      ]
+    },
+    {
+      "repository": "jussray/THINK-TANK",
+      "profile": "think-tank",
+      "inventoryStatus": "verified-recursive-tree-inventory",
+      "skillSources": [
+        {
+          "id": "local-build",
+          "path": "systems/skills/local-build/SKILL.md",
+          "blobSha": "70ed7fb5244670e1e7895825ff3e81c6124185e9",
+          "status": "shared-export",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-cortex",
+          "path": "systems/skills/local-cortex/SKILL.md",
+          "blobSha": "3cc684afe649e954a5dc82b4f5feb94cb9b5cd93",
+          "status": "shared-export",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-80-20",
+          "path": "systems/skills/local-80-20/SKILL.md",
+          "blobSha": "36ff07a75e44caf4b7684e9eddc1e060ea7087e0",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-antiadvice",
+          "path": "systems/skills/local-antiadvice/SKILL.md",
+          "blobSha": "819d8588ba72f435153e135c7a673cd2303ba35d",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-capability-mode-router",
+          "path": "systems/skills/local-capability-mode-router/SKILL.md",
+          "blobSha": "540282c9e07da93faf6e2011ef93b4d52af90c03",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-devil",
+          "path": "systems/skills/local-devil/SKILL.md",
+          "blobSha": "fed9bcc2c1379a674feddfe27b85af9c5d11818c",
+          "status": "retired-export-copy",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-first-principles",
+          "path": "systems/skills/local-first-principles/SKILL.md",
+          "blobSha": "d6b35d11d03fa6b28c68d3457a27534d08874edd",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-futureyou",
+          "path": "systems/skills/local-futureyou/SKILL.md",
+          "blobSha": "d5350374d0925564ebc84691fc4246efdf608232",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-goalfix",
+          "path": "systems/skills/local-goalfix/SKILL.md",
+          "blobSha": "466854235eeb7a029c3cebe5fa1f38a5f9e2e2fd",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-hormozi",
+          "path": "systems/skills/local-hormozi/SKILL.md",
+          "blobSha": "35fc262a4747b8607cdf250099527dc2e6ab12bf",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-humanize",
+          "path": "systems/skills/local-humanize/SKILL.md",
+          "blobSha": "5fc6166d8090c6ca7feeec9f86f31e39f00090e6",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-intent-repair-reader",
+          "path": "systems/skills/local-intent-repair-reader/SKILL.md",
+          "blobSha": "8d9867abe343c5be5843b84be5ce7b15197670d5",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-lean-build-orchestrator",
+          "path": "systems/skills/local-lean-build-orchestrator/SKILL.md",
+          "blobSha": "54d912543aa027dc841c530d073f9fb8bbd84471",
+          "status": "retired-export-copy",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-minimal-token-protocol",
+          "path": "systems/skills/local-minimal-token-protocol/SKILL.md",
+          "blobSha": "e8c1b42efc8e5b1d2e0170d4bf2372d1875818d5",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-moscow",
+          "path": "systems/skills/local-moscow/SKILL.md",
+          "blobSha": "e3c8f888757002ece60090d7e597f7fa4f3e0703",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-prompts",
+          "path": "systems/skills/local-prompts/SKILL.md",
+          "blobSha": "f552b6b55e6f76e8679418dc45ced323ceb4f9c4",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-regression-stagnation-guard",
+          "path": "systems/skills/local-regression-stagnation-guard/SKILL.md",
+          "blobSha": "a35e5fa4256834231f588589397cf865f74aa092",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-runtime-kernel",
+          "path": "systems/skills/local-runtime-kernel/SKILL.md",
+          "blobSha": "3597261771abac7ebeaab866818cd3a82460bf9e",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-socrates",
+          "path": "systems/skills/local-socrates/SKILL.md",
+          "blobSha": "96db3d9677fa18f82701f2268ce594866c3942d9",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-truth-research-optimizer",
+          "path": "systems/skills/local-truth-research-optimizer/SKILL.md",
+          "blobSha": "66212a0ad9886293846b608d2418f1d21ee6e7e3",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-truthmode",
+          "path": "systems/skills/local-truthmode/SKILL.md",
+          "blobSha": "658accf770e5300da54d13a51cdf30c9def3ac88",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-urlfix",
+          "path": "systems/skills/local-urlfix/SKILL.md",
+          "blobSha": "ff1b93ec08fa1a64707d787d3b0aea3a92601277",
+          "status": "shared-export-pending-canonical-status",
+          "classification": "shared-operating-skill-export"
+        }
+      ],
+      "lockfiles": [],
+      "notes": [
+        "No Think Tank-specific SKILL.md package was confirmed in the first search pass; AGENTS.md contains product operating instructions.",
+        "Recursive main tree confirms 22 SKILL.md files and 22 matching skill.yaml files. local-cortex describes a 27-skill logical dispatch roster; EXPORT-INDEX documents 22 packaged skill exports. These are different counting scopes, not yet evidence of five missing package files."
+      ],
+      "inventorySnapshot": {
+        "branch": "main",
+        "commitSha": "3a1a4f2cd8dbb06a6c399b3345da93747984e7a6",
+        "recursiveTree": true,
+        "treeEntryCount": 332,
+        "skillFileCount": 22,
+        "skillMetadataCount": 22,
+        "skillFilesByRoot": {
+          "systems": 22
+        },
+        "contentReview": "pending-for-newly-discovered-sources"
+      }
+    },
+    {
+      "repository": "jussray/truth-weaver",
+      "profile": "truth-weaver",
+      "inventoryStatus": "search-index-no-skill-match",
+      "skillSources": [],
+      "lockfiles": [],
+      "notes": [
+        "AGENTS.md was inspected; no direct SKILL.md references were found in the inspected excerpt. Absence is not established."
+      ]
+    },
+    {
+      "repository": "jussray/JussPay",
+      "profile": "juss-pay",
+      "inventoryStatus": "search-index-no-skill-match",
+      "skillSources": [],
+      "lockfiles": [],
+      "notes": [
+        "No indexed SKILL.md match or AGENTS.md at the checked path in this pass. Repository tree and alternate instruction formats remain to be inspected."
+      ]
+    },
+    {
+      "repository": "jussray/Juss-beautiful-hair-",
+      "profile": "juss-beautiful-hair-main",
+      "inventoryStatus": "search-index-no-skill-match",
+      "skillSources": [],
+      "lockfiles": [],
+      "notes": [
+        "Private app repository is distinct from jbh-private and jussbeautifulhair-site; no indexed SKILL.md match in this pass."
+      ]
+    },
+    {
+      "repository": "jussray/jussbeautifulhair-site",
+      "profile": "juss-beautiful-hair-storefront",
+      "inventoryStatus": "search-index-no-skill-match",
+      "skillSources": [],
+      "lockfiles": [],
+      "notes": [
+        "No indexed SKILL.md match in this pass; storefront agent instructions and other skill formats remain to be inspected."
+      ]
+    },
+    {
+      "repository": "jussray/sync-party-game",
+      "profile": "sync-party-game",
+      "inventoryStatus": "verified-recursive-tree-no-native-skill-package-capabilities-mapped",
+      "skillSources": [],
+      "lockfiles": [],
+      "notes": [
+        "README and AGENTS define SYNC as an independent game authority; FCR observes privacy-safe evidence only.",
+        "discovery/capabilities.json still declares verifiedCapabilities as an empty array; capability evidence here is repository-source inspection, not a promoted runtime discovery claim."
+      ],
+      "sourceCommit": "ed90db9ea3d25beee95744ce3438ff7e7e79c157",
+      "capabilityEvidence": [
+        {
+          "id": "room-state-authority",
+          "status": "source-verified-capability-not-installed-skill",
+          "evidence": [
+            "src/game.js",
+            "AGENTS.md"
+          ],
+          "summary": "GameRoom/Durable Object owns multiplayer room state and enforces host, phase, choice and round rules."
+        },
+        {
+          "id": "private-choice-reveal",
+          "status": "source-verified-capability-not-installed-skill",
+          "evidence": [
+            "src/game.js",
+            "test/game.test.mjs"
+          ],
+          "summary": "Choices stay private through locked phase and reveal only after the server-controlled reveal transition."
+        },
+        {
+          "id": "multiplayer-reconnect",
+          "status": "source-verified-capability-not-installed-skill",
+          "evidence": [
+            "README.md",
+            "e2e/multiplayer.spec.js"
+          ],
+          "summary": "Product contract includes player identity separate from connection identity and reconnect after refresh/drop."
+        },
+        {
+          "id": "privacy-safe-leaderboard",
+          "status": "source-verified-capability-not-installed-skill",
+          "evidence": [
+            "src/leaderboard.js"
+          ],
+          "summary": "Public leaderboard excludes names, room codes, player IDs, answers, tokens and exact timestamps."
+        }
+      ],
+      "evidenceFiles": [
+        {
+          "path": "AGENTS.md",
+          "blobSha": "1bfaee2b794868e1f86ce49e591640fe5eb1f882"
+        },
+        {
+          "path": "README.md",
+          "blobSha": "ef45b96ff8fcdd923b977864489a167d592f3ba7"
+        },
+        {
+          "path": "src/game.js",
+          "blobSha": "23901cc2c725409d7882c71d4f4897dcc9584580"
+        },
+        {
+          "path": "src/leaderboard.js",
+          "blobSha": "d7fbce487f45de0c2a1407c37de251dec8b648cd"
+        },
+        {
+          "path": "test/game.test.mjs",
+          "blobSha": "29a8a28fa405e29e12936d736c02811b91274fa2"
+        },
+        {
+          "path": "e2e/multiplayer.spec.js",
+          "blobSha": "cf7e5de510ad2bcb5dc6cf580b7763655586f7f1"
+        }
+      ]
+    },
+    {
+      "repository": "jussray/chatQuest",
+      "profile": "chatquest",
+      "inventoryStatus": "verified-recursive-tree-no-native-skill-package-capabilities-mapped",
+      "skillSources": [],
+      "lockfiles": [],
+      "notes": [
+        "ChatQuest is a private concept preview with simulated play, not a live multiplayer service.",
+        "Guardian switches in the UI are local demonstration controls, not authenticated or server-enforced parental controls."
+      ],
+      "sourceCommit": "99db2095746a71d3cdf17f7c5c4c9b3aa4639439",
+      "capabilityEvidence": [
+        {
+          "id": "guardian-room-authorization",
+          "status": "source-verified-capability-not-installed-skill",
+          "evidence": [
+            "src/room-rules.mjs",
+            "tests/room-rules.test.mjs"
+          ],
+          "summary": "Pure room rules require guardian approval and approved membership; this is not yet a deployed authenticated guardian service."
+        },
+        {
+          "id": "preset-message-safety",
+          "status": "source-verified-capability-not-installed-skill",
+          "evidence": [
+            "src/room-rules.mjs",
+            "tests/room-rules.test.mjs"
+          ],
+          "summary": "Room actions accept only fixed preset phrases, reject unapproved members and locked rooms."
+        },
+        {
+          "id": "prototype-safety-boundary",
+          "status": "source-verified-capability-not-installed-skill",
+          "evidence": [
+            "index.html",
+            "tests/prototype.test.mjs"
+          ],
+          "summary": "UI explicitly labels simulated play and disables live network multiplayer, free-text chat, child accounts and external AI calls."
+        }
+      ],
+      "evidenceFiles": [
+        {
+          "path": "README.md",
+          "blobSha": "87339b0924755e5255ddd30e4a9f2b3ab7166d91"
+        },
+        {
+          "path": "index.html",
+          "blobSha": "9b45f55822100aeeb9f8c3fc663b02b2e4ffa9c5"
+        },
+        {
+          "path": "src/room-rules.mjs",
+          "blobSha": "18fd2661e01de7390eb233706219627ef242453a"
+        },
+        {
+          "path": "tests/room-rules.test.mjs",
+          "blobSha": "760aece55f097723f054fe966adbd143cf02d952"
+        },
+        {
+          "path": "tests/prototype.test.mjs",
+          "blobSha": "47739f89717ac85be452b5475c6f37ae85f6e0ec"
+        },
+        {
+          "path": "tests/browser.test.mjs",
+          "blobSha": "03317f580eea2105f9f76b27202d1076ea88825f"
+        }
+      ]
+    },
+    {
+      "repository": "jussray/jussray-bip-and-seek",
+      "profile": "bip-and-seek",
+      "inventoryStatus": "verified-recursive-tree-no-native-skill-package-capabilities-mapped",
+      "skillSources": [],
+      "lockfiles": [],
+      "notes": [
+        "The Roblox experience is an independent codebase and remains distinct from the Games Hub website.",
+        "README lists Studio/runtime launch gates; source presence does not establish a public launch or verified live Studio pass."
+      ],
+      "sourceCommit": "5c9c3d16cc92e76cc9661b65b3233b6ed71eacab",
+      "capabilityEvidence": [
+        {
+          "id": "private-player-assignment",
+          "status": "source-verified-capability-not-installed-skill",
+          "evidence": [
+            "src/server/BipPlacer.luau",
+            "src/server/init.server.luau"
+          ],
+          "summary": "Server assigns a per-player hiding spot and sends only that player's assignment to their client."
+        },
+        {
+          "id": "server-validated-rewards",
+          "status": "source-verified-capability-not-installed-skill",
+          "evidence": [
+            "src/server/RewardService.luau"
+          ],
+          "summary": "Server validates round ID, assigned spot, timer, duplicate find state and distance before awarding rewards."
+        },
+        {
+          "id": "progression-persistence",
+          "status": "source-verified-capability-not-installed-skill",
+          "evidence": [
+            "src/server/RewardService.luau",
+            "src/server/DataStore.luau",
+            "README.md"
+          ],
+          "summary": "Server owns coins, streaks, finds, Bip Book, cosmetics and retrying profile persistence."
+        }
+      ],
+      "evidenceFiles": [
+        {
+          "path": "README.md",
+          "blobSha": "fb30204751929ca24bfe09dd0f8285ce1c0a786f"
+        },
+        {
+          "path": "src/server/init.server.luau",
+          "blobSha": "f49759eb695023affb336a30fba8df2d5480f34d"
+        },
+        {
+          "path": "src/server/BipPlacer.luau",
+          "blobSha": "93754e0551a2577c782cf9c204dfe1fc48bd8b79"
+        },
+        {
+          "path": "src/server/RewardService.luau",
+          "blobSha": "9404cab3b381f2531f893ec6fc8eac15850abac7"
+        },
+        {
+          "path": "src/server/DataStore.luau",
+          "blobSha": "4fcaaa51d67fda1a38d118b0c7f96a61227cd631"
+        },
+        {
+          "path": "src/shared/Config.luau",
+          "blobSha": "49c3a208c4f122333b75bc53adc86ea0035b7801"
+        }
+      ]
+    },
+    {
+      "repository": "jussray/LUMORA",
+      "profile": "lumora",
+      "inventoryStatus": "verified-recursive-tree-no-native-skill-package-capabilities-mapped",
+      "skillSources": [],
+      "lockfiles": [],
+      "notes": [
+        "Trust and Delivery marks design adopted and integration unverified.",
+        "Current index.html is explicitly a prototype, not production architecture; browser proof and engine benchmark remain open."
+      ],
+      "sourceCommit": "51d35db03a6460c452a581c899d131a6082d83be",
+      "capabilityEvidence": [
+        {
+          "id": "learning-progression",
+          "status": "design-verified-capability-not-installed-skill",
+          "evidence": [
+            "docs/TRUST_AND_DELIVERY.md",
+            "README.md"
+          ],
+          "summary": "LUMORA owns learning progression; current prototype demonstrates tracing letters and numbers with local stars/progress."
+        },
+        {
+          "id": "guardian-safety-boundary",
+          "status": "design-verified-capability-not-installed-skill",
+          "evidence": [
+            "docs/TRUST_AND_DELIVERY.md",
+            "index.html"
+          ],
+          "summary": "Single-player local play is default; multiplayer, chat, profiles and online rooms are disabled in the current prototype."
+        },
+        {
+          "id": "single-player-runtime",
+          "status": "prototype-source-verified-not-production",
+          "evidence": [
+            "index.html",
+            "docs/TRUST_AND_DELIVERY.md"
+          ],
+          "summary": "Current HTML prototype has local movement and tracing; engine selection and production migration remain unverified."
+        }
+      ],
+      "evidenceFiles": [
+        {
+          "path": "README.md",
+          "blobSha": "3dc6ffddd880cd6e3ff575bbdb87303d9c936675"
+        },
+        {
+          "path": "docs/TRUST_AND_DELIVERY.md",
+          "blobSha": "4e304db96393cb22c15d9fa8416a43dfbc3bf363"
+        },
+        {
+          "path": "index.html",
+          "blobSha": "a12c6fb795b354e7f583c2676476354144fd1ecf"
+        },
+        {
+          "path": ".control-room/model-capabilities.v1.json",
+          "blobSha": "01096fe1c70b8cfb60d33d5e8ff59575511f2727"
+        }
+      ]
+    },
+    {
+      "repository": "jussray/juss-protect-me",
+      "profile": "protect-me-model-one",
+      "inventoryStatus": "verified-recursive-tree-inventory-pending-content-review",
+      "skillSources": [
+        {
+          "id": "medusa",
+          "path": ".claude/skills/medusa/SKILL.md",
+          "blobSha": "7cef0c2d53e7cf6f189b395e7462d98f4e01c9f1",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        }
+      ],
+      "lockfiles": [],
+      "notes": [
+        "Protect Me Model One is outside the initial 12-profile manifest; include it in the next portfolio pass.",
+        "Added as distinct PromptOS app profiles. Skill ownership remains proposed until each source file's full contract, active state, and app runtime integration are verified."
+      ],
+      "inventorySnapshot": {
+        "branch": "main",
+        "commitSha": "2e19a76f7cac59093f1ba3dde4bdf7b3e0591e41",
+        "recursiveTree": true,
+        "treeEntryCount": 74,
+        "skillFileCount": 1,
+        "skillMetadataCount": 0,
+        "skillFilesByRoot": {
+          ".claude": 1
+        },
+        "contentReview": "pending-for-newly-discovered-sources"
+      }
+    },
+    {
+      "repository": "jussray/juss-protect-me-2",
+      "profile": "protect-me-model-two",
+      "inventoryStatus": "verified-recursive-tree-inventory-pending-content-review",
+      "skillSources": [
+        {
+          "id": "medusa",
+          "path": ".claude/skills/medusa/SKILL.md",
+          "blobSha": "7cef0c2d53e7cf6f189b395e7462d98f4e01c9f1",
+          "status": "source-present-pending-content-review",
+          "classification": "claude-agent-adapter-skill"
+        },
+        {
+          "id": "protect-me-contract",
+          "path": "contract/SKILL.md",
+          "blobSha": "589248707d32c1fdd0c9cf617e76b4eafcb0dbac",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-skill-source-pending-review"
+        },
+        {
+          "id": "protect-me-juss-os-profile",
+          "path": "contract/profiles/juss-os/SKILL.md",
+          "blobSha": "f670131625d7c4fe2e3a226a2477ad88117b250c",
+          "status": "source-present-pending-content-review",
+          "classification": "repository-skill-source-pending-review"
+        }
+      ],
+      "lockfiles": [],
+      "notes": [
+        "Protect Me Model Two is outside the initial 12-profile manifest; include it in the next portfolio pass.",
+        "Added as distinct PromptOS app profiles. Skill ownership remains proposed until each source file's full contract, active state, and app runtime integration are verified."
+      ],
+      "inventorySnapshot": {
+        "branch": "main",
+        "commitSha": "8585474f689f03398266a97703c32fdec02cd7de",
+        "recursiveTree": true,
+        "treeEntryCount": 111,
+        "skillFileCount": 3,
+        "skillMetadataCount": 0,
+        "skillFilesByRoot": {
+          ".claude": 1,
+          "contract": 2
+        },
+        "contentReview": "pending-for-newly-discovered-sources"
+      }
+    },
+    {
+      "profile": "drift",
+      "repository": null,
+      "inventoryStatus": "unresolved-repository",
+      "skillSources": [],
+      "lockfiles": [],
+      "notes": [
+        "DRIFT's authoritative repository has not been identified; no repository was guessed."
+      ]
+    },
+    {
+      "profile": "games-hub",
+      "repository": "jussray/jussray",
+      "inventoryStatus": "verified-canonical-hub-workspace-and-43-skill-files-no-game-specific-package",
+      "skillSources": [
+        {
+          "id": "futureyou-me-v10",
+          "path": ".agents/skills/futureyou-me-v10/SKILL.md",
+          "blobSha": "f64ff71a098e85dccf77bb025be59c06af8dc552",
+          "status": "installed-repository-discovery",
+          "classification": "jussco-workspace-repository-operator"
+        },
+        {
+          "id": "goalfix",
+          "path": ".agents/skills/goalfix/SKILL.md",
+          "blobSha": "4329e410995efca12b40a8e2b29f9b93a805b434",
+          "status": "installed-repository-discovery",
+          "classification": "jussco-workspace-repository-operator"
+        },
+        {
+          "id": "godmode-devil-ultrathink",
+          "path": ".agents/skills/godmode-devil-ultrathink/SKILL.md",
+          "blobSha": "0be3ce5dc4ce3176b79b3a7f0174c9c83fde7723",
+          "status": "installed-repository-discovery",
+          "classification": "jussco-workspace-repository-operator"
+        },
+        {
+          "id": "juss-os",
+          "path": ".agents/skills/juss-os/SKILL.md",
+          "blobSha": "3379c2cb0f6d17875d153612c8fedff8b9b508d9",
+          "status": "installed-repository-discovery",
+          "classification": "jussco-workspace-repository-operator"
+        },
+        {
+          "id": "portfolio-bottleneck-finder",
+          "path": ".agents/skills/portfolio-bottleneck-finder/SKILL.md",
+          "blobSha": "8d0afb9a9d8dece7d4c76c5d78b80c5457f491a9",
+          "status": "installed-repository-discovery",
+          "classification": "jussco-workspace-repository-operator"
+        },
+        {
+          "id": "medusa",
+          "path": ".claude/skills/juss-authored/medusa/SKILL.md",
+          "blobSha": "12e1314e1f6eb177378f9628896e75fb373e119a",
+          "status": "present-not-auto-discovered-by-codex",
+          "classification": "workspace-security-assessment-not-codex-discovered"
+        },
+        {
+          "id": "confess",
+          "path": "skills/juss-authored/confess/SKILL.md",
+          "blobSha": "015548c61e90afe74997630754e2eccabe674cc9",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "chatgpt-openai-developers-zapier-bridge",
+          "path": "skills/juss-authored/fcr-set/ai-skills/chatgpt-openai-developers-zapier-bridge/SKILL.md",
+          "blobSha": "4be19d0271059f13bcde4437b79d2bd5f7376de6",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "claude-zapier-founder-operator",
+          "path": "skills/juss-authored/fcr-set/ai-skills/claude-zapier-founder-operator/SKILL.md",
+          "blobSha": "be2474199c8c170a3fe3489f8926d856bce8fa6a",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "fact-check-every-claim",
+          "path": "skills/juss-authored/fcr-set/ai-skills/fact-check-every-claim/SKILL.md",
+          "blobSha": "2dab4103ee9352040c16702e6c16d62c65d0d22a",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "goalfix",
+          "path": "skills/juss-authored/fcr-set/ai-skills/goalfix/SKILL.md",
+          "blobSha": "6e48d37f553923209a6c2794812ee4473f5e2b75",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "juss-flow-launch-loop",
+          "path": "skills/juss-authored/fcr-set/ai-skills/juss-flow-launch-loop/SKILL.md",
+          "blobSha": "6c62585eb7525e3c408e4e85f3c2e9ac6804e4cf",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "juss-founder-os",
+          "path": "skills/juss-authored/fcr-set/ai-skills/juss-founder-os/SKILL.md",
+          "blobSha": "30a9f25ac10b689294ade7330e8bc1d881a15df4",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "truth-decay-audit",
+          "path": "skills/juss-authored/fcr-set/ai-skills/truth-decay-audit/SKILL.md",
+          "blobSha": "741d77e918c081293800e3db75a87342d6b6ed8e",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "ultrathink-devil",
+          "path": "skills/juss-authored/fcr-set/ai-skills/ultrathink-devil/SKILL.md",
+          "blobSha": "6171bf49400e8ad8aa2ca0d743bde03075e09248",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "unified-growth-inbox",
+          "path": "skills/juss-authored/fcr-set/ai-skills/unified-growth-inbox/SKILL.md",
+          "blobSha": "d35cd2234d519b81dac198dc5ddb71bff6cd42d8",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "devil",
+          "path": "skills/juss-authored/fcr-set/skills/devil/SKILL.md",
+          "blobSha": "602e27b89ecfc2ce279bea416dd0b6eb20fbf59c",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "fact-check-every-claim",
+          "path": "skills/juss-authored/fcr-set/skills/fact-check-every-claim/SKILL.md",
+          "blobSha": "95dcbe64d998f1494455ad0be4e830b383080bef",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "outcome-first",
+          "path": "skills/juss-authored/fcr-set/skills/outcome-first/SKILL.md",
+          "blobSha": "b19d58afa39dcaa53e97243c684fcaaf4e0e289a",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "portfolio-control-plane",
+          "path": "skills/juss-authored/fcr-set/skills/portfolio-control-plane/SKILL.md",
+          "blobSha": "9300fe845d85b764f1c94fedcd1768123350de16",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "product-design-gate",
+          "path": "skills/juss-authored/fcr-set/skills/product-design-gate/SKILL.md",
+          "blobSha": "3b0eb0ad4eb3ae331022d7e1714b595d5ad7ffb1",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "sales",
+          "path": "skills/juss-authored/fcr-set/skills/sales/SKILL.md",
+          "blobSha": "df6244dfbbc7f0966f230334ceec1df38624223f",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "typescript-audit",
+          "path": "skills/juss-authored/fcr-set/skills/typescript-audit/SKILL.md",
+          "blobSha": "124fe6e915915bb5546e7519849d78ad57d0f5f9",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "typescript-behavior-tests",
+          "path": "skills/juss-authored/fcr-set/skills/typescript-behavior-tests/SKILL.md",
+          "blobSha": "1a94d238fc03f2a92cecdbfc1e4218a9e06af1b3",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "typescript-minimal-patch",
+          "path": "skills/juss-authored/fcr-set/skills/typescript-minimal-patch/SKILL.md",
+          "blobSha": "c560047b877a93ac295f7607edab05d74b4d1259",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "typescript-root-cause-debugger",
+          "path": "skills/juss-authored/fcr-set/skills/typescript-root-cause-debugger/SKILL.md",
+          "blobSha": "f70020cb1a3f6467bd079918562d7c0cd1f361d1",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "typescript-strict-review",
+          "path": "skills/juss-authored/fcr-set/skills/typescript-strict-review/SKILL.md",
+          "blobSha": "b30eff6190a51c3bfa7e02124bcece80af855404",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "ultrathink-devil",
+          "path": "skills/juss-authored/fcr-set/skills/ultrathink-devil/SKILL.md",
+          "blobSha": "076575fb2fe0614a6b26fd5c2c287870fd2b81c1",
+          "status": "inherited-fcr-export-reference-only",
+          "classification": "fcr-owned-export-not-games-hub-owned"
+        },
+        {
+          "id": "founder-action-implant-verify",
+          "path": "skills/juss-authored/founder-action-implant-verify/SKILL.md",
+          "blobSha": "ca09aa8613df2229abe18c667d49c9d99a0f0f31",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "futureyou-me-v10",
+          "path": "skills/juss-authored/futureyou-me-v10/SKILL.md",
+          "blobSha": "f64ff71a098e85dccf77bb025be59c06af8dc552",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "goalfix",
+          "path": "skills/juss-authored/goalfix/SKILL.md",
+          "blobSha": "4329e410995efca12b40a8e2b29f9b93a805b434",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "godmode-devil-ultrathink",
+          "path": "skills/juss-authored/godmode-devil-ultrathink/SKILL.md",
+          "blobSha": "0be3ce5dc4ce3176b79b3a7f0174c9c83fde7723",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "godmode",
+          "path": "skills/juss-authored/godmode/SKILL.md",
+          "blobSha": "7e82c1972dda904ce7c752feb48b6bc20a66f196",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "juss-af-skills-pack",
+          "path": "skills/juss-authored/juss-af-skills-pack/SKILL.md",
+          "blobSha": "d29849ef773c0cb31af062b5e121fe1f2f5289ec",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "juss-command-codex",
+          "path": "skills/juss-authored/juss-command-codex/SKILL.md",
+          "blobSha": "baa40db798212adbb1c20645b416118eac6bd302",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "juss-os",
+          "path": "skills/juss-authored/juss-os/SKILL.md",
+          "blobSha": "3379c2cb0f6d17875d153612c8fedff8b9b508d9",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "l99-v21-transactional-authority",
+          "path": "skills/juss-authored/l99-v21-transactional-authority/SKILL.md",
+          "blobSha": "616751d73690cea014f4ad1764283c5543e2c4d9",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "patch-implant-verify",
+          "path": "skills/juss-authored/patch-implant-verify/SKILL.md",
+          "blobSha": "7aa0eafca9cf554c800554aa7b678b9fcaf66bf4",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "reasoning-stack",
+          "path": "skills/juss-authored/reasoning-stack/SKILL.md",
+          "blobSha": "61c90f7b957143b8a7743770c17dea2accf69517",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "runtime-kernel",
+          "path": "skills/juss-authored/runtime-kernel/SKILL.md",
+          "blobSha": "8509c41de017a2f63fec81ad86143059fa8d9aad",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "sauce-guard",
+          "path": "skills/juss-authored/sauce-guard/SKILL.md",
+          "blobSha": "15ea6b722c6b8fe7976c9f70269b3f930a914527",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "truth-decay",
+          "path": "skills/juss-authored/truth-decay/SKILL.md",
+          "blobSha": "d70ed70a55fd9e77bb02ebf0670afa12c0d4c72b",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        },
+        {
+          "id": "truthmode",
+          "path": "skills/juss-authored/truthmode/SKILL.md",
+          "blobSha": "a5ac55da55911cadc05640fefce0d805dae37f5c",
+          "status": "installed-in-claude-skill-path",
+          "classification": "jussco-shared-founder-operator"
+        }
+      ],
+      "evidence": {
+        "commit": "14f8da150cf88079f335bb780cba334403e8cd67",
+        "files": [
+          {
+            "path": "AGENTS.md",
+            "blobSha": "84a07154697564e158370dc5879a4a59079acce3"
+          },
+          {
+            "path": "CLAUDE.md",
+            "blobSha": "bce746aaff597d6a307f68c008fe516504bd10fb"
+          },
+          {
+            "path": "site/games/index.html",
+            "blobSha": "dbcf00f933fe5bee5251c66b3ac9ac06557c4958"
+          },
+          {
+            "path": "wrangler.games.jsonc",
+            "blobSha": "1054786e2bed421016c2f16be35716d6b60cd7e2"
+          }
+        ],
+        "runtime": {
+          "domain": "https://games.jussco.company/",
+          "sourcePath": "site/games/",
+          "worker": "jussco-games",
+          "deploymentConfig": "wrangler.games.jsonc",
+          "mainSiteWorker": "jussray"
+        },
+        "classification": "Juss & Co. product hub; sibling game repositories remain independent codebases and identities",
+        "treeInventory": {
+          "commit": "14f8da150cf88079f335bb780cba334403e8cd67",
+          "recursive": true,
+          "truncated": false,
+          "totalPaths": 350,
+          "skillFileCount": 43,
+          "gameScopedSkillFileCount": 0,
+          "codexDiscoveryFiles": 5,
+          "claudeConfiguredSkillPathFiles": 37,
+          "codexNotAutoDiscoveredClaudeFiles": 1,
+          "fcrOwnedReferenceExports": 21,
+          "sharedFounderOperatorExports": 16
+        }
+      },
+      "notes": [
+        "AGENTS.md identifies this repository as the public Juss & Co. site and Cloudflare Worker configuration, not sibling product backends.",
+        "CLAUDE.md confirms SYNC, LUMORA, ChatQuest, Bip & Seek, Jungle Jinx and Last Laugh belong on site/games/; only SYNC is live and the others retain in-development/prototype labels with no public play link.",
+        "site/games/index.html identifies Juss & Co. Games and canonical https://games.jussco.company/.",
+        "The recursive main tree at the pinned commit contains 43 SKILL.md files, but none is under site/games/. These are workspace-level operator skills, Claude skill-path exports, or FCR reference exports, not Games Hub product skills.",
+        "The five .agents/skills files are Codex repository-discovery skills. The single .claude/skills Medusa file is explicitly not auto-discovered by Codex. The skills/juss-authored path is configured in .claude/settings.json; its fcr-set subtree remains FCR-owned reference material.",
+        "The four Games Hub owned skill IDs remain proposed capabilities only until game-hub-specific source contracts and runtime activation are verified."
+      ]
+    }
+  ],
+  "retirementReview": {
+    "localDevil": {
+      "packageId": "local-devil",
+      "status": "retired-as-a-separate-shared-operating-skill",
+      "rationaleRecordedInMetadata": "Consolidated to reduce duplicate discovery; metadata says the steelman method was preserved in local-socrates.",
+      "finding": "The inspected local-socrates source is question-led and does not contain the full Devil steelman procedure. /devil nevertheless remains active through FCR skills/devil, JBH skills/devil, and ULTRATHINK godmode-devil-ultrathink. Retire only the local-devil package identity, not the command or capability.",
+      "doNotInfer": "Do not infer that the /devil command or capability is globally retired."
+    },
+    "localLeanBuildOrchestrator": {
+      "packageId": "local-lean-build-orchestrator",
+      "status": "retired-as-a-separate-shared-operating-skill",
+      "rationaleRecordedInMetadata": "Incremental grind mechanics merged into local-build; token-economy rules live in local-minimal-token-protocol.",
+      "finding": "The inspected local-build contains the TODO ledger, smallest-increment workflow, immediate tests, two-failure stop rule, commit checkpoints and token-budget tiers. local-minimal-token-protocol contains the token-economy rules.",
+      "doNotInfer": "Do not reactivate the retired package merely because its exported SKILL.md file remains in repositories."
+    }
+  },
+  "knownGaps": [
+    "Repository instructions and agent adapters may reference skill files missed by code search; follow those references before marking a repository complete.",
+    "DRIFT repository remains unresolved.",
+    "Confirm whether the canonical workspace's 27 logical dispatch roles map to the 22 packaged SKILL.md exports; current repository evidence supports different counting scopes, not five missing skill files.",
+    "FCR and Chief recursive inventories are complete at recorded main SHAs, but most newly discovered skill contents and runtime activation still need review; other portfolio repositories remain incomplete.",
+    "Games Hub and its four independent game codebases have no native SKILL.md packages in the audited main trees. Their source-verified capabilities are mapped to proposed, app-owned skill IDs in PromptOS; none is marked installed or runtime-activated. SYNC discovery capabilities remain draft with an empty verifiedCapabilities list; ChatQuest is a private simulated prototype; LUMORA integration and runtime remain unverified."
+  ],
+  "governance": {
+    "owner": "Juss",
+    "authorityRepository": "jussray/founder-control-room",
+    "inheritanceContract": {
+      "path": "config/founder-intelligence.inheritance.json",
+      "blobSha": "204c3ffee55d6a0878559f59b926e50a74b6d625"
+    },
+    "skillSourceManifest": {
+      "path": "src/lib/fcrSkillSourceManifest.ts",
+      "blobSha": "9b47124c1cd62d434e599c57b2df9efe963e49bc",
+      "contract": "juss/fcr-skill-source-manifest@v1",
+      "behavior": "Discovers founder-owned skill files under the configured FCR skills root, hashes source, records status/scope/owner, and exposes prompt/resource references to FCR and Chief while tool exposure remains false."
+    },
+    "externalSkillIntake": {
+      "path": "src/lib/externalSkillIntake.ts",
+      "blobSha": "e4d22a6c248445469103f8204efd7ed07202a3d4",
+      "behavior": "Candidate discovery only; external skills remain QUARANTINED with executionAllowed false until pinned revision, license, security, sandbox, compatibility, and founder-approval gates pass."
+    },
+    "externalSecurityCatalog": {
+      "path": "src/founder-os-lab/externalSecuritySkillCatalog.ts",
+      "blobSha": "289d609b5d3d8cff1d104ad1cb81a55507c63034",
+      "behavior": "Read-only documentation/provenance catalog; execution disabled, auto-fetch disabled, and auto-handoff disabled."
+    },
+    "promptosBoundary": "PromptOS owns catalog and compatibility resolution only. It must not create a competing approval, installation, execution, or distribution authority."
+  }
+}

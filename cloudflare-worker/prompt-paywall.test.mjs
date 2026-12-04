@@ -357,3 +357,32 @@ test('server advanced builder preserves legacy output for all supported pack and
     }
   }
 });
+
+test('legacy quick library is protected and returns only requested canonical versions',async()=>{
+  const token=await jwt(),enabled={...env,PROMPTOS_PAID_CATALOG_ENABLED:'true'};
+  const call=(path,method,body)=>worker.fetch(new Request('https://promptos.example'+path,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})}),enabled);
+  upstream=[];
+  assert.equal((await call('/prompts/quick','GET')).status,402);
+  upstream=[{product:'promptos',entitlements:['promptos.personal_prompts'],until:now()+1000}];
+  const listed=await call('/prompts/quick?limit=2','GET');
+  assert.equal(listed.status,200);
+  const page=await listed.json();
+  assert.equal(page.recipes.length,2);
+  assert(page.total>=2);
+  const recipe=page.recipes[0];
+  assert(!Object.hasOwn(recipe,'versions'));
+  const platform=recipe.platforms[0];
+  const result=await call('/prompts/quick/open','POST',{id:recipe.id,platform});
+  assert.equal(result.status,200);
+  assert.equal(typeof (await result.json()).versions[platform],'string');
+  assert.equal((await call('/prompts/quick/open','POST',{id:recipe.id,platform:'__proto__'})).status,400);
+  upstream=[];
+  assert.equal((await call('/prompts/quick/open','POST',{id:recipe.id,platform})).status,402);
+});
+
+test('main state secret-scanning rules also protect direct account storage writes',async()=>{
+  const {validLibrary}=await import('./private-library.mjs');
+  const p={id:'c_fixture',title:'Fixture',sub:'',cat:'coding',platforms:['chatgpt'],body:'API_KEY=real-value',ts:1,emoji:'✨'};
+  assert.equal(validLibrary({revision:0,prompts:[p]}),false);
+  assert.equal(validLibrary({revision:0,prompts:[{...p,body:'API_KEY=[PASTE HERE]'}]}),true);
+});

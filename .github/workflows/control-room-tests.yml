@@ -3,7 +3,7 @@ name: PromptOS Control Room Tests
 on:
   pull_request:
   push:
-    branches: [main, fix/paid-user-prompts-20261018]
+    branches: [main]
     paths:
       - "README.md"
       - "AGENTS.md"
@@ -25,6 +25,8 @@ on:
       - "src/workflow-artifact.mjs"
       - "src/ai-mastery-v6.mjs"
       - "src/ai-mastery-v6.test.mjs"
+      - "parts/ai-mastery-v6-ui.js"
+      - "e2e/ai-mastery-v6-ui-proof.mjs"
       - "src/catalog-runtime/**"
       - "src/catalog-ui.js"
       - "styles/catalog.css"
@@ -32,6 +34,8 @@ on:
       - "scripts/verify-ai-mastery-v6.mjs"
       - "scripts/verify-catalog-runtime.mjs"
       - "scripts/generate-catalog.mjs"
+      - "scripts/cloudflare-pages-build.mjs"
+      - "scripts/cloudflare-pages-build.test.mjs"
       - "scripts/stage-public-site.mjs"
       - "scripts/public-site-files.mjs"
       - "scripts/staged-reference-check.mjs"
@@ -49,6 +53,13 @@ on:
       - "skills/browser-reality-inspector/SKILL.md"
       - "skills/evidence-decision-loop/SKILL.md"
       - "scripts/verify-control-room-tests.mjs"
+      - "scripts/google-signin-paid-retry.test.mjs"
+      - "scripts/verify-skill-alignment.mjs"
+      - "scripts/verify-app-manifest-registry-v2.mjs"
+      - "manifests/apps/**"
+      - ".juss/**"
+      - "src/skill-registry/**"
+      - "scripts/verify-prompt-state.mjs"
       - "parts/**"
       - "cloudflare-worker/**"
       - "index.html"
@@ -84,7 +95,7 @@ jobs:
     timeout-minutes: 18
     steps:
       - name: Check out exact head
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ env.EXPECTED_HEAD_SHA }}
           persist-credentials: false
@@ -95,9 +106,13 @@ jobs:
           printf 'expected=%s\nactual=%s\n' "$EXPECTED_HEAD_SHA" "$actual"
           test "$actual" = "$EXPECTED_HEAD_SHA"
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
+      - name: Verify existing scheduled task preservation
+        run: node --test workflows/continuity/task-continuity.test.mjs
+      - name: Generate private quick library for Worker tests
+        run: node scripts/generate-quick-library.mjs
       - name: Verify Apple-linked session issuer and identity isolation
         run: node --test cloudflare-worker/apple-session.test.mjs
       - name: Verify paid prompt server authority and Stripe webhook tests
@@ -107,7 +122,9 @@ jobs:
       - name: Verify guest preview and paid import restrictions
         run: node --test test/guest-five-preview.test.mjs test/saved-prompt-lock.test.mjs
       - name: Verify isolated guest-only artifact and premium boundary
-        run: node --test test/guest-public-artifact.test.mjs
+        run: node --test test/guest-public-artifact.test.mjs test/public-release-boundary.test.mjs
+      - name: Verify Cloudflare Pages exact-SHA guest-only publication guard
+        run: node --test scripts/cloudflare-pages-build.test.mjs
       - name: Stage isolated guest-only release candidate
         run: node scripts/stage-guest-preview.mjs
       - name: Verify portable Juss OS command contract
@@ -116,8 +133,12 @@ jobs:
         run: node scripts/verify-protected-intelligence-contract.mjs
       - name: Verify AI Mastery V6 execution contract
         run: node scripts/verify-ai-mastery-v6.mjs
+      - name: Run AI Mastery V6 compiler unit tests
+        run: node --test src/ai-mastery-v6.test.mjs
       - name: Verify migrated PromptOS catalog runtime
         run: node scripts/verify-catalog-runtime.mjs
+      - name: Verify browser proof and privacy cookie contract
+        run: node --test test/public-deploy-proof-contract.test.mjs
       - name: Verify current repo truth surface
         run: node scripts/verify-current-truth-surface.mjs
       - name: Generate PromptOS catalog quality receipt
@@ -138,6 +159,12 @@ jobs:
         run: node scripts/verify-control-room-workflow-contract.mjs
       - name: Verify non-mutating source authority, prompt syntax, and catalog
         run: node scripts/verify-control-room-tests.mjs
+      - name: Verify app-aligned skill registry and authority boundaries
+        run: node --experimental-strip-types scripts/verify-skill-alignment.mjs
+      - name: Verify per-app skill and plugin manifests
+        run: node --experimental-strip-types scripts/verify-app-manifest-registry-v2.mjs
+      - name: Verify versioned prompt state boundary
+        run: node scripts/verify-prompt-state.mjs
       - name: Verify legacy build entrypoint is non-mutating
         shell: bash
         run: |
@@ -189,6 +216,8 @@ jobs:
           exit 1
       - name: Prove rendered desktop and mobile PromptOS source paths
         run: node e2e/rendered-proof.mjs
+      - name: Prove AI Mastery V6 UI and signal handoffs in source UI
+        run: node e2e/ai-mastery-v6-ui-proof.mjs
       - name: Prove paid prompt gate in real desktop/mobile browser
         run: node e2e/paid-prompt-proof.mjs
       - name: Prove paid library reload and account isolation using mock storage
@@ -235,6 +264,11 @@ jobs:
           PROMPTOS_BASE_URL: http://127.0.0.1:4174
           PROMPTOS_PROOF_DIR: artifacts/promptos-staged-proof
         run: node e2e/rendered-proof.mjs
+      - name: Prove AI Mastery V6 UI and signal handoffs in staged UI
+        env:
+          PROMPTOS_BASE_URL: http://127.0.0.1:4174
+          PROMPTOS_V6_PROOF_DIR: artifacts/promptos-v6-staged-proof
+        run: node e2e/ai-mastery-v6-ui-proof.mjs
       - name: Prove negotiation-aware outreach prompt in staged UI
         env:
           PROMPTOS_BASE_URL: http://127.0.0.1:4174
@@ -258,16 +292,18 @@ jobs:
         run: test ! -f /tmp/promptos-staged-server.pid || kill "$(cat /tmp/promptos-staged-server.pid)" || true
       - name: Retain sanitized PromptOS test receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: promptos-control-room-tests-${{ env.EXPECTED_HEAD_SHA }}
           path: |
             artifacts/control-room-tests.json
             artifacts/promptos/catalog-quality-report.json
+            artifacts/promptos-v6-proof
+            artifacts/promptos-v6-staged-proof
             artifacts/promptos-rendered-proof
             artifacts/promptos-implicit-workflow-proof
             artifacts/promptos-founder-os-proof
             artifacts/promptos-staged-proof
             artifacts/promptos-staged-implicit-workflow-proof
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14

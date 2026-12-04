@@ -47,5 +47,15 @@
         "PROMPTOS_APPLE_SESSION_ENABLED": "false"
       }
     }
-  }
+  },
+  "build": {
+    "command": "node scripts/generate-quick-library.mjs"
+  },
+  "d1_databases": [
+    {
+      "binding": "PROMPTOS_TEASER_INTELLIGENCE",
+      "database_name": "promptos-teaser-intelligence",
+      "database_id": "e7c7310f-7d95-4be0-934d-61d51ddf4dfe"
+    }
+  ]
 }

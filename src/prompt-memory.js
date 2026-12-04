@@ -160,67 +160,98 @@ export function recommendedRoute(laneId, channel = '') {
   });
 }
 
+// Legacy unscoped IndexedDB is intentionally not opened, migrated, or deleted.
+// Browser access requires fresh server admission; ownerScope cannot be supplied
+// by a caller. This is local app-level partitioning, not server-backed storage.
 const memoryFallback = new Map();
-let dbPromise = null;
-
+const dbPromises = new Map();
+let accountGeneration = 0;
+const isBrowser = typeof window !== 'undefined';
+if (isBrowser) {
+  for (const event of ['promptos:authed','promptos:guest','promptos:signedout','promptos:access-revoked']) {
+    window.addEventListener(event, () => { accountGeneration++; });
+  }
+}
+function active(scope) {
+  return !isBrowser || Boolean(scope && scope.generation === accountGeneration &&
+    scope.credential === window.PromptOSAuth?.getIdToken?.());
+}
+function assertActive(scope) {
+  if (!scope || !active(scope)) throw new Error('Prompt Memory account unavailable or changed.');
+}
+async function currentScope() {
+  if (!isBrowser) return { ownerScope:'browser-local', dbName:PROMPT_MEMORY_DB };
+  const generation=accountGeneration, credential=window.PromptOSAuth?.getIdToken?.();
+  if (!credential || typeof window.PromptOSBilling?.admit !== 'function') return null;
+  const subject=await window.PromptOSBilling.admit();
+  if (typeof subject !== 'string' || !/^https:\/\/accounts\.google\.com#[A-Za-z0-9_-]{1,128}$/.test(subject)) return null;
+  if (!globalThis.crypto?.subtle) return null;
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(subject))),b=>b.toString(16).padStart(2,'0')).join('');
+  const scope={ownerScope:'account:'+hash,dbName:PROMPT_MEMORY_DB+'-account-'+hash,generation,credential};
+  return active(scope) ? scope : null;
+}
+async function requireScope() {const scope=await currentScope();assertActive(scope);return scope;}
 function hasIndexedDb() {
   return typeof indexedDB !== 'undefined' && indexedDB && typeof indexedDB.open === 'function';
 }
-
-function openDb() {
+function fallback(scope) {
+  if (!memoryFallback.has(scope.dbName)) memoryFallback.set(scope.dbName,new Map());
+  return memoryFallback.get(scope.dbName);
+}
+function openDb(scope) {
+  assertActive(scope);
   if (!hasIndexedDb()) return Promise.resolve(null);
-  if (dbPromise) return dbPromise;
-  dbPromise = new Promise((resolve, reject) => {
-    const request = indexedDB.open(PROMPT_MEMORY_DB, 1);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains('prompts')) {
-        const store = db.createObjectStore('prompts', { keyPath: 'id' });
-        store.createIndex('lineageId', 'lineageId', { unique: false });
-        store.createIndex('libraryVisibility', 'libraryVisibility', { unique: false });
-        store.createIndex('laneId', 'laneId', { unique: false });
+  if (dbPromises.has(scope.dbName)) return dbPromises.get(scope.dbName);
+  const promise=new Promise((resolve,reject)=>{
+    const request=indexedDB.open(scope.dbName,1);
+    request.onupgradeneeded=()=>{
+      const db=request.result;
+      if(!db.objectStoreNames.contains('prompts')){
+        const store=db.createObjectStore('prompts',{keyPath:'id'});
+        store.createIndex('lineageId','lineageId',{unique:false});
+        store.createIndex('libraryVisibility','libraryVisibility',{unique:false});
+        store.createIndex('laneId','laneId',{unique:false});
       }
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error('Prompt Memory database failed to open.'));
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(new Error('Prompt Memory database failed to open.'));
   });
-  return dbPromise;
+  dbPromises.set(scope.dbName,promise);
+  promise.catch(()=>dbPromises.delete(scope.dbName));
+  return promise;
 }
-
-async function getRecord(id) {
-  const db = await openDb();
-  if (!db) return clone(memoryFallback.get(id) || null);
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('prompts', 'readonly');
-    const request = tx.objectStore('prompts').get(id);
-    request.onsuccess = () => resolve(clone(request.result || null));
-    request.onerror = () => reject(request.error || new Error('Prompt Memory read failed.'));
+async function getRecord(id,scope) {
+  const db=await openDb(scope);assertActive(scope);
+  const row=!db?clone(fallback(scope).get(id)||null):await new Promise((resolve,reject)=>{
+    const tx=db.transaction('prompts','readonly'),request=tx.objectStore('prompts').get(id);
+    request.onsuccess=()=>resolve(clone(request.result||null));
+    request.onerror=()=>reject(new Error('Prompt Memory read failed.'));
   });
+  assertActive(scope);
+  return row?.ownerScope===scope.ownerScope?row:null;
 }
-
-async function putRecord(record) {
-  const db = await openDb();
-  if (!db) {
-    memoryFallback.set(record.id, clone(record));
-    return clone(record);
-  }
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('prompts', 'readwrite');
+async function putRecord(record,scope) {
+  assertActive(scope);
+  if(record.ownerScope!==scope.ownerScope)throw Error('Prompt Memory owner mismatch.');
+  const db=await openDb(scope);assertActive(scope);
+  if(!db)fallback(scope).set(record.id,clone(record));
+  else await new Promise((resolve,reject)=>{
+    const tx=db.transaction('prompts','readwrite');
     tx.objectStore('prompts').put(clone(record));
-    tx.oncomplete = () => resolve(clone(record));
-    tx.onerror = () => reject(tx.error || new Error('Prompt Memory write failed.'));
+    tx.oncomplete=resolve;
+    tx.onerror=tx.onabort=()=>reject(new Error('Prompt Memory write failed.'));
   });
+  assertActive(scope);return clone(record);
 }
-
-async function allRecords() {
-  const db = await openDb();
-  if (!db) return [...memoryFallback.values()].map(clone);
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('prompts', 'readonly');
-    const request = tx.objectStore('prompts').getAll();
-    request.onsuccess = () => resolve((request.result || []).map(clone));
-    request.onerror = () => reject(request.error || new Error('Prompt Memory list failed.'));
+async function allRecords(scope) {
+  assertActive(scope);
+  const db=await openDb(scope);assertActive(scope);
+  const rows=!db?[...fallback(scope).values()].map(clone):await new Promise((resolve,reject)=>{
+    const tx=db.transaction('prompts','readonly'),request=tx.objectStore('prompts').getAll();
+    request.onsuccess=()=>resolve((request.result||[]).map(clone));
+    request.onerror=()=>reject(new Error('Prompt Memory list failed.'));
   });
+  assertActive(scope);return rows.filter(row=>row.ownerScope===scope.ownerScope);
 }
 
 function emitChanged(record = null) {
@@ -241,6 +272,7 @@ function normalizeSource(source = {}) {
 }
 
 export async function recordGeneratedPrompt(input = {}) {
+  const scope = await requireScope();
   const promptText = normalizeText(input.promptText);
   if (!promptText) throw new Error('Prompt Memory requires non-empty promptText.');
 
@@ -254,24 +286,24 @@ export async function recordGeneratedPrompt(input = {}) {
   const workflowId = safeToken(input.workflowId || source.familyId || `${source.surface}.prompt`);
   const title = normalizeText(input.title) || 'Untitled prompt';
   const founderIntent = normalizeText(input.founderIntent) || title;
-  const ownerScope = normalizeText(input.ownerScope) || 'browser-local';
+  const ownerScope = scope.ownerScope;
   const northStarMetric = resolveNorthStar(laneId, input.northStar?.metric || input.successMetric || '');
   const lineageId = `lineage_${stableHash(`${ownerScope}|${laneId}|${workflowId}|${title.toLowerCase()}`)}`;
   const promptHash = stableHash(promptText);
   const id = `pm_${stableHash(`${ownerScope}|${lineageId}|${promptHash}`)}`;
-  const existing = await getRecord(id);
+  const existing = await getRecord(id,scope);
   const now = new Date().toISOString();
 
   if (existing) {
     existing.observations = Number(existing.observations || 1) + 1;
     existing.lastSeenAt = now;
     existing.updatedAt = now;
-    const saved = await putRecord(existing);
+    const saved = await putRecord(existing,scope);
     emitChanged(saved);
     return saved;
   }
 
-  const lineage = (await allRecords())
+  const lineage = (await allRecords(scope))
     .filter((record) => record.lineageId === lineageId)
     .sort((a, b) => Number(a.version || 0) - Number(b.version || 0));
   const previous = lineage[lineage.length - 1] || null;
@@ -316,13 +348,14 @@ export async function recordGeneratedPrompt(input = {}) {
     lastSeenAt: now,
   };
 
-  const saved = await putRecord(record);
+  const saved = await putRecord(record,scope);
   emitChanged(saved);
   return saved;
 }
 
 export async function recordExecution(promptId, execution = {}) {
-  const record = await getRecord(promptId);
+  const scope = await requireScope();
+  const record = await getRecord(promptId,scope);
   if (!record) throw new Error(`Prompt Memory record not found: ${promptId}`);
   const now = new Date().toISOString();
   const normalized = {
@@ -338,13 +371,14 @@ export async function recordExecution(promptId, execution = {}) {
   record.executions = [...(record.executions || []), normalized];
   if (normalized.channel && !record.route?.channel) record.route.channel = normalized.channel;
   record.updatedAt = now;
-  const saved = await putRecord(record);
+  const saved = await putRecord(record,scope);
   emitChanged(saved);
   return saved;
 }
 
 export async function recordOutcome(promptId, outcome = {}) {
-  const record = await getRecord(promptId);
+  const scope = await requireScope();
+  const record = await getRecord(promptId,scope);
   if (!record) throw new Error(`Prompt Memory record not found: ${promptId}`);
   const now = new Date().toISOString();
   const satisfied = outcome.founderIntentSatisfied;
@@ -373,13 +407,15 @@ export async function recordOutcome(promptId, outcome = {}) {
     record.libraryVisibility = VISIBILITY.REVISION;
   }
 
-  const saved = await putRecord(record);
+  const saved = await putRecord(record,scope);
   emitChanged(saved);
   return saved;
 }
 
 export async function listPrompts({ libraryVisibility = '', laneId = '', status = '' } = {}) {
-  const records = await allRecords();
+  const scope=await currentScope();
+  if(!scope)return [];
+  const records=await allRecords(scope);
   return records
     .filter((record) => !libraryVisibility || record.libraryVisibility === libraryVisibility)
     .filter((record) => !laneId || record.laneId === laneId)
@@ -388,12 +424,13 @@ export async function listPrompts({ libraryVisibility = '', laneId = '', status 
 }
 
 export async function exportPromptMemory() {
-  const prompts = await listPrompts();
+  const scope=await requireScope();
+  const prompts=(await allRecords(scope)).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
   return {
     schemaVersion: 1,
     memoryVersion: PROMPT_MEMORY_VERSION,
     exportedAt: new Date().toISOString(),
-    persistence: 'browser-local-indexeddb-with-memory-fallback',
+    persistence: isBrowser ? 'verified-account-browser-local-indexeddb-with-memory-fallback' : 'browser-local-indexeddb-with-memory-fallback',
     canonicalSyncAuthority: 'Founder Control Room',
     fcrSync: 'not-connected',
     prompts,
@@ -401,19 +438,16 @@ export async function exportPromptMemory() {
 }
 
 export async function clearPromptMemory() {
-  const db = await openDb();
-  if (!db) {
-    memoryFallback.clear();
-    emitChanged();
-    return;
-  }
-  await new Promise((resolve, reject) => {
-    const tx = db.transaction('prompts', 'readwrite');
+  const scope=await requireScope();
+  const db=await openDb(scope);assertActive(scope);
+  if(!db)fallback(scope).clear();
+  else await new Promise((resolve,reject)=>{
+    const tx=db.transaction('prompts','readwrite');
     tx.objectStore('prompts').clear();
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error || new Error('Prompt Memory clear failed.'));
+    tx.oncomplete=resolve;
+    tx.onerror=tx.onabort=()=>reject(new Error('Prompt Memory clear failed.'));
   });
-  emitChanged();
+  assertActive(scope);emitChanged();
 }
 
 export const promptMemoryStatus = Object.freeze({ STATUS, VISIBILITY });

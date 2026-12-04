@@ -11,6 +11,13 @@ export async function installBillingFixture(page, state = {paid:true}) {
     const allowed = state.paid && state.admit !== false;
     const encoded=route.request().headers().authorization.split(' ')[1]?.split('.')[1];
     const subject='https://accounts.google.com#'+JSON.parse(Buffer.from(encoded,'base64url').toString()).sub;
+    if(state.remoteCatalog&&(path==='/prompts/quick'||path==='/prompts/quick/open')){
+      const finish=(status,body)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(body)});
+      if(!allowed)return finish(402,{error:'paid account required'});
+      if(path==='/prompts/quick')return finish(200,{version:'fixture',total:1,offset:0,limit:24,recipes:[{id:'quick:160',title:'Quick fixture',description:'Quick fixture',pack:'general',platforms:['chatgpt','claude']}]});
+      const data=route.request().postDataJSON();
+      return finish(200,{title:'Quick fixture',versions:{[data.platform]:'Quick '+data.platform}});
+    }
     if(state.remoteCatalog && (path==='/prompts/builder'||path==='/prompts/freestyle')){
       if(!allowed)return route.fulfill({status:402,headers,contentType:'application/json',body:'{}'});
       const input=route.request().postDataJSON();
@@ -23,6 +30,25 @@ export async function installBillingFixture(page, state = {paid:true}) {
       if(path==='/prompts/catalog')return finish(200,{version:'fixture-v1',total:1,offset:0,limit:24,recipes:[{id:'fixture-recipe',title:'Fixture recipe',description:'Fixture description',pack:'general',platform:'chatgpt',inputs:['goal']}]});
       const input=route.request().postDataJSON();
       return finish(200,{ok:true,readyToCopy:true,preview:'Compiled: '+input.inputs.goal,provenance:{recipeId:input.recipeId}});
+    }
+    if(path==='/prompts/memory'&&state.memory){
+      const finish=(status,body)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(body)});
+      if(!allowed)return finish(402,{error:'paid account required'});
+      if(!state.durable||state.memoryOutage)return finish(503,{error:'account storage unavailable'});
+      const row=state.memory.get(subject)||{revision:0,prompts:[]};
+      if(route.request().method()==='GET')return finish(200,row);
+      const input=route.request().postDataJSON();
+      if(input.revision!==row.revision)return finish(409,{error:'memory revision conflict'});
+      let prompts=row.prompts.slice();
+      if(input.action==='record'){
+        const now=new Date().toISOString();
+        prompts.push({...input.prompt,id:'pm_'+crypto.randomUUID(),ownerScope:subject,laneId:'general',northStar:{metric:'founder_intent_outcome'},route:{recommendedExecutors:['chief'],channel:null,executionAuthority:'advisory-only',publicationRequiresApproval:true},status:'generated',libraryVisibility:'revision',outcomes:[],createdAt:now,updatedAt:now});
+      }else if(input.action==='outcome'){
+        const index=prompts.findIndex(p=>p.id===input.promptId);
+        if(index<0)return finish(404,{error:'not found'});
+        const p=prompts[index];prompts[index]={...p,status:input.outcome.founderIntentSatisfied===false?'revision_required':'outcome_pending',outcomes:p.outcomes.concat({...input.outcome,provenance:'user-reported',at:new Date().toISOString()})};
+      }else return finish(400,{error:'invalid action'});
+      const next={revision:row.revision+1,prompts};state.memory.set(subject,next);return finish(200,next);
     }
     if(path==='/prompts/library'){
       const finish=(status,body)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(body)});
