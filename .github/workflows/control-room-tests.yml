@@ -116,6 +116,8 @@ jobs:
         run: node --test workflows/continuity/task-continuity.test.mjs
       - name: Verify read-only Access policy contract
         run: node --test test/access-policy-readback.test.mjs
+      - name: Verify read-only exact-attempt failure classifier
+        run: node --test test/promptos-ci-autofix.node-test.mjs
       - name: Generate private quick library for Worker tests
         run: node scripts/generate-quick-library.mjs
       - name: Verify paid prompt server authority and Stripe webhook tests
