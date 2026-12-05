@@ -14,7 +14,7 @@ on:
       - 'wrangler.provider.jsonc'
       - 'scripts/provider-config-preflight*.mjs'
       - 'scripts/prepare-provider-deploy*'
-      - 'scripts/runtime-provider-witness-receipt*'
+      - 'scripts/runtime-provider-witness-receipt*'\n      - 'test/provider-workflow-defaults.test.mjs'
   push:
     branches:
       - main
@@ -52,7 +52,7 @@ jobs:
         with:
           node-version: 24
       - name: Run provider proof contract tests
-        run: node --test cloudflare-worker/runtime-proof.test.mjs cloudflare-worker/providers.test.mjs scripts/prepare-provider-deploy.test.mjs scripts/runtime-provider-witness-receipt.test.mjs scripts/provider-config-preflight.test.mjs e2e/teaser-intelligence-proof.test.mjs
+        run: node --test cloudflare-worker/runtime-proof.test.mjs cloudflare-worker/providers.test.mjs scripts/prepare-provider-deploy.test.mjs scripts/runtime-provider-witness-receipt.test.mjs scripts/provider-config-preflight.test.mjs e2e/teaser-intelligence-proof.test.mjs test/provider-workflow-defaults.test.mjs
       - name: Prove local protected Worker starts with the pinned runtime
         shell: bash
         env:
