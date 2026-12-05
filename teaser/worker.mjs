@@ -19,6 +19,19 @@ export default {fetch:async function workerFetch(request,env){
  const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY","Permissions-Policy":"camera=(), microphone=(), geolocation=()"};
  const json=(d,status=200)=>new Response(JSON.stringify(d),{status,headers:{...headers,"Content-Type":"application/json; charset=utf-8"}});
  if(url.pathname==="/health"&&method==="GET")return json({service:"jpromptos-teaser",release:"teaser-v1.0.0",catalog_count:CATALOG.length,analytics:"optional",flagship:"separate"});
+ // Account-required mode is independent of provider activation and never trusts browser flags.
+ if(env.JPROMPTOS_ACCOUNT_REQUIRED==="true"&&(url.pathname==="/"||url.pathname==="/api/events")){
+  if(url.origin!=="https://"+host)return json({error:"origin denied"},403);
+  if(env.JPROMPTOS_ACCOUNT_ENABLED!=="true")return json({error:"Account access is not activated yet. Please return later."},503);
+  const sessionHeaders=new Headers();const cookie=request.headers.get("Cookie");if(cookie)sessionHeaders.set("Cookie",cookie);
+  const session=await handleAccount(new Request("https://"+host+"/api/account/session",{headers:sessionHeaders}),env);
+  if(!session?.ok)return json({error:"Account service unavailable. Please retry."},503);
+  const state=await session.json();
+  if(state.signedIn!==true){
+   if(url.pathname==="/"&&(method==="GET"||method==="HEAD"))return new Response(null,{status:303,headers:{...headers,Location:"/account"}});
+   return json({error:"Sign in or create a free account first."},401);
+  }
+ }
  if(url.pathname==="/api/events"){
   if(method!=="POST")return json({error:"method not allowed"},405);
   if(url.hostname!==host||request.headers.get("Origin")!=="https://"+host)return json({error:"origin denied"},403);
