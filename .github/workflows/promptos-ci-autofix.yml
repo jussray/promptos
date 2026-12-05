@@ -37,11 +37,10 @@ jobs:
       github.repository == 'jussray/promptos' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.conclusion == 'failure' &&
-      github.event.workflow_run.run_attempt == 1
+      github.event.workflow_run.conclusion == 'failure'
     permissions:
       contents: read
-      actions: write
+      actions: read
     concurrency:
       group: promptos-ci-autofix-${{ github.event.workflow_run.id }}
       cancel-in-progress: false
@@ -59,7 +58,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           node --test test/promptos-ci-autofix.node-test.mjs
-      - name: Classify exact failed run and retry infrastructure once
+      - name: Classify exact failed attempt without mutation
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/promptos-ci-autofix.mjs

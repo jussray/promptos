@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { verifyTeaserIntelligence } from './teaser-intelligence-proof.mjs';
 
 const publicUrl = String(process.env.PROMPTOS_PUBLIC_URL || '').trim().replace(/\/$/, '');
 const providerUrl = String(process.env.PROMPTOS_PROVIDER_URL || '').trim().replace(/\/$/, '');
@@ -36,6 +37,8 @@ try {
   assert(identity.body?.release_sha === expectedSha, `runtime SHA mismatch: ${identity.body?.release_sha}`);
   assert(identity.body?.providers?.[provider]?.state !== 'ABSENT', `${provider} is not configured on deployed runtime`);
 
+  const teaserIntelligence = await verifyTeaserIntelligence(page.context().request, providerUrl, operatorKey);
+
   const proofResponse = await page.context().request.post(`${providerUrl}/runtime-proof`, {
     headers: { Authorization: `Bearer ${operatorKey}` },
     data: { provider }, maxRedirects: 0,
@@ -57,6 +60,7 @@ try {
     responseId: proof.body.response_id,
     evidenceRef: proof.body.evidence_ref,
     providerState: proof.body.provider_state,
+    teaserIntelligence,
   };
   await writeFile(`${proofDir}/runtime-proof.json`, `${JSON.stringify(safeReceipt, null, 2)}\n`, 'utf8');
   await page.screenshot({ path: `${proofDir}/promptos-browser.png`, fullPage: true });

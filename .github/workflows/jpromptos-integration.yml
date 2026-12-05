@@ -18,4 +18,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test teaser/worker.test.mjs cloudflare-worker/teaser-intelligence.test.mjs cloudflare-worker/runtime-proof.test.mjs
+      - run: node --test teaser/worker.test.mjs cloudflare-worker/teaser-intelligence.test.mjs cloudflare-worker/runtime-proof.test.mjs teaser/account.test.mjs
+      - name: Install isolated Playwright browser client
+        run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.61.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify JPromptOS account browser journeys
+        run: node teaser/account-browser-proof.mjs
