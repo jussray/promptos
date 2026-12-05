@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { webcrypto } from 'node:crypto';
+import { handleAccount } from './account.mjs';
+const host='https://tpromptos.foundercontrolroom.org';
+const audience='test-client.apps.googleusercontent.com';
+const enc=new TextEncoder();
+const {publicKey,privateKey}=await webcrypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
+const jwk={...await webcrypto.subtle.exportKey('jwk',publicKey),kid:'fixture',alg:'RS256'};
+const b64=x=>Buffer.from(x).toString('base64url');
+async function credential(nonce,overrides={}){
+  const now=Math.floor(Date.now()/1000);
+  const head=b64(JSON.stringify({alg:'RS256',kid:'fixture'}));
+  const body=b64(JSON.stringify({iss:'https://accounts.google.com',aud:audience,sub:'fixture-account',email_verified:true,nonce,iat:now,exp:now+300,...overrides}));
+  return head+'.'+body+'.'+b64(await webcrypto.subtle.sign('RSASSA-PKCS1-v1_5',privateKey,enc.encode(head+'.'+body)));
+}
+function fixture(){
+  const db=new DatabaseSync(':memory:');
+  db.exec(readFileSync(new URL('./account-schema.sql',import.meta.url),'utf8'));
+  const binding={prepare(sql){const stmt=db.prepare(sql);return {bind(...args){return {run:async()=>({meta:stmt.run(...args)}),first:async()=>stmt.get(...args)||null,execute:()=>({meta:stmt.run(...args)})};},first:async()=>stmt.get()||null};},
+    async batch(statements){db.exec('BEGIN');try{const results=statements.map(s=>s.execute());db.exec('COMMIT');return results;}catch(e){db.exec('ROLLBACK');throw e;}}};
+  const env={JPROMPTOS_ACCOUNTS:binding,JPROMPTOS_GOOGLE_CLIENT_ID:audience,JPROMPTOS_ACCOUNT_ENABLED:'true',JPROMPTOS_AUTH_LIMITER:{limit:async()=>({success:true})}};
+  const fetchKeys=async url=>{assert.equal(String(url),'https://www.googleapis.com/oauth2/v3/certs');return Response.json({keys:[jwk]});};
+  const call=(path,method='GET',headers={})=>handleAccount(new Request(host+path,{method,headers:{...(method==='POST'?{Origin:host}:{}),'CF-Connecting-IP':'192.0.2.1',...headers}}),env,fetchKeys);
+  return {db,call,env};
+}
+function cookie(response,name){const item=response.headers.getSetCookie().find(c=>c.startsWith(name+'='));assert.ok(item);return item.split(';')[0];}
+async function signIn(f,claims={}){
+  const ch=await f.call('/api/account/challenge','POST');assert.equal(ch.status,200);
+  const {nonce}=await ch.json();
+  const c=cookie(ch,'__Host-jpromptos_challenge');
+  const jwt=await credential(nonce,claims);
+  return {response:await f.call('/api/account/sign-in','POST',{Cookie:c,Authorization:'Bearer '+jwt}),jwt,c};
+}
+test('first Google login creates one durable free account, returning login reuses it, and logout revokes session',async()=>{
+  const f=fixture();try{
+    assert.deepEqual(await (await f.call('/api/account/session')).json(),{signedIn:false});
+    const first=await signIn(f);assert.equal(first.response.status,201);
+    assert.deepEqual(await first.response.json(),{signedIn:true,plan:'free',newAccount:true});
+    const c=cookie(first.response,'__Host-jpromptos_session');
+    assert.match(first.response.headers.getSetCookie().join(';'),/HttpOnly/);
+    assert.match(first.response.headers.getSetCookie().join(';'),/Secure/);
+    assert.deepEqual(await (await f.call('/api/account/session','GET',{Cookie:c})).json(),{signedIn:true,plan:'free'});
+    assert.equal((await f.call('/api/account/sign-in','POST',{Cookie:first.c,Authorization:'Bearer '+first.jwt})).status,409);
+    const second=await signIn(f);assert.equal(second.response.status,200);
+    assert.equal((await second.response.json()).newAccount,false);
+    assert.equal(f.db.prepare('SELECT count(*) AS n FROM teaser_accounts').get().n,1);
+    assert.equal((await f.call('/api/account/sign-out','POST',{Cookie:c})).status,200);
+    assert.deepEqual(await (await f.call('/api/account/session','GET',{Cookie:c})).json(),{signedIn:false});
+    assert.equal(f.db.prepare('SELECT count(*) AS n FROM teaser_accounts').get().n,1);
+  }finally{f.db.close();}
+});
+test('wrong audience, nonce, expiry, signature and foreign origin never create accounts',async()=>{
+  const f=fixture();try{
+    for(const claims of [{aud:'other'},{nonce:'wrong'},{exp:1},{email_verified:false}])assert.equal((await signIn(f,claims)).response.status,401);
+    const ch=await f.call('/api/account/challenge','POST');const {nonce}=await ch.json();
+    const jwt=await credential(nonce);
+    const c=cookie(ch,'__Host-jpromptos_challenge');
+    const parts=jwt.split('.');parts[2]=b64(new Uint8Array(256));
+    assert.equal((await f.call('/api/account/sign-in','POST',{Cookie:c,Authorization:'Bearer '+parts.join('.')})).status,401);
+    assert.equal((await f.call('/api/account/sign-in','POST',{Cookie:c,Authorization:'Bearer '+jwt,Origin:'https://example.invalid'})).status,403);
+    assert.equal(f.db.prepare('SELECT count(*) AS n FROM teaser_accounts').get().n,0);
+  }finally{f.db.close();}
+});
+test('missing account storage fails closed and does not affect public preview',async()=>{
+  const r=await handleAccount(new Request(host+'/api/account/challenge',{method:'POST',headers:{Origin:host}}),{});
+  assert.equal(r.status,503);
+  const p=await handleAccount(new Request(host+'/account'),{});
+  assert.equal(p.status,200);assert.match(await p.text(),/Continue with Google/);
+  assert.equal(await handleAccount(new Request(host+'/'),{}),null);
+});
+
+test('disabled account activation, missing limiter and throttling fail closed without writes',async()=>{
+  const f=fixture();try{
+    f.env.JPROMPTOS_ACCOUNT_ENABLED='false';
+    assert.equal((await f.call('/api/account/challenge','POST')).status,503);
+    f.env.JPROMPTOS_ACCOUNT_ENABLED='true';
+    f.env.JPROMPTOS_AUTH_LIMITER=undefined;
+    assert.equal((await f.call('/api/account/challenge','POST')).status,503);
+    let calls=0;
+    f.env.JPROMPTOS_AUTH_LIMITER={limit:async({key})=>{calls++;assert.match(key,/^jpromptos:auth:[a-f0-9]{64}$/);return {success:false};}};
+    assert.equal((await f.call('/api/account/challenge','POST')).status,429);
+    assert.equal((await f.call('/api/account/sign-in','POST')).status,429);
+    assert.equal(calls,2);
+    assert.equal(f.db.prepare('SELECT count(*) AS n FROM teaser_accounts').get().n,0);
+    assert.equal((await f.call('/api/account/sign-out','POST')).status,200);
+  }finally{f.db.close();}
+});
