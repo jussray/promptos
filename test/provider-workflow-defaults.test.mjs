@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-const publicFallback = "\${{ vars.PROMPTOS_PUBLIC_URL || 'https://promptos.jussco.company' }}";
-const providerFallback = "\${{ vars.PROMPTOS_PROVIDER_URL || 'https://promptos-provider.mcgill-raylene.workers.dev' }}";
+const publicFallback = "${{ vars.PROMPTOS_PUBLIC_URL || 'https://promptos.jussco.company' }}";
+const providerFallback = "${{ vars.PROMPTOS_PROVIDER_URL || 'https://promptos-provider.mcgill-raylene.workers.dev' }}";
 
 for (const path of [
   '.github/workflows/provider-config-readiness.yml',
