@@ -19,3 +19,5 @@ Verification: `node --test teaser/account.test.mjs teaser/worker.test.mjs`. Test
 ## Required-account candidate
 
 `JPROMPTOS_ACCOUNT_REQUIRED=true` requires a live server-validated teaser session for the starter application and event endpoint. The public account and health routes remain reachable. Both account flags remain false in the committed deployment configuration until provider and browser verification. No cross-origin session cookie sharing, FCR dependency, automatic account migration, or paid entitlement is introduced. The PromptOS public front door links to the independent teaser and account routes. Activation requires verified Google login, account database and rate limiter, and exact-head proof. Rollback: disable required-account mode through the reviewed release configuration; preserve all records.
+
+Required-account regression coverage includes a real synthetic signed-in session, server-side revocation on logout, and truthful recovery copy. The standalone product information link is `https://promptos.jussco.company/`; no FCR workspace is used for authentication.

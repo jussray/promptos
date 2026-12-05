@@ -123,7 +123,8 @@ test('required-account mode redirects anonymous visitors and rejects anonymous e
 test('required-account mode rejects unavailable or revoked sessions',async()=>{
  const env={JPROMPTOS_ACCOUNT_REQUIRED:'true',JPROMPTOS_ACCOUNT_ENABLED:'true'};
  assert.equal((await worker.fetch(new Request(host),env)).status,503);
- const db={prepare(){return {bind(){return {first:async()=>null}}}}};
- const response=await worker.fetch(new Request(host,{headers:{Cookie:'__Host-jpromptos_session=invalid-session'}}),{...env,JPROMPTOS_ACCOUNTS:db});
- assert.equal(response.status,303);
+ let queried=false;
+ const db={prepare(sql){assert.match(sql,/revoked_at IS NULL/);return {bind(hash){assert.match(hash,/^[a-f0-9]{64}$/);queried=true;return {first:async()=>null}}}}};
+ const response=await worker.fetch(new Request(host,{headers:{Cookie:'__Host-jpromptos_session='+'a'.repeat(64)}}),{...env,JPROMPTOS_ACCOUNTS:db});
+ assert.equal(response.status,303);assert.equal(queried,true);
 });
