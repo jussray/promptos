@@ -33,6 +33,8 @@ jobs:
           actual="$(git rev-parse HEAD)"
           printf 'expected=%s\nactual=%s\n' "$EXPECTED_HEAD_SHA" "$actual"
           test "$actual" = "$EXPECTED_HEAD_SHA"
+      - name: Verify provider workflow canonical URL defaults
+        run: node --test test/provider-workflow-defaults.test.mjs
       - name: Test GitHub Pages readback fail-closed cases
         run: node --test scripts/test-pages-publication-source.mjs
       - name: Verify founder-gated GitHub Pages publication source

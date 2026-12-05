@@ -107,3 +107,11 @@ test('complete CLI records preflight pass without claiming runtime success', asy
   assert.equal(disk.runtimeProofStatus, 'NOT STARTED');
   assert.equal(disk.expectedSha, SHA);
 });
+
+import { configurationReceipt } from './provider-config-preflight.mjs';
+const valid = { EXPECTED_HEAD_SHA:'a'.repeat(40), PROMPTOS_PUBLIC_URL:'https://public.example.test', PROMPTOS_PROVIDER_URL:'https://provider.example.test', PROMPTOS_OPENAI_MODEL:'approved-model', CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32), CLOUDFLARE_API_TOKEN:'synthetic-cf', PROMPTOS_AI_OPERATOR_KEY:'synthetic-operator', OPENAI_API_KEY:'synthetic-provider' };
+test('valid origins and exact head only indicate readiness',()=>{assert.equal(preflightReceipt(valid).workStatus,'PASSED');assert.equal(preflightReceipt(valid).runtimeProofStatus,'NOT STARTED');assert.equal(configurationReceipt(valid).status,'CONFIG_PRESENT');});
+for(const [key,value] of [['PROMPTOS_PUBLIC_URL','http://public.example.test'],['PROMPTOS_PUBLIC_URL','https://public.example.test/path'],['PROMPTOS_PROVIDER_URL','https://user:secret@provider.example.test'],['PROMPTOS_PROVIDER_URL','https://provider.example.test?private=secret'],['PROMPTOS_PROVIDER_URL','https://provider.example.test '],['PROMPTOS_AI_OPERATOR_KEY','Bearer private']]) test('witness rejects malformed '+key+' '+value.slice(0,7),()=>{const r=preflightReceipt({...valid,[key]:value});assert.equal(r.workStatus,'BLOCKED');assert.deepEqual(r.invalidPrerequisites,[key]);assert.ok(!JSON.stringify(r).includes(value));});
+for(const value of ['0'.repeat(40),'A'.repeat(40),' '+valid.EXPECTED_HEAD_SHA]) test('witness rejects nonexact head '+value.slice(0,4),()=>{const r=preflightReceipt({...valid,EXPECTED_HEAD_SHA:value});assert.equal(r.workStatus,'BLOCKED');assert.equal(r.expectedSha,null);assert.equal(runtimeFailureReceipt({...valid,EXPECTED_HEAD_SHA:value}).expectedSha,null);});
+test('deploy preflight rejects zero SHA',()=>{const r=configurationReceipt({...valid,EXPECTED_HEAD_SHA:'0'.repeat(40)});assert.equal(r.status,'BLOCKED');assert.equal(r.expectedSha,null);});
+test('missing prerequisite remains missing and blocks',()=>{const r=preflightReceipt({...valid,PROMPTOS_PUBLIC_URL:''});assert.equal(r.workStatus,'BLOCKED');assert.deepEqual(r.missingPrerequisites,['PROMPTOS_PUBLIC_URL']);});
