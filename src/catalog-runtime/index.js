@@ -64,10 +64,19 @@ const PUBLIC_COMMAND_DEFINITIONS = [
   { id:'plan', aliases:[], category:'Personal', label:'Plan', description:'Create a bounded plan without silently turning planning into execution.', capabilityId:'planning', specialist:'current-project', catalogQuery:'plan', evidence:'user-context' },
 ];
 
+const LEGAL_TIERS = Object.freeze({
+  beginner: 'Explain the question in plain language; identify the jurisdiction and missing facts.',
+  intermediate: 'Separate applicable rules, official sources, dates, and unresolved issues.',
+  advanced: 'Compare jurisdictional scope, exceptions, conflicting authorities, and source freshness.',
+  expert: 'Produce a source-bound research brief with limitations, counterarguments, continuity evidence, and human review gates.',
+});
 function freezeCommand(command) {
   return Object.freeze({
     ...command,
     aliases: Object.freeze([...(command.aliases ?? [])]),
+    ...(command.capabilityId === 'legal-navigation' ? {
+      promptMark:'legal-research-advisory', tiers:LEGAL_TIERS, requiresExplicitConsent:true,
+    } : {}),
   });
 }
 
