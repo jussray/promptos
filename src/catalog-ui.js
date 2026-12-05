@@ -416,6 +416,7 @@ export function mountPromptOSCatalog() {
   let currentResult = null;
 
   function showCatalog() {
+    document.querySelector('.main')?.setAttribute('data-view','explore');
     document.querySelectorAll('.page').forEach((item) => item.classList.remove('on'));
     page.classList.add('on');
     document.querySelectorAll('.nav-item[data-page]').forEach((button) => {
@@ -477,6 +478,26 @@ export function mountPromptOSCatalog() {
     const more = page.querySelector('#catalogMore');
 
     for (const item of Object.values(canonicalFamilies)) addOption(family, item.id, item.title);
+
+    // One canonical filter, mirrored by accessible family navigation.
+    const familyRail=document.createElement('nav');
+    familyRail.id='exploreRail';
+    familyRail.setAttribute('aria-label','Catalog families');
+    const familyButtons=Array.from(family.options,option=>{
+      const button=document.createElement('button');
+      button.type='button';button.className='explore-rail-btn';button.dataset.value=option.value;
+      button.textContent=option.textContent;
+      button.addEventListener('click',()=>{family.value=option.value;family.dispatchEvent(new Event('change'));});
+      familyRail.appendChild(button);return button;
+    });
+    const toolbar=page.querySelector('.promptos-toolbar');
+    if(toolbar)toolbar.before(familyRail);else page.prepend(familyRail);
+    function syncFamilyRail(){
+      for(const button of familyButtons){
+        const active=button.dataset.value===family.value;
+        button.setAttribute('aria-pressed',String(active));button.classList.toggle('on',active);
+      }
+    }
     for (const value of [...new Set(recipes.map((recipe) => recipe.platform))].sort()) addOption(platform, value);
     for (const value of [...new Set(recipes.map((recipe) => recipe.stage))].sort()) addOption(stage, value);
 
@@ -535,6 +556,7 @@ export function mountPromptOSCatalog() {
     }
 
     function render() {
+      syncFamilyRail();
       const list = filtered();
       const groups = groupPromptVariants(list);
       const visible = groups.slice(0, visibleCount);
