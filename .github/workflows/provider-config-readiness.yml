@@ -9,7 +9,9 @@ on:
       - '.github/workflows/provider-config-readiness.yml'
       - 'scripts/provider-config-preflight*.mjs'
       - 'scripts/access-policy-readback.mjs'
-      - 'test/access-policy-readback.test.mjs'\n      - 'test/provider-workflow-defaults.test.mjs'\n      - '.github/workflows/runtime-provider-proof.yml'
+      - 'test/access-policy-readback.test.mjs'
+      - 'test/provider-workflow-defaults.test.mjs'
+      - '.github/workflows/runtime-provider-proof.yml'
       - 'e2e/teaser-intelligence-proof*.mjs'
   workflow_dispatch:
 
