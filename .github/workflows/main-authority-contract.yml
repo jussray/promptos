@@ -17,7 +17,7 @@ permissions:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  EXPECTED_HEAD_SHA: ${{ github.sha }}
+  EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
   verify:
@@ -51,6 +51,8 @@ jobs:
           node --check scripts/merge-authority-bridge.mjs
           node --test test/merge-authority-bridge.test.mjs
           node --test test/main-authority-post-merge-race.test.mjs
+          node --test test/main-authority-exact-head.test.mjs
+          node --test test/main-provider-readback-retry.test.mjs
           node --check scripts/verify-main-provider-protection.mjs
 
       - name: Verify founder-owned non-force main push
