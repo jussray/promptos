@@ -61,8 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           fixture="$RUNNER_TEMP/promptos-local-fixtures.env"
-          printf '%s
-' 'OPENAI_API_KEY=synthetic-provider-fixture' 'PROMPTOS_AI_OPERATOR_KEY=synthetic-operator-fixture' > "$fixture"
+          printf '%s\n' 'OPENAI_API_KEY=synthetic-provider-fixture' 'PROMPTOS_AI_OPERATOR_KEY=synthetic-operator-fixture' > "$fixture"
           npx --yes wrangler@4.110.0 dev --config wrangler.provider.jsonc \
             --local --ip 127.0.0.1 --port 8792 --env-file "$fixture" \
             --var "PROMPTOS_RELEASE_SHA:$SOURCE_SHA" --var PROMPTOS_OPENAI_MODEL:synthetic-model \
