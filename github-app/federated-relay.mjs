@@ -1,3 +1,5 @@
+import { postRelayEnvelope } from './relay-transport.mjs';
+
 const RELAY_CONTRACT = 'juss/federated-agent-relay@v3';
 const RELAY_URL = 'https://api.foundercontrolroom.org/api/federated-relay/v3';
 const SOURCE_MEMBER = 'promptos';
@@ -251,16 +253,7 @@ export async function sendFcrObservation(input) {
     },
   };
 
-  const response = await (input.fetchImpl || fetch)(RELAY_URL, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      accept: 'application/json',
-    },
-    body: JSON.stringify(envelope),
-  });
-  const responseText = await response.text();
-  if (responseText.length > 16_384) throw new Error('fcr-relay-response-too-large');
+  const { response, responseText } = await postRelayEnvelope(RELAY_URL, envelope, input.fetchImpl || fetch);
 
   let responseBody;
   try {
