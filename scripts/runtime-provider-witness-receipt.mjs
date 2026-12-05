@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, join } from 'node:path';
+import { httpsOrigin, printable, exactSha } from './provider-config-preflight.mjs';
 
 const REQUIRED = Object.freeze([
   'PROMPTOS_PUBLIC_URL',
@@ -9,16 +10,14 @@ const REQUIRED = Object.freeze([
 ]);
 
 function expectedSha(env) {
-  const candidate = typeof env.EXPECTED_HEAD_SHA === 'string'
-    ? env.EXPECTED_HEAD_SHA.trim().toLowerCase()
-    : '';
-  return /^[0-9a-f]{40}$/.test(candidate) ? candidate : null;
+  return exactSha(env.EXPECTED_HEAD_SHA) ? env.EXPECTED_HEAD_SHA : null;
 }
 
 export function preflightReceipt(env) {
-  const missingPrerequisites = REQUIRED.filter((key) => !String(env[key] ?? '').trim());
+  const missingPrerequisites = REQUIRED.filter((key) => env[key] == null || (typeof env[key] === 'string' && !env[key].trim()));
+  const invalidPrerequisites = REQUIRED.filter((key) => !missingPrerequisites.includes(key) && !(key === 'PROMPTOS_AI_OPERATOR_KEY' ? printable(env[key]) : httpsOrigin(env[key])));
   const sha = expectedSha(env);
-  const blocked = missingPrerequisites.length > 0 || sha === null;
+  const blocked = missingPrerequisites.length > 0 || invalidPrerequisites.length > 0 || sha === null;
   return {
     schemaVersion: 1,
     kind: 'promptos-runtime-witness-preflight',
@@ -26,6 +25,7 @@ export function preflightReceipt(env) {
     workStatus: blocked ? 'BLOCKED' : 'PASSED',
     runtimeProofStatus: 'NOT STARTED',
     missingPrerequisites,
+    invalidPrerequisites,
     invalidExpectedHeadSha: sha === null,
   };
 }
@@ -55,6 +55,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
     if (receipt.workStatus === 'BLOCKED') {
       const reasons = [
         ...receipt.missingPrerequisites,
+        ...receipt.invalidPrerequisites.map(key => key + '_INVALID'),
         ...(receipt.invalidExpectedHeadSha ? ['EXPECTED_HEAD_SHA_INVALID'] : []),
       ];
       console.error('Runtime witness preflight blocked: ' + reasons.join(', '));

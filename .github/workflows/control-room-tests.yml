@@ -54,6 +54,9 @@ on:
       - "skills/browser-reality-inspector/SKILL.md"
       - "skills/evidence-decision-loop/SKILL.md"
       - "scripts/verify-control-room-tests.mjs"
+      - "scripts/access-policy-readback.mjs"
+      - "test/access-policy-readback.test.mjs"
+      - ".github/workflows/cloudflare-access-policy-readback.yml"
       - "scripts/verify-skill-alignment.mjs"
       - "scripts/verify-app-manifest-registry-v2.mjs"
       - "manifests/apps/**"
@@ -111,6 +114,10 @@ jobs:
           node-version: "24"
       - name: Verify existing scheduled task preservation
         run: node --test workflows/continuity/task-continuity.test.mjs
+      - name: Verify read-only Access policy contract
+        run: node --test test/access-policy-readback.test.mjs
+      - name: Verify read-only exact-attempt failure classifier
+        run: node --test test/promptos-ci-autofix.node-test.mjs
       - name: Generate private quick library for Worker tests
         run: node scripts/generate-quick-library.mjs
       - name: Verify paid prompt server authority and Stripe webhook tests
