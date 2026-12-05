@@ -15,6 +15,7 @@ on:
       - 'scripts/provider-config-preflight*.mjs'
       - 'scripts/prepare-provider-deploy*'
       - 'scripts/runtime-provider-witness-receipt*'
+      - 'test/provider-workflow-defaults.test.mjs'
   push:
     branches:
       - main
@@ -52,7 +53,7 @@ jobs:
         with:
           node-version: 24
       - name: Run provider proof contract tests
-        run: node --test cloudflare-worker/runtime-proof.test.mjs cloudflare-worker/providers.test.mjs scripts/prepare-provider-deploy.test.mjs scripts/runtime-provider-witness-receipt.test.mjs scripts/provider-config-preflight.test.mjs e2e/teaser-intelligence-proof.test.mjs
+        run: node --test cloudflare-worker/runtime-proof.test.mjs cloudflare-worker/providers.test.mjs scripts/prepare-provider-deploy.test.mjs scripts/runtime-provider-witness-receipt.test.mjs scripts/provider-config-preflight.test.mjs e2e/teaser-intelligence-proof.test.mjs test/provider-workflow-defaults.test.mjs
       - name: Prove local protected Worker starts with the pinned runtime
         shell: bash
         env:
@@ -60,7 +61,8 @@ jobs:
         run: |
           set -euo pipefail
           fixture="$RUNNER_TEMP/promptos-local-fixtures.env"
-          printf '%s\n' 'OPENAI_API_KEY=synthetic-provider-fixture' 'PROMPTOS_AI_OPERATOR_KEY=synthetic-operator-fixture' > "$fixture"
+          printf '%s
+' 'OPENAI_API_KEY=synthetic-provider-fixture' 'PROMPTOS_AI_OPERATOR_KEY=synthetic-operator-fixture' > "$fixture"
           npx --yes wrangler@4.110.0 dev --config wrangler.provider.jsonc \
             --local --ip 127.0.0.1 --port 8792 --env-file "$fixture" \
             --var "PROMPTOS_RELEASE_SHA:$SOURCE_SHA" --var PROMPTOS_OPENAI_MODEL:synthetic-model \
@@ -136,8 +138,8 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       PROMPTOS_OPENAI_MODEL: ${{ vars.PROMPTOS_OPENAI_MODEL }}
-      PROMPTOS_PUBLIC_URL: ${{ vars.PROMPTOS_PUBLIC_URL }}
-      PROMPTOS_PROVIDER_URL: ${{ vars.PROMPTOS_PROVIDER_URL }}
+      PROMPTOS_PUBLIC_URL: ${{ vars.PROMPTOS_PUBLIC_URL || 'https://promptos.jussco.company' }}
+      PROMPTOS_PROVIDER_URL: ${{ vars.PROMPTOS_PROVIDER_URL || 'https://promptos-provider.mcgill-raylene.workers.dev' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -193,8 +195,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [contract, deploy-runtime]
     env:
-      PROMPTOS_PUBLIC_URL: ${{ vars.PROMPTOS_PUBLIC_URL }}
-      PROMPTOS_PROVIDER_URL: ${{ vars.PROMPTOS_PROVIDER_URL }}
+      PROMPTOS_PUBLIC_URL: ${{ vars.PROMPTOS_PUBLIC_URL || 'https://promptos.jussco.company' }}
+      PROMPTOS_PROVIDER_URL: ${{ vars.PROMPTOS_PROVIDER_URL || 'https://promptos-provider.mcgill-raylene.workers.dev' }}
       PROMPTOS_AI_OPERATOR_KEY: ${{ secrets.PROMPTOS_AI_OPERATOR_KEY }}
       PROMPTOS_RUNTIME_PROOF_PROVIDER: ${{ vars.PROMPTOS_RUNTIME_PROOF_PROVIDER || 'openai' }}
       EXPECTED_HEAD_SHA: ${{ github.sha }}
