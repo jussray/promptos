@@ -27,3 +27,8 @@
   .promptos-command-route dl{grid-template-columns:1fr 1fr}
 }
 
+/* Canonical family navigation mirrors the catalog filter; no extra catalog state. */
+#exploreRail{display:flex;align-items:center;gap:8px;overflow-x:auto;max-width:100%;min-width:0;margin:0 0 14px;padding:4px 2px 9px;scrollbar-width:thin}
+#exploreRail .explore-rail-btn{flex:0 0 auto;white-space:nowrap;padding:8px 12px;border:1px solid var(--border);border-radius:var(--r-full);background:var(--surface);color:var(--text-muted);font:inherit;cursor:pointer}
+#exploreRail .explore-rail-btn.on{border-color:var(--primary);color:var(--primary);background:var(--primary-dim)}
+#exploreRail .explore-rail-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
