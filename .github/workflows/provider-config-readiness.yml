@@ -9,7 +9,7 @@ on:
       - '.github/workflows/provider-config-readiness.yml'
       - 'scripts/provider-config-preflight*.mjs'
       - 'scripts/access-policy-readback.mjs'
-      - 'test/access-policy-readback.test.mjs'
+      - 'test/access-policy-readback.test.mjs'\n      - 'test/provider-workflow-defaults.test.mjs'\n      - '.github/workflows/runtime-provider-proof.yml'
       - 'e2e/teaser-intelligence-proof*.mjs'
   workflow_dispatch:
 
@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 24
       - name: Verify provider and Access readback contracts without credentials
-        run: node --test scripts/provider-config-preflight.test.mjs e2e/teaser-intelligence-proof.test.mjs test/access-policy-readback.test.mjs
+        run: node --test scripts/provider-config-preflight.test.mjs e2e/teaser-intelligence-proof.test.mjs test/access-policy-readback.test.mjs test/provider-workflow-defaults.test.mjs
   readiness:
     if: github.repository == 'jussray/promptos' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: contract
