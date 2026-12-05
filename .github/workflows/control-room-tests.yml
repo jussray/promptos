@@ -46,6 +46,8 @@ on:
       - "scripts/verify-founder-os-mission-compiler.mjs"
       - "scripts/make-workflow.mjs"
       - "scripts/verify-product-boundary.mjs"
+      - "scripts/audit-required-checks.mjs"
+      - "test/audit-required-checks.node-test.mjs"
       - "scripts/verify-control-room-workflow-contract.mjs"
       - "control-room.manifest.json"
       - ".control-room/repository.manifest.json"
@@ -119,6 +121,8 @@ jobs:
         run: node --test test/access-policy-readback.test.mjs
       - name: Verify read-only exact-attempt failure classifier
         run: node --test test/promptos-ci-autofix.node-test.mjs
+      - name: Verify shared provider check observation contract
+        run: node --test test/audit-required-checks.node-test.mjs
       - name: Generate private quick library for Worker tests
         run: node scripts/generate-quick-library.mjs
       - name: Verify paid prompt server authority and Stripe webhook tests
