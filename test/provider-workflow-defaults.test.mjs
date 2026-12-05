@@ -21,3 +21,12 @@ for (const path of [
     assert.match(workflow, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
   });
 }
+
+
+test('runtime provider proof preserves the shell newline escape used for fixture generation', () => {
+  const workflow = read('.github/workflows/runtime-provider-proof.yml');
+  assert.ok(
+    workflow.includes("printf '%s\\n' 'OPENAI_API_KEY=synthetic-provider-fixture' 'PROMPTOS_AI_OPERATOR_KEY=synthetic-operator-fixture'"),
+    'fixture printf must keep the literal \\n escape on one workflow line'
+  );
+});
