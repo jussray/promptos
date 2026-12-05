@@ -26,6 +26,21 @@
     "rawLogsAllowed": false,
     "catalog": [
       {
+        "id": "analytics-status-peer",
+        "name": "Private status-only analytics handoff contract",
+        "kind": "contract",
+        "command": "node --test scripts/analytics-status-peer.test.mjs",
+        "required": true,
+        "status": "active",
+        "evidencePaths": [
+          "src/analytics-status/analytics-status-contract.cjs",
+          "src/analytics-status/analytics-status-peer.cjs",
+          "src/analytics-status/analytics-status-peer.checks.cjs",
+          "scripts/analytics-status-peer.test.mjs",
+          "scripts/verify-control-room-tests.mjs"
+        ]
+      },
+      {
         "id": "assembly-determinism",
         "name": "PromptOS index source authority",
         "kind": "build",

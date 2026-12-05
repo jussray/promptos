@@ -188,6 +188,9 @@ for (const file of promptModules) {
   }
 }
 
+const analyticsStatusProof = spawnSync(process.execPath, ['--test', 'scripts/analytics-status-peer.test.mjs'], {stdio: 'ignore'});
+if (analyticsStatusProof.status !== 0) errors.push('Analytics status peer contract tests failed or did not execute');
+
 const appRuntime = await readFile(APP_RUNTIME, 'utf8');
 const authRuntime = await readFile(AUTH_RUNTIME, 'utf8');
 const indexShell = await readFile('index.html', 'utf8');
