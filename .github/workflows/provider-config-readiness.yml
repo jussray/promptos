@@ -44,8 +44,8 @@ jobs:
       - name: Verify configuration without exposing values or deploying
         env:
           EXPECTED_HEAD_SHA: ${{ github.sha }}
-          PROMPTOS_PUBLIC_URL: ${{ vars.PROMPTOS_PUBLIC_URL }}
-          PROMPTOS_PROVIDER_URL: ${{ vars.PROMPTOS_PROVIDER_URL }}
+          PROMPTOS_PUBLIC_URL: ${{ vars.PROMPTOS_PUBLIC_URL || 'https://promptos.jussco.company' }}
+          PROMPTOS_PROVIDER_URL: ${{ vars.PROMPTOS_PROVIDER_URL || 'https://promptos-provider.mcgill-raylene.workers.dev' }}
           PROMPTOS_OPENAI_MODEL: ${{ vars.PROMPTOS_OPENAI_MODEL }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
