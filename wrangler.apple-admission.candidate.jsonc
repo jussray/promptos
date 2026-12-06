@@ -1,0 +1,25 @@
+{
+  "name": "promptos-apple-admission-sandbox",
+  "main": "cloudflare-worker/apple-auth/admission-provider.mjs",
+  "compatibility_date": "2026-10-16",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [],
+  "observability": {
+    "enabled": false
+  },
+  "vars": {
+    "PROMPTOS_APPLE_PROVIDER_ADMISSION_ENABLED": "false",
+    "PROMPTOS_APPLE_ENTITLEMENTS_ENABLED": "false"
+  },
+  "services": [
+    {
+      "binding": "PROMPTOS_APPLE_AUTH",
+      "service": "promptos-apple-verifier-sandbox"
+    },
+    {
+      "binding": "PROMPTOS_APPLE_JUSSPAY",
+      "service": "jusspay-promptos-apple-candidate"
+    }
+  ]
+}

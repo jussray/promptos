@@ -24,9 +24,22 @@ test('front door is isolated, disabled and targets the same private state namesp
  assert.equal(front.preview_urls,false);
  assert.deepEqual(front.routes,[]);
  assert.deepEqual(front.vars,{PROMPTOS_APPLE_BROWSER_ENABLED:'false',PROMPTOS_APPLE_ENTITLEMENTS_ENABLED:'false',PROMPTOS_APPLE_WORKSPACE_ADMISSION_ENABLED:'false'});
- assert.deepEqual(front.services,[{binding:'PROMPTOS_APPLE_JUSSPAY',service:'jusspay-promptos-apple-candidate'},{binding:'PROMPTOS_APPLE_PROVIDER',service:'promptos-provider-sandbox'}]);
+ assert.deepEqual(front.services,[{binding:'PROMPTOS_APPLE_JUSSPAY',service:'jusspay-promptos-apple-candidate'},{binding:'PROMPTOS_APPLE_PROVIDER',service:'promptos-apple-admission-sandbox'}]);
  assert.deepEqual(front.observability,{enabled:false});
  assert.deepEqual(front.durable_objects.bindings,[{name:'APPLE_AUTH_STATE',class_name:'PromptOSAppleAuthState',script_name:config().name}]);
  assert.notEqual(front.name,config().name);
  assert.equal(front.main,'front-door/apple-candidate.mjs');
+});
+
+test('Apple admission candidate has only private, inactive identity and JussPay bindings',()=>{
+ const c=JSON.parse(readFileSync(new URL('../../wrangler.apple-admission.candidate.jsonc',import.meta.url),'utf8'));
+ const front=JSON.parse(readFileSync(new URL('../../wrangler.apple-front-door.candidate.jsonc',import.meta.url),'utf8'));
+ assert.equal(c.name,front.services.find(x=>x.binding==='PROMPTOS_APPLE_PROVIDER').service);
+ assert.equal(c.main,'cloudflare-worker/apple-auth/admission-provider.mjs');
+ assert.equal(c.workers_dev,false);
+ assert.equal(c.preview_urls,false);
+ assert.deepEqual(c.routes,[]);
+ assert.deepEqual(c.observability,{enabled:false});
+ assert.deepEqual(c.vars,{PROMPTOS_APPLE_PROVIDER_ADMISSION_ENABLED:'false',PROMPTOS_APPLE_ENTITLEMENTS_ENABLED:'false'});
+ assert.deepEqual(c.services,[{binding:'PROMPTOS_APPLE_AUTH',service:config().name},{binding:'PROMPTOS_APPLE_JUSSPAY',service:'jusspay-promptos-apple-candidate'}]);
 });

@@ -29,7 +29,7 @@
     },
     {
       "binding": "PROMPTOS_APPLE_PROVIDER",
-      "service": "promptos-provider-sandbox"
+      "service": "promptos-apple-admission-sandbox"
     }
   ]
 }

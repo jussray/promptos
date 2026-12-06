@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from './admission-provider.mjs';
+const url='https://promptos-provider.internal/prompts/admit';
+const token='a'.repeat(64), subject='https://appleid.apple.com#fixture';
+const fresh=()=>Math.floor(Date.now()/1000)+120;
+const request=(target=url,method='POST',value=token)=>new Request(target,{method,headers:{authorization:'Bearer '+value}});
+function fixture(){
+ const calls=[];
+ const env={PROMPTOS_APPLE_PROVIDER_ADMISSION_ENABLED:'true',PROMPTOS_APPLE_ENTITLEMENTS_ENABLED:'true',
+ PROMPTOS_APPLE_AUTH:{fetch:async r=>{calls.push(r);return Response.json({subject,product:'promptos',audience:'jusspay',expiresAt:fresh()});}},
+ PROMPTOS_APPLE_JUSSPAY:{fetch:async r=>{calls.push(r);return Response.json({entitlements:[{product:'promptos',until:fresh(),entitlements:['promptos.personal_prompts']}]});}}};
+ return {env,calls};
+}
+test('valid private session and active JussPay entitlement yield status only',async()=>{const f=fixture();const r=await worker.fetch(request(),f.env);assert.equal(r.status,200);assert.deepEqual(await r.json(),{admitted:true,persistence:'session-only',subject});assert.equal(r.headers.get('cache-control'),'no-store');assert.deepEqual(f.calls.map(x=>x.url),['https://promptos-apple-auth.internal/verify','https://jusspay.internal/entitlements/promptos/apple']);assert.ok(f.calls.every(x=>x.headers.get('authorization')==='Bearer '+token&&x.redirect==='manual'));assert.deepEqual(await f.calls[0].json(),{audience:'jusspay',product:'promptos'});});
+test('disabled or missing binding fails before any lookup',async()=>{const f=fixture();for(const changes of [{PROMPTOS_APPLE_PROVIDER_ADMISSION_ENABLED:'false'},{PROMPTOS_APPLE_ENTITLEMENTS_ENABLED:'false'},{PROMPTOS_APPLE_AUTH:null},{PROMPTOS_APPLE_JUSSPAY:null}])assert.equal((await worker.fetch(request(),{...f.env,...changes})).status,503);assert.equal(f.calls.length,0);});
+test('other routes, methods and malformed credentials cannot reach services',async()=>{const f=fixture();for(const r of [request('https://public.example/prompts/admit'),request(url+'?product=chief'),request('https://promptos-provider.internal/prompts/library'),request('https://promptos-provider.internal/billing/checkout'),request(url,'GET'),request(url,'POST','a.b.c'),new Request(url,{method:'POST',headers:{authorization:'Bearer '+token},body:'{}'})])assert.ok([400,401,404,405].includes((await worker.fetch(r,f.env)).status));assert.equal(f.calls.length,0);});
+test('revoked, malformed or foreign identity cannot reach billing',async()=>{for(const reply of [()=>new Response(null,{status:401}),()=>Response.json({subject,product:'chief',audience:'jusspay',expiresAt:fresh()}),()=>Response.json({subject:'https://accounts.google.com#fixture',product:'promptos',audience:'jusspay',expiresAt:fresh()}),()=>Response.json({subject,product:'promptos',audience:'jusspay',expiresAt:1})]){const f=fixture();f.env.PROMPTOS_APPLE_AUTH.fetch=async()=>reply();const r=await worker.fetch(request(),f.env);assert.ok([401,503].includes(r.status));assert.equal(f.calls.length,0);}});
+test('missing or expired entitlement returns 402; cross-product data fails closed',async()=>{for(const [rows,status] of [[[],402],[[{product:'promptos',until:1,entitlements:['promptos.personal_prompts']}],402],[[{product:'chief',until:fresh(),entitlements:['promptos.personal_prompts']}],503]]){const f=fixture();f.env.PROMPTOS_APPLE_JUSSPAY.fetch=async()=>Response.json({entitlements:rows});assert.equal((await worker.fetch(request(),f.env)).status,status);}});
+test('redirect and upstream exception never grant admission',async()=>{for(const binding of ['PROMPTOS_APPLE_AUTH','PROMPTOS_APPLE_JUSSPAY']){const f=fixture();f.env[binding].fetch=async()=>new Response(null,{status:302,headers:{location:'https://untrusted.invalid'}});assert.equal((await worker.fetch(request(),f.env)).status,503);f.env[binding].fetch=async()=>{throw Error('private fixture failure');};const r=await worker.fetch(request(),f.env);assert.equal(r.status,503);assert.doesNotMatch(await r.text(),/private fixture/);}});

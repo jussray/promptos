@@ -7,6 +7,7 @@ on:
       - 'cloudflare-worker/apple-auth/**'
       - 'wrangler.apple-auth.candidate.jsonc'
       - 'wrangler.apple-front-door.candidate.jsonc'
+      - 'wrangler.apple-admission.candidate.jsonc'
       - 'front-door/apple-candidate.mjs'
       - '.github/workflows/apple-auth-readiness.yml'
   pull_request:
@@ -14,6 +15,7 @@ on:
       - 'cloudflare-worker/apple-auth/**'
       - 'wrangler.apple-auth.candidate.jsonc'
       - 'wrangler.apple-front-door.candidate.jsonc'
+      - 'wrangler.apple-admission.candidate.jsonc'
       - 'front-door/apple-candidate.mjs'
       - '.github/workflows/apple-auth-readiness.yml'
 
