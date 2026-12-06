@@ -105,3 +105,26 @@ test('expanded starter IDs reach protected aggregate without accepting unknown I
     assert.deepEqual((await r.json()).rows,[{prompt_id:'jp-084',variant:'original',event_type:'test',samples:5,average_rating:4,successes:5}]);
   }finally{db.close();}
 });
+
+
+test('required-account mode fails closed when provider is disabled',async()=>{
+ const env={JPROMPTOS_ACCOUNT_REQUIRED:'true',JPROMPTOS_ACCOUNT_ENABLED:'false'};
+ assert.equal((await worker.fetch(new Request(host),env)).status,503);
+ assert.equal((await worker.fetch(new Request(host+'/account'),env)).status,200);
+ assert.equal((await send(valid,env)).status,503);
+});
+test('required-account mode redirects anonymous visitors and rejects anonymous events',async()=>{
+ const env={JPROMPTOS_ACCOUNT_REQUIRED:'true',JPROMPTOS_ACCOUNT_ENABLED:'true',JPROMPTOS_ACCOUNTS:{}};
+ const response=await worker.fetch(new Request(host),env);
+ assert.equal(response.status,303);assert.equal(response.headers.get('location'),'/account');
+ assert.equal((await send(valid,env)).status,401);
+ assert.equal((await worker.fetch(new Request(host+'/health'),env)).status,200);
+});
+test('required-account mode rejects unavailable or revoked sessions',async()=>{
+ const env={JPROMPTOS_ACCOUNT_REQUIRED:'true',JPROMPTOS_ACCOUNT_ENABLED:'true'};
+ assert.equal((await worker.fetch(new Request(host),env)).status,503);
+ let queried=false;
+ const db={prepare(sql){assert.match(sql,/revoked_at IS NULL/);return {bind(hash){assert.match(hash,/^[a-f0-9]{64}$/);queried=true;return {first:async()=>null}}}}};
+ const response=await worker.fetch(new Request(host,{headers:{Cookie:'__Host-jpromptos_session='+'a'.repeat(64)}}),{...env,JPROMPTOS_ACCOUNTS:db});
+ assert.equal(response.status,303);assert.equal(queried,true);
+});

@@ -416,11 +416,7 @@
   }
 
   function triggerGoogleSignIn() {
-    if (window.google && google.accounts && google.accounts.id) {
-      google.accounts.id.prompt();
-    } else {
-      loadGIS(true);
-    }
+    return googleLoader.load(true);
   }
 
   window.__promptosGsiCallback = function (response) {
@@ -447,6 +443,7 @@
   };
 
   function signOut() {
+    googleLoader.clearPending();
     accessGeneration++;
     currentAccess = null;
     verifiedIdToken = null;
@@ -461,37 +458,53 @@
     window.dispatchEvent(new CustomEvent('promptos:signedout'));
   }
 
-  function initGIS() {
-    if (!window.google || !google.accounts || !google.accounts.id) {
-      setTimeout(initGIS, 150);
-      return;
-    }
-    google.accounts.id.initialize({
-      client_id: CLIENT_ID,
-      callback: window.__promptosGsiCallback,
-      auto_select: false,
-      cancel_on_tap_outside: true
-    });
+  // BEGIN TESTABLE GOOGLE SDK LOADER
+function createGoogleLoader({window,document,location,clientId,onCredential,onFailure}){
+  let initializedApi=null,pending=false;
+  function api(){
+    const value=window.google?.accounts?.id;
+    return value&&typeof value.initialize==='function'&&typeof value.prompt==='function'?value:null;
   }
-
-  function loadGIS(promptAfter) {
-    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
-    if (document.getElementById('gis-sdk')) {
-      if (promptAfter && window.google) google.accounts.id.prompt();
-      return;
+  function fail(script){
+    pending=false;
+    if(script&&document.getElementById('gis-sdk')===script)script.remove();
+    onFailure();
+    return false;
+  }
+  function deliver(){
+    const current=api();
+    if(!current)return false;
+    if(initializedApi!==current){
+      current.initialize({client_id:clientId,callback:onCredential,auto_select:false,cancel_on_tap_outside:true});
+      initializedApi=current;
     }
-    var s = document.createElement('script');
-    s.id = 'gis-sdk';
-    s.src = 'https://accounts.google.com/gsi/client';
-    s.async = true;
-    s.defer = true;
-    s.onload = function () {
-      initGIS();
-      if (promptAfter) setTimeout(function () { google.accounts.id.prompt(); }, 200);
+    if(pending){pending=false;current.prompt();}
+    return true;
+  }
+  function load(promptAfter=false){
+    if(!api()&&['localhost','127.0.0.1'].includes(location.hostname))return false;
+    if(promptAfter)pending=true;
+    if(api()){
+      try{return deliver();}catch{return fail(document.getElementById('gis-sdk'));}
+    }
+    if(document.getElementById('gis-sdk'))return true;
+    const script=document.createElement('script');
+    script.id='gis-sdk';
+    script.src='https://accounts.google.com/gsi/client';
+    script.async=true;script.defer=true;
+    script.onload=function(){
+      if(document.getElementById('gis-sdk')!==script)return;
+      try{if(!deliver())fail(script);}catch{fail(script);}
     };
-    s.onerror = function () { console.error('[PromptOS auth] GIS SDK failed to load'); };
-    document.head.appendChild(s);
+    script.onerror=function(){if(document.getElementById('gis-sdk')===script)fail(script);};
+    try{document.head.appendChild(script);return true;}catch{return fail(script);}
   }
+  return Object.freeze({load,clearPending(){pending=false;}});
+}
+  // END TESTABLE GOOGLE SDK LOADER
+
+  var googleLoader=createGoogleLoader({window,document,location,clientId:CLIENT_ID,onCredential:window.__promptosGsiCallback,onFailure:function(){console.error('[PromptOS auth] GIS SDK failed to load or initialize');}});
+  function loadGIS(promptAfter){return googleLoader.load(promptAfter);}
 
   window.PromptOSAuth = { signOut: signOut, signIn: triggerGoogleSignIn, getIdToken: function () { return verifiedIdToken; }, getUser: function () { return SESSION.user; }, isGuest: function () { return SESSION.user === null; } };
   window.promptOSSignOut = signOut;
