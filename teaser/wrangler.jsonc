@@ -26,7 +26,8 @@
     "enabled": false
   },
   "vars": {
-    "JPROMPTOS_ACCOUNT_ENABLED": "false"
+    "JPROMPTOS_ACCOUNT_ENABLED": "false",
+    "JPROMPTOS_ACCOUNT_REQUIRED": "false"
   },
   "ratelimits": [
     {
