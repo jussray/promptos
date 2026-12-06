@@ -12,10 +12,20 @@
     {
       "binding": "PROMPTOS_JUSSPAY",
       "service": "jusspay-promptos-sandbox"
+    },
+    {
+      "binding": "PROMPTOS_APPLE_AUTH",
+      "service": "promptos-apple-verifier-sandbox"
+    },
+    {
+      "binding": "PROMPTOS_APPLE_JUSSPAY",
+      "service": "jusspay-promptos-apple-candidate"
     }
   ],
   "vars": {
-    "PROMPTOS_LIBRARY_STORE_ENABLED": "false"
+    "PROMPTOS_LIBRARY_STORE_ENABLED": "false",
+    "PROMPTOS_APPLE_SESSION_ENABLED": "false",
+    "PROMPTOS_OPAQUE_APPLE_ENABLED": "false"
   },
   "durable_objects": {
     "bindings": [

@@ -56,6 +56,7 @@ on:
       - "skills/browser-reality-inspector/SKILL.md"
       - "skills/evidence-decision-loop/SKILL.md"
       - "scripts/verify-control-room-tests.mjs"
+      - "scripts/google-signin-paid-retry.test.mjs"
       - "scripts/google-signin-retry.test.mjs"
       - "scripts/access-policy-readback.mjs"
       - "test/access-policy-readback.test.mjs"
@@ -127,12 +128,12 @@ jobs:
         run: node --test test/audit-required-checks.node-test.mjs
       - name: Generate private quick library for Worker tests
         run: node scripts/generate-quick-library.mjs
+      - name: Verify Apple-linked session issuer and identity isolation
+        run: node --test cloudflare-worker/apple-session.test.mjs cloudflare-worker/opaque-apple-session.test.mjs
       - name: Verify paid prompt server authority and Stripe webhook tests
         run: node --test cloudflare-worker/prompt-paywall.test.mjs
       - name: Prove private library store authority and transactional account isolation
         run: node --test cloudflare-worker/library-store.test.mjs
-      - name: Verify Google SDK retry without paid access bypass
-        run: node --test scripts/google-signin-retry.test.mjs
       - name: Verify guest preview and paid import restrictions
         run: node --test test/guest-five-preview.test.mjs test/saved-prompt-lock.test.mjs
       - name: Verify isolated guest-only artifact and premium boundary
