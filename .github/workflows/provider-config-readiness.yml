@@ -1,0 +1,56 @@
+name: PromptOS Provider Configuration Readiness
+
+on:
+  push:
+    branches: [main, fix/provider-config-readiness-20261203]
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/provider-config-readiness.yml'
+      - 'scripts/provider-config-preflight*.mjs'
+      - 'scripts/access-policy-readback.mjs'
+      - 'test/access-policy-readback.test.mjs'
+      - 'test/provider-workflow-defaults.test.mjs'
+      - '.github/workflows/runtime-provider-proof.yml'
+      - 'e2e/teaser-intelligence-proof*.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Verify provider and Access readback contracts without credentials
+        run: node --test scripts/provider-config-preflight.test.mjs e2e/teaser-intelligence-proof.test.mjs test/access-policy-readback.test.mjs test/provider-workflow-defaults.test.mjs
+  readiness:
+    if: github.repository == 'jussray/promptos' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Verify configuration without exposing values or deploying
+        env:
+          EXPECTED_HEAD_SHA: ${{ github.sha }}
+          PROMPTOS_PUBLIC_URL: ${{ vars.PROMPTOS_PUBLIC_URL || 'https://promptos.jussco.company' }}
+          PROMPTOS_PROVIDER_URL: ${{ vars.PROMPTOS_PROVIDER_URL || 'https://promptos-provider.mcgill-raylene.workers.dev' }}
+          PROMPTOS_OPENAI_MODEL: ${{ vars.PROMPTOS_OPENAI_MODEL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PROMPTOS_AI_OPERATOR_KEY: ${{ secrets.PROMPTOS_AI_OPERATOR_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: node scripts/provider-config-preflight.mjs
