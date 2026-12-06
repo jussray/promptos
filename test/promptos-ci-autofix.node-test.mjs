@@ -98,3 +98,19 @@ test('stale head and rerun remain non-mutating', async () => {
     assert.deepEqual(posts, []);
   }
 });
+
+test('a newer attempt on the same SHA invalidates the receipt while jobs are being observed', async () => {
+  let runReads = 0;
+  const { api, posts } = fake();
+  const result = await runLane(event, (path, method) =>
+    path.endsWith('/actions/runs/123') && ++runReads === 2
+      ? { ...run, status: 'in_progress', conclusion: null, run_attempt: 2 }
+      : api(path, method));
+  assert.equal(result.state, 'stale_or_superseded');
+  assert.equal(result.mutationAuthorized, false);
+  assert.deepEqual(posts, []);
+});
+
+test('duplicated job identities are incomplete evidence', () => {
+  assert.equal(inspectJobs(page([job, { ...job }]), run), 'evidence_missing');
+});

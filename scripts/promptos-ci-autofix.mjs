@@ -30,6 +30,7 @@ export function eligible(run, main) {
 export function inspectJobs(page, run = null) {
   const { total_count: count, jobs } = page ?? {};
   if (!Array.isArray(jobs) || !Number.isSafeInteger(count) || count < 0 || jobs.length !== count || jobs.length >= 100 ||
+      new Set(jobs.map(job => job?.id)).size !== jobs.length ||
       jobs.some(job => !id(job?.id) || job.status !== 'completed' || !Array.isArray(job.steps) ||
         (run && job.run_id !== run.id) ||
         (run && job.head_sha !== run.head_sha) ||
@@ -64,12 +65,10 @@ export async function runLane(event, api) {
   const before = await currentMain();
   if (!eligible(observed, before)) return nonAuthorizing('stale_or_superseded');
 
-  const latest = await api(route);
-  if (latest.id !== observed.id || latest.head_sha !== observed.head_sha ||
-      latest.workflow_id !== observed.workflow_id || latest.run_attempt > observed.run_attempt ||
-      latest.run_attempt !== observed.run_attempt || !eligible(latest, before)) {
-    return nonAuthorizing('stale_or_superseded');
-  }
+  const isCurrentAttempt = (latest) => latest?.id === observed.id &&
+    latest.head_sha === observed.head_sha && latest.workflow_id === observed.workflow_id &&
+    latest.run_attempt === observed.run_attempt && eligible(latest, before);
+  if (!isCurrentAttempt(await api(route))) return nonAuthorizing('stale_or_superseded');
 
   const attempt = await api(route + '/attempts/' + observed.run_attempt);
   if (attempt.id !== observed.id || attempt.head_sha !== observed.head_sha ||
@@ -79,6 +78,8 @@ export async function runLane(event, api) {
   }
 
   const jobs = await api(route + '/attempts/' + observed.run_attempt + '/jobs?per_page=100');
+  // A rerun can start on the same SHA while GitHub serves the old job list.
+  if (!isCurrentAttempt(await api(route))) return nonAuthorizing('stale_or_superseded');
   const classification = inspectJobs(jobs, attempt);
   const after = await currentMain();
   if (after !== before || after !== observed.head_sha) return nonAuthorizing('stale_or_superseded');
