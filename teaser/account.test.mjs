@@ -88,3 +88,25 @@ test('disabled account activation, missing limiter and throttling fail closed wi
     assert.equal((await f.call('/api/account/sign-out','POST')).status,200);
   }finally{f.db.close();}
 });
+
+
+import teaserWorker from './worker.mjs';
+test('required workspace opens only for a real verified session and closes after logout',async()=>{
+ const f=fixture();try{
+  const env={...f.env,JPROMPTOS_ACCOUNT_REQUIRED:'true'};
+  assert.equal((await teaserWorker.fetch(new Request(host),env)).status,303);
+  const signed=await signIn(f);assert.equal(signed.response.status,201);
+  const session=cookie(signed.response,'__Host-jpromptos_session');
+  const req=()=>new Request(host,{headers:{Cookie:session}});
+  const opened=await teaserWorker.fetch(req(),env);assert.equal(opened.status,200);assert.match(await opened.text(),/JPromptOS/);
+  assert.equal((await f.call('/api/account/sign-out','POST',{Cookie:session})).status,200);
+  assert.equal((await teaserWorker.fetch(req(),env)).status,303);
+ }finally{f.db.close();}
+});
+test('account recovery copy never promises open guest access and links to standalone PromptOS',async()=>{
+ const response=await handleAccount(new Request(host+'/account'),{});
+ const html=await response.text();
+ assert.doesNotMatch(html,/free preview remains open/i);
+ assert.match(html,/Try again before opening your workspace/);
+ assert.match(html,/href="https:\/\/promptos\.jussco\.company\/"/);
+});
