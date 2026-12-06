@@ -671,6 +671,7 @@ function updateCounts(){
 
 function switchPage(name){
   STATE.page = name;
+  var main = qs('.main'); if (main) main.setAttribute('data-view', name === 'catalog' ? 'explore' : 'home');
   document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('on'); });
   var pg = qs('#page-'+name); if (pg) pg.classList.add('on');
   document.querySelectorAll('.nav-item[data-page]').forEach(function(b){ b.classList.toggle('active', b.dataset.page === name); });

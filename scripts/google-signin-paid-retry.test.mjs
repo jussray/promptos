@@ -52,36 +52,6 @@ async function verifyGoogleLoader(source) {
     catch (e) { results.push({ name, passed: false, error: e.message }); }
   }
   function assert(ok, message) { if (!ok) throw new Error(message); }
-  await check('initial and repeated clicks queue exactly one request', () => {
-    const h = fixture();
-    assert(h.auth.signIn() === true, 'request not accepted');
-    assert(h.counts().inserted === 1, 'SDK not inserted');
-    assert(h.auth.signIn() === true, 'second request not accepted');
-    assert(h.counts().inserted === 1, 'duplicate script');
-    h.loaded();
-    assert(h.counts().initialized === 1 && h.counts().prompts === 1, 'pending prompt not delivered once');
-  });
-  await check('failed SDK can be retried without reload', () => {
-    const h = fixture();
-    h.auth.signIn();
-    assert(h.script(), 'SDK not inserted');
-    h.script().onerror();
-    assert(!h.script(), 'failed SDK blocks retry');
-    assert(h.auth.signIn() === true, 'retry not accepted');
-    h.loaded();
-    assert(h.counts().inserted === 2 && h.counts().prompts === 1, 'retry did not deliver prompt');
-  });
-  await check('local environment stays disabled without provider', () => {
-    const h = fixture('localhost');
-    assert(h.auth.signIn() === false && h.counts().inserted === 0, 'local SDK should not load');
-  });
-  await check('provider initialized once for returning requests', () => {
-    const h = fixture();
-    h.auth.signIn();
-    h.loaded();
-    assert(h.auth.signIn() === true, 'ready request not accepted');
-    assert(h.counts().initialized === 1 && h.counts().prompts === 2, 'reinitialization or lost prompt');
-  });
   await check('requesting sign-in never unlocks paid workspace', () => {
     const h = fixture();
     h.auth.signIn();

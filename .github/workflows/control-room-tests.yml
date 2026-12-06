@@ -46,6 +46,8 @@ on:
       - "scripts/verify-founder-os-mission-compiler.mjs"
       - "scripts/make-workflow.mjs"
       - "scripts/verify-product-boundary.mjs"
+      - "scripts/audit-required-checks.mjs"
+      - "test/audit-required-checks.node-test.mjs"
       - "scripts/verify-control-room-workflow-contract.mjs"
       - "control-room.manifest.json"
       - ".control-room/repository.manifest.json"
@@ -55,6 +57,10 @@ on:
       - "skills/evidence-decision-loop/SKILL.md"
       - "scripts/verify-control-room-tests.mjs"
       - "scripts/google-signin-paid-retry.test.mjs"
+      - "scripts/google-signin-retry.test.mjs"
+      - "scripts/access-policy-readback.mjs"
+      - "test/access-policy-readback.test.mjs"
+      - ".github/workflows/cloudflare-access-policy-readback.yml"
       - "scripts/verify-skill-alignment.mjs"
       - "scripts/verify-app-manifest-registry-v2.mjs"
       - "manifests/apps/**"
@@ -110,8 +116,16 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
+      - name: Verify JPromptOS review receipt consumption
+        run: node --test workflows/continuity/jpromptos-distribution-review.test.mjs
       - name: Verify existing scheduled task preservation
         run: node --test workflows/continuity/task-continuity.test.mjs
+      - name: Verify read-only Access policy contract
+        run: node --test test/access-policy-readback.test.mjs
+      - name: Verify read-only exact-attempt failure classifier
+        run: node --test test/promptos-ci-autofix.node-test.mjs
+      - name: Verify shared provider check observation contract
+        run: node --test test/audit-required-checks.node-test.mjs
       - name: Generate private quick library for Worker tests
         run: node scripts/generate-quick-library.mjs
       - name: Verify Apple-linked session issuer and identity isolation

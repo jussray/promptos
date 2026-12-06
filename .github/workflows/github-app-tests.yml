@@ -47,6 +47,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
+      - name: Verify bounded relay transport
+        run: node --test github-app/relay-transport.test.mjs
       - name: Verify GitHub App source contract
         run: node scripts/verify-github-app-contract.mjs
       - name: Install isolated Playwright request client

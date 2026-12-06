@@ -15,9 +15,28 @@
       "binding": "PROMPTOS_INTELLIGENCE",
       "database_name": "promptos-teaser-intelligence",
       "database_id": "e7c7310f-7d95-4be0-934d-61d51ddf4dfe"
+    },
+    {
+      "binding": "JPROMPTOS_ACCOUNTS",
+      "database_name": "jpromptos-accounts",
+      "database_id": "919535ae-32f9-428d-9a9f-5427fab8981d"
     }
   ],
   "observability": {
     "enabled": false
-  }
+  },
+  "vars": {
+    "JPROMPTOS_ACCOUNT_ENABLED": "false",
+    "JPROMPTOS_ACCOUNT_REQUIRED": "false"
+  },
+  "ratelimits": [
+    {
+      "name": "JPROMPTOS_AUTH_LIMITER",
+      "namespace_id": "919535032",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
+    }
+  ]
 }
