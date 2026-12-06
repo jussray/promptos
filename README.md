@@ -1,5 +1,16 @@
 # PromptOS
 
+## Public attribution, licensing and billing
+
+**Public founder attribution:** Juss Rayy · Juss & Co. See the [company website](https://jussco.company) for public business information and licensing inquiries. Do not publish private founder or customer information, credentials, account verification documents, payment details or internal access material.
+
+**Licensing:** First-party prompts, software and other covered materials are governed by the proprietary [LICENSE](LICENSE). Applicable third-party terms, existing permissions and lawful exceptions remain distinct. PromptOS is independent and no integration transfers its ownership.
+
+**Payments and access:** Eligible new paid app accounts follow the approved JussPay $1 introductory policy and product-specific monthly renewal terms. Public or guest access and paid prompt-saving permissions are distinct. Only verified customer entitlements authorize paid features; purchasing access does not grant rights to redistribute proprietary materials or founder authority. Provider readiness and actual paid feature delivery require separate proof.
+
+**Presentation:** Preserve original scene artwork wherever a cinematic image is used; no comparable full-scene crop implementation was identified in the current source audit.
+
+
 PromptOS is Juss Ray's **standalone governed prompt, skill, instruction, and founder-intent system**. It began as a 159-prompt library and has since grown into a governed catalog runtime with executable contracts, portable Juss command parity, plugin-management boundaries, research-grounded prompt packs, a founder-intent mission compiler, and desktop/mobile browser proof.
 
 PromptOS can interoperate with Founder Control Room, Chief AI Machine, SolContinuity, and other first-party systems through explicit contracts without becoming a module, shell, or subordinate runtime of another product.
