@@ -49,16 +49,25 @@ assert.equal(fixRoute.arguments, 'checkout', 'fix command lost arguments');
 assert.equal(fixRoute.authorityCeiling, 'advisory-only', 'public command widened PromptOS authority');
 assert.equal(fixRoute.execution.mutationAuthorized, false, 'public command self-authorized mutation');
 assert.equal(fixRoute.route.authorityPlane, 'founder-control-room', 'public command bypassed FCR authority');
-const legalRoute = resolvePublicCommand('/contract vendor NDA', {});
-assert.equal(legalRoute.route.specialistProduct, 'truth-weaver', 'legal command did not route to Truth Weaver');
-assert.equal(legalRoute.capabilityId, 'legal-navigation', 'legal command capability drifted');
-for (const command of publicCommands.filter(c => c.capabilityId === 'legal-navigation')) {
+const legalCommands = publicCommands.filter(command => command.capabilityId === 'legal-navigation');
+assert.deepEqual(legalCommands.map(command => command.id).sort(), ['contract', 'legal', 'privacy']);
+for (const command of legalCommands) {
   assert.equal(command.promptMark, 'legal-research-advisory');
-  assert.deepEqual(Object.keys(command.tiers), ['beginner','intermediate','advanced','expert']);
-  assert.equal(command.specialist,'truth-weaver');
-  assert.equal(command.requiresExplicitConsent,true);
+  assert.deepEqual(Object.keys(command.tiers), ['beginner', 'intermediate', 'advanced', 'expert']);
+  assert.equal(Object.isFrozen(command.tiers), true);
+  assert.equal(command.specialist, 'truth-weaver');
+  assert.equal(command.requiresExplicitConsent, true);
+  for (const token of [command.id, ...command.aliases]) {
+    const route = resolvePublicCommand('/' + token + ' example', {});
+    assert.equal(route.schema, 'promptos/public-command-intent@v1');
+    assert.equal(route.command.id, command.id);
+    assert.equal(route.capabilityId, 'legal-navigation');
+    assert.equal(route.route.specialistProduct, 'truth-weaver');
+    assert.equal(route.route.authorityPlane, 'founder-control-room');
+    assert.equal(route.authorityCeiling, 'advisory-only');
+    assert.deepEqual(route.execution, { status:'not-executed', mutationAuthorized:false });
+  }
 }
-assert.equal(legalRoute.execution.status,'not-executed');
 const bipWorld = resolvePublicCommand('/world Bip scene', { project:'Se\'kret Bip' });
 assert.equal(bipWorld.command.id, 'worldbuilding', 'world alias did not resolve to worldbuilding');
 assert.equal(bipWorld.route.specialistProduct, 'se-kret-bip', 'Bip creative command did not preserve product canon boundary');
