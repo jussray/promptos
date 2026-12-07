@@ -33,3 +33,63 @@ async function exercise(assert, summarizeHistory, collectHistory) {
   assert(rejected,'head mismatch rejected');
 }
 test('exact-head history, rerun retention, non-success and coverage boundaries',async()=>exercise((value,message)=>assert.ok(value,message),summarizeHistory,collectHistory));
+
+const head='b'.repeat(40);
+const row=id=>({id,head_sha:head,run_attempt:1,name:'CI',status:'completed',conclusion:'success'});
+const first=Array.from({length:100},(_,i)=>row(i+1));
+const observe=second=>collectHistory({repo:'example/repo',pr:7,head,get:async path=>{
+  if(path.endsWith('/pulls/7'))return {head:{sha:head},commits:1};
+  if(path.includes('/commits?'))return [{sha:head}];
+  if(path.endsWith('&page=1'))return {total_count:101,workflow_runs:first};
+  return second;
+}});
+test('duplicate provider pages cannot inflate observed coverage',async()=>{
+ const result=await observe({total_count:101,workflow_runs:[first[0]]});
+ assert.equal(result.coverage,'INCOMPLETE');
+ assert(result.gaps.includes(`duplicate_run_page:${head}`));
+ assert.equal(result.commits[0].runAttempts.length,100);
+});
+test('provider count drift remains incomplete even with distinct results',async()=>{
+ const result=await observe({total_count:100,workflow_runs:[row(101)]});
+ assert.equal(result.coverage,'INCOMPLETE');
+ assert(result.gaps.includes(`run_count_changed:${head}`));
+});
+test('stable unique pages preserve observed scope',async()=>{
+ const result=await observe({total_count:101,workflow_runs:[row(101)]});
+ assert.equal(result.coverage,'OBSERVED_SCOPE_ONLY');
+ assert.equal(result.commits[0].runAttempts.length,101);
+ assert.equal(result.authorizesMerge,false);
+});
+
+test('unavailable final head read preserves historical failures without current authority',async()=>{
+ const expected='b'.repeat(40);
+ const failed={id:7,head_sha:expected,run_attempt:1,name:'CI',status:'completed',conclusion:'failure'};
+ let headReads=0;
+ const result=await collectHistory({repo:'example/repo',pr:7,head:expected,get:async path=>{
+   if(path.endsWith('/pulls/7')){
+     if(++headReads===1)return {head:{sha:expected},commits:1};
+     throw new Error('provider unavailable');
+   }
+   if(path.includes('/commits?'))return [{sha:expected}];
+   if(path.includes('/actions/runs?'))return {total_count:1,workflow_runs:[failed]};
+   throw new Error('unexpected request');
+ }});
+ assert.equal(result.coverage,'INCOMPLETE');
+ assert.equal(result.headRevalidated,false);
+ assert(result.gaps.includes('final_head_observation_unavailable'));
+ assert.equal(result.historicalNonSuccess.length,1);
+ assert.equal(result.historicalNonSuccess[0].id,7);
+ assert.equal(result.authorizesMerge,false);
+ assert.equal(result.authorizesDeployment,false);
+ assert.equal(result.productionReadinessProven,false);
+});
+
+test('a positively observed moved final head still rejects the candidate',async()=>{
+ const expected='b'.repeat(40);
+ let headReads=0;
+ await assert.rejects(()=>collectHistory({repo:'example/repo',pr:7,head:expected,get:async path=>{
+   if(path.endsWith('/pulls/7'))return {head:{sha:++headReads===1?expected:'c'.repeat(40)},commits:1};
+   if(path.includes('/commits?'))return [{sha:expected}];
+   return {total_count:0,workflow_runs:[]};
+ }}),/head_moved/);
+});
