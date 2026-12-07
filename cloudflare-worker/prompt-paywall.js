@@ -10,6 +10,8 @@
  * Checkout is intentionally unavailable until the $1 first-billing-period
  * contract is supported and verified in JussPay itself.
  */
+import { verifyAppleSession } from './apple-session.mjs';
+import { isOpaqueAppleCredential, verifyOpaqueAppleIdentity, eligibleOpaqueApple } from './opaque-apple-session.mjs';
 import { handleIntroBilling } from './intro-billing.mjs';
 import { handlePrivateLibrary } from './private-library.mjs';
 import { handlePrivateMemory } from './account-memory.mjs';
@@ -37,6 +39,7 @@ function decode64(value) {
 function text64(value) { return new TextDecoder().decode(decode64(value)); }
 
 export async function verifyIdentity(request, env) {
+  if (isOpaqueAppleCredential(request)) return verifyOpaqueAppleIdentity(request, env);
   const bearer = (request.headers.get('Authorization') || '').match(/^Bearer\s+(\S+)$/i);
   if (!bearer || bearer[1].length > 8192) return false;
   try {
@@ -44,6 +47,9 @@ export async function verifyIdentity(request, env) {
     if (parts.length !== 3) return false;
     const header = JSON.parse(text64(parts[0]));
     const claims = JSON.parse(text64(parts[1]));
+    if (typeof claims.iss === 'string' && !GOOGLE_ISSUERS.includes(claims.iss)) {
+      return await verifyAppleSession(request, claims, env);
+    }
     if (header.alg !== 'RS256' || !header.kid || typeof claims.sub !== 'string' || !claims.sub) return false;
     const now = Math.floor(Date.now() / 1000);
     const audience = env.PROMPTOS_GOOGLE_CLIENT_ID || GOOGLE_AUDIENCE;
@@ -65,6 +71,7 @@ export async function verifyIdentity(request, env) {
 }
 
 export async function eligibleInJussPay(request, env) {
+  if (isOpaqueAppleCredential(request)) return eligibleOpaqueApple(request, env);
   if (!env.PROMPTOS_JUSSPAY || typeof env.PROMPTOS_JUSSPAY.fetch !== 'function') {
     throw new Error('JussPay binding unavailable');
   }
@@ -92,6 +99,7 @@ export async function handlePromptPaywall(request, env, pathname, corsHeaders) {
   const expected = ['/billing/entitlement', '/billing/offer', '/prompts/catalog', '/prompts/quick'].includes(pathname) ? 'GET' : 'POST';
   if (['/prompts/library','/prompts/memory'].includes(pathname) ? !['GET','POST'].includes(method) : method !== expected) return replyJson({ error: 'method not allowed' }, 405);
   const checkoutRoute = ['/billing/offer', '/billing/checkout'].includes(pathname);
+  if (checkoutRoute && isOpaqueAppleCredential(request)) return replyJson({ error: 'apple_checkout_unavailable' }, 403);
   if (checkoutRoute && env.PROMPTOS_INTRO_SANDBOX_ENABLED !== 'true') {
     return replyJson({ error: 'sandbox_checkout_disabled' }, 503);
   }
