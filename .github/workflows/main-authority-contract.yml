@@ -107,14 +107,33 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
+          # BEGIN BOUNDED LIVE READ
+          read_live_api() {
+            local attempt output error_file
+            error_file="$(mktemp)"
+            for attempt in 1 2 3; do
+              if output="$(gh api "$@" 2>"$error_file")"; then
+                rm -f "$error_file"
+                printf '%s\n' "$output"
+                return 0
+              fi
+              cat "$error_file" >&2
+              if [[ "$attempt" == 3 ]] || ! grep -Eq 'HTTP (429|5[0-9]{2})([^0-9]|$)' "$error_file"; then
+                rm -f "$error_file"
+                return 1
+              fi
+              sleep "$attempt"
+            done
+          }
+          # END BOUNDED LIVE READ
           sha_pattern='^[0-9a-f]{40}$'
-          current_main="$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq '.commit.sha')"
+          current_main="$(read_live_api "repos/${GITHUB_REPOSITORY}/branches/main" --jq '.commit.sha')"
           [[ "$current_main" =~ $sha_pattern ]] || { echo "::error::Cannot resolve live main SHA"; exit 1; }
           [[ "$EVENT_HEAD_SHA" =~ $sha_pattern ]] || { echo "::error::Invalid candidate SHA"; exit 1; }
           candidate="$EVENT_HEAD_SHA"
           pr_merged_at=""
           if [[ -n "$PR_NUMBER" ]]; then
-            live_pr="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")"
+            live_pr="$(read_live_api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")"
             live_head="$(jq -r '.head.sha // empty' <<<"$live_pr")"
             live_base="$(jq -r '.base.sha // empty' <<<"$live_pr")"
             live_base_ref="$(jq -r '.base.ref // empty' <<<"$live_pr")"
@@ -124,7 +143,7 @@ jobs:
             echo "PR base snapshot: ${live_base}; authoritative comparison uses live main ${current_main}"
             candidate="$live_head"
           fi
-          merge_base="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${current_main}...${candidate}" --jq '.merge_base_commit.sha')"
+          merge_base="$(read_live_api "repos/${GITHUB_REPOSITORY}/compare/${current_main}...${candidate}" --jq '.merge_base_commit.sha')"
           relation=""
           if [[ "$merge_base" == "$current_main" ]]; then
             relation="candidate_based_on_main"
@@ -138,10 +157,10 @@ jobs:
             echo "::error::This main run is superseded by ${current_main}"
             exit 1
           fi
-          final_main="$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq '.commit.sha')"
+          final_main="$(read_live_api "repos/${GITHUB_REPOSITORY}/branches/main" --jq '.commit.sha')"
           [[ "$final_main" == "$current_main" ]] || { echo "::error::Main advanced during audit; evidence expired"; exit 1; }
           if [[ -n "$PR_NUMBER" ]]; then
-            final_head="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq '.head.sha')"
+            final_head="$(read_live_api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq '.head.sha')"
             [[ "$final_head" == "$candidate" ]] || { echo "::error::PR head advanced during audit"; exit 1; }
           fi
           {
