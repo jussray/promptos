@@ -57,3 +57,29 @@ test('sanitizes transport errors without including private request details', asy
     await assert.rejects(verifyTeaserIntelligence(request, origin, operator), error => error.message === 'Teaser intelligence transport failed');
   }
 });
+
+test('runtime proof rejects HTTP failures without parsing or exposing the body', async () => {
+  const { readProviderProofResponse } = await import('./teaser-intelligence-proof.mjs');
+  for (const status of [302, 401, 403, 404, 503]) {
+    let parsed = false;
+    const response = { status: () => status, json: async () => { parsed = true; throw Error('synthetic-private-body'); } };
+    await assert.rejects(readProviderProofResponse(response, 'runtime identity'), { message: `runtime identity returned HTTP ${status}` });
+    assert.equal(parsed, false);
+  }
+});
+test('runtime proof rejects malformed JSON and invalid object shapes without raw content', async () => {
+  const { readProviderProofResponse } = await import('./teaser-intelligence-proof.mjs');
+  for (const json of [async () => { throw Error('synthetic-private-body'); }, async () => null, async () => [], async () => 'private-body']) {
+    await assert.rejects(readProviderProofResponse({ status: () => 200, json }, 'runtime proof'), { message: 'runtime proof returned invalid JSON object' });
+  }
+  const payload = { service: 'promptos' };
+  assert.deepEqual(await readProviderProofResponse({ status: () => 200, json: async () => payload }, 'runtime proof'), payload);
+});
+test('runtime identity rejects missing, absent and unknown provider readiness', async () => {
+  const { isRuntimeProviderReady } = await import('./teaser-intelligence-proof.mjs');
+  for (const providers of [undefined, {}, { openai: {} }, { openai: { state: 'ABSENT' } }, { openai: { state: 'UNKNOWN' } }]) {
+    assert.equal(isRuntimeProviderReady({ providers }, 'openai'), false);
+  }
+  assert.equal(isRuntimeProviderReady({ providers: { openai: { state: 'INTEGRATED' } } }, 'openai'), true);
+  assert.equal(isRuntimeProviderReady({ providers: { openai: { state: 'VERIFIED' } } }, 'openai'), true);
+});
