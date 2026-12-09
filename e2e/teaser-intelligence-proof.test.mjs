@@ -102,3 +102,26 @@ test('runtime proof accepts only the exact provenance contract', async () => {
     assert.throws(() => validateRuntimeProof(invalid, sha, 'openai'), /runtime proof/);
   }
 });
+
+test('runtime success receipt is not written until browser evidence exists', async () => {
+  const { recordRuntimeProof } = await import('./teaser-intelligence-proof.mjs');
+  const { mkdtemp, readFile, writeFile, access, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const directory = await mkdtemp(join(tmpdir(), 'promptos-proof-test-'));
+  const receiptPath = join(directory, 'runtime-proof.json');
+  const receipt = { providerState: 'VERIFIED' };
+  try {
+    await assert.rejects(recordRuntimeProof({ screenshot: async () => { throw Error('synthetic screenshot failure'); } }, directory, receipt), /screenshot failure/);
+    await assert.rejects(access(receiptPath), { code: 'ENOENT' });
+    await assert.rejects(recordRuntimeProof({ screenshot: async ({ path }) => writeFile(path, '') }, directory, receipt), /browser evidence/);
+    await assert.rejects(access(receiptPath), { code: 'ENOENT' });
+    await recordRuntimeProof({ screenshot: async ({ path }) => {
+      await assert.rejects(access(receiptPath), { code: 'ENOENT' });
+      await writeFile(path, 'synthetic image bytes');
+    } }, directory, receipt);
+    assert.deepEqual(JSON.parse(await readFile(receiptPath, 'utf8')), receipt);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
