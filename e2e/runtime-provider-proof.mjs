@@ -1,6 +1,6 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { verifyTeaserIntelligence, readProviderProofResponse, validateRuntimeIdentity, validateRuntimeProof } from './teaser-intelligence-proof.mjs';
+import { verifyTeaserIntelligence, readProviderProofResponse, validateRuntimeIdentity, validateRuntimeProof, recordRuntimeProof } from './teaser-intelligence-proof.mjs';
 
 const publicUrl = String(process.env.PROMPTOS_PUBLIC_URL || '').trim().replace(/\/$/, '');
 const providerUrl = String(process.env.PROMPTOS_PROVIDER_URL || '').trim().replace(/\/$/, '');
@@ -50,8 +50,7 @@ try {
     providerState: proof.provider_state,
     teaserIntelligence,
   };
-  await writeFile(`${proofDir}/runtime-proof.json`, `${JSON.stringify(safeReceipt, null, 2)}\n`, 'utf8');
-  await page.screenshot({ path: `${proofDir}/promptos-browser.png`, fullPage: true });
+  await recordRuntimeProof(page, proofDir, safeReceipt);
 } finally {
   await browser.close();
 }
