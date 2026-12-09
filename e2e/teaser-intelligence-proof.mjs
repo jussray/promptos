@@ -37,3 +37,12 @@ export async function readProviderProofResponse(response, label) {
 export function isRuntimeProviderReady(identity, provider) {
   return ['INTEGRATED', 'VERIFIED'].includes(identity?.providers?.[provider]?.state);
 }
+
+// Match the deployed Worker's provenance-only response contract, not arbitrary JSON.
+export function validateRuntimeIdentity(identity, expectedSha, provider) {
+  if (!exactFields(identity, ['service', 'release_sha', 'providers', 'authority']) || identity.service !== 'promptos' || identity.release_sha !== expectedSha || identity.authority !== 'none' || !isRuntimeProviderReady(identity, provider)) throw new Error('runtime identity contract failed');
+}
+
+export function validateRuntimeProof(proof, expectedSha, provider) {
+  if (!exactFields(proof, ['service', 'release_sha', 'provider', 'model', 'response_id', 'evidence_ref', 'provider_state', 'authority']) || proof.service !== 'promptos' || proof.release_sha !== expectedSha || proof.provider !== provider || proof.provider_state !== 'VERIFIED' || proof.authority !== 'none' || typeof proof.model !== 'string' || !proof.model.trim() || typeof proof.response_id !== 'string' || !/^[A-Za-z0-9._:-]+$/.test(proof.response_id) || proof.evidence_ref !== `provider:${provider === 'muse' ? 'meta' : provider}:${proof.response_id}`) throw new Error('runtime proof contract failed');
+}
