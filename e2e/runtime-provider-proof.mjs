@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { verifyTeaserIntelligence, readProviderProofResponse, isRuntimeProviderReady } from './teaser-intelligence-proof.mjs';
+import { verifyTeaserIntelligence, readProviderProofResponse, validateRuntimeIdentity, validateRuntimeProof } from './teaser-intelligence-proof.mjs';
 
 const publicUrl = String(process.env.PROMPTOS_PUBLIC_URL || '').trim().replace(/\/$/, '');
 const providerUrl = String(process.env.PROMPTOS_PROVIDER_URL || '').trim().replace(/\/$/, '');
@@ -31,9 +31,7 @@ try {
     headers: { Authorization: `Bearer ${operatorKey}` }, maxRedirects: 0,
   });
   const identity = await readProviderProofResponse(identityResponse, 'runtime identity');
-  assert(identity.service === 'promptos', 'runtime identity service mismatch');
-  assert(identity.release_sha === expectedSha, 'runtime SHA mismatch');
-  assert(isRuntimeProviderReady(identity, provider), `${provider} is not configured on deployed runtime`);
+  validateRuntimeIdentity(identity, expectedSha, provider);
 
   const teaserIntelligence = await verifyTeaserIntelligence(page.context().request, providerUrl, operatorKey);
 
@@ -42,13 +40,7 @@ try {
     data: { provider }, maxRedirects: 0,
   });
   const proof = await readProviderProofResponse(proofResponse, 'runtime proof');
-  assert(proof.service === 'promptos', 'runtime proof service mismatch');
-  assert(proof.release_sha === expectedSha, 'runtime proof release SHA mismatch');
-  assert(proof.provider === provider, 'runtime proof provider mismatch');
-  assert(proof.provider_state === 'VERIFIED', 'provider did not reach VERIFIED state');
-  assert(/^[A-Za-z0-9._:-]+$/.test(String(proof.response_id || '')), 'provider response identity is missing');
-  assert(proof.evidence_ref === `provider:${provider === 'muse' ? 'meta' : provider}:${proof.response_id}`, 'provider evidence reference mismatch');
-  assert(!('text' in proof), 'proof route must not return provider text');
+  validateRuntimeProof(proof, expectedSha, provider);
 
   const safeReceipt = {
     expectedSha,
