@@ -125,3 +125,13 @@ test('runtime success receipt is not written until browser evidence exists', asy
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('runtime witness sanitizes rejected requests before parsing a response', async () => {
+  const { requestProviderProof } = await import('./teaser-intelligence-proof.mjs');
+  for (const label of ['runtime identity', 'runtime proof']) {
+    await assert.rejects(requestProviderProof(async () => { throw new Error('synthetic confidential request metadata'); }, label), { message: `${label} transport failed` });
+    await assert.rejects(requestProviderProof(async () => ({ status: () => 404 }), label), { message: `${label} returned HTTP 404` });
+  }
+  const payload = { service: 'promptos' };
+  assert.deepEqual(await requestProviderProof(async () => ({ status: () => 200, json: async () => payload }), 'runtime identity'), payload);
+});
