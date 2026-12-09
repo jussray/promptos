@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { verifyTeaserIntelligence } from './teaser-intelligence-proof.mjs';
+import { verifyTeaserIntelligence, readProviderProofResponse, isRuntimeProviderReady } from './teaser-intelligence-proof.mjs';
 
 const publicUrl = String(process.env.PROMPTOS_PUBLIC_URL || '').trim().replace(/\/$/, '');
 const providerUrl = String(process.env.PROMPTOS_PROVIDER_URL || '').trim().replace(/\/$/, '');
@@ -30,12 +30,10 @@ try {
   const identityResponse = await page.context().request.get(`${providerUrl}/runtime-identity`, {
     headers: { Authorization: `Bearer ${operatorKey}` }, maxRedirects: 0,
   });
-  const identity = { status: identityResponse.status(), body: await identityResponse.json() };
-
-  assert(identity.status === 200, `runtime identity returned ${identity.status}`);
-  assert(identity.body?.service === 'promptos', 'runtime identity service mismatch');
-  assert(identity.body?.release_sha === expectedSha, `runtime SHA mismatch: ${identity.body?.release_sha}`);
-  assert(identity.body?.providers?.[provider]?.state !== 'ABSENT', `${provider} is not configured on deployed runtime`);
+  const identity = await readProviderProofResponse(identityResponse, 'runtime identity');
+  assert(identity.service === 'promptos', 'runtime identity service mismatch');
+  assert(identity.release_sha === expectedSha, 'runtime SHA mismatch');
+  assert(isRuntimeProviderReady(identity, provider), `${provider} is not configured on deployed runtime`);
 
   const teaserIntelligence = await verifyTeaserIntelligence(page.context().request, providerUrl, operatorKey);
 
@@ -43,23 +41,21 @@ try {
     headers: { Authorization: `Bearer ${operatorKey}` },
     data: { provider }, maxRedirects: 0,
   });
-  const proof = { status: proofResponse.status(), body: await proofResponse.json() };
-
-  assert(proof.status === 200, `runtime proof returned ${proof.status}: ${proof.body?.error || 'unknown error'}`);
-  assert(proof.body?.service === 'promptos', 'runtime proof service mismatch');
-  assert(proof.body?.release_sha === expectedSha, 'runtime proof release SHA mismatch');
-  assert(proof.body?.provider === provider, 'runtime proof provider mismatch');
-  assert(proof.body?.provider_state === 'VERIFIED', 'provider did not reach VERIFIED state');
-  assert(/^[A-Za-z0-9._:-]+$/.test(String(proof.body?.response_id || '')), 'provider response identity is missing');
-  assert(proof.body?.evidence_ref === `provider:${provider === 'muse' ? 'meta' : provider}:${proof.body.response_id}`, 'provider evidence reference mismatch');
-  assert(!('text' in (proof.body || {})), 'proof route must not return provider text');
+  const proof = await readProviderProofResponse(proofResponse, 'runtime proof');
+  assert(proof.service === 'promptos', 'runtime proof service mismatch');
+  assert(proof.release_sha === expectedSha, 'runtime proof release SHA mismatch');
+  assert(proof.provider === provider, 'runtime proof provider mismatch');
+  assert(proof.provider_state === 'VERIFIED', 'provider did not reach VERIFIED state');
+  assert(/^[A-Za-z0-9._:-]+$/.test(String(proof.response_id || '')), 'provider response identity is missing');
+  assert(proof.evidence_ref === `provider:${provider === 'muse' ? 'meta' : provider}:${proof.response_id}`, 'provider evidence reference mismatch');
+  assert(!('text' in proof), 'proof route must not return provider text');
 
   const safeReceipt = {
     expectedSha,
     provider,
-    responseId: proof.body.response_id,
-    evidenceRef: proof.body.evidence_ref,
-    providerState: proof.body.provider_state,
+    responseId: proof.response_id,
+    evidenceRef: proof.evidence_ref,
+    providerState: proof.provider_state,
     teaserIntelligence,
   };
   await writeFile(`${proofDir}/runtime-proof.json`, `${JSON.stringify(safeReceipt, null, 2)}\n`, 'utf8');
