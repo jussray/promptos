@@ -1,3 +1,5 @@
+import { stat, writeFile } from 'node:fs/promises';
+
 const schema = 'promptos/teaser-intelligence@v1';
 const fields = ['schema', 'source', 'window_days', 'minimum_cell_size', 'evidence', 'authority', 'rows'];
 const rowFields = ['prompt_id', 'variant', 'event_type', 'samples', 'average_rating', 'successes'];
@@ -45,4 +47,14 @@ export function validateRuntimeIdentity(identity, expectedSha, provider) {
 
 export function validateRuntimeProof(proof, expectedSha, provider) {
   if (!exactFields(proof, ['service', 'release_sha', 'provider', 'model', 'response_id', 'evidence_ref', 'provider_state', 'authority']) || proof.service !== 'promptos' || proof.release_sha !== expectedSha || proof.provider !== provider || proof.provider_state !== 'VERIFIED' || proof.authority !== 'none' || typeof proof.model !== 'string' || !proof.model.trim() || typeof proof.response_id !== 'string' || !/^[A-Za-z0-9._:-]+$/.test(proof.response_id) || proof.evidence_ref !== `provider:${provider === 'muse' ? 'meta' : provider}:${proof.response_id}`) throw new Error('runtime proof contract failed');
+}
+
+// A successful receipt must never precede the corresponding browser evidence.
+export async function recordRuntimeProof(page, proofDir, receipt) {
+  const imagePath = `${proofDir}/promptos-browser.png`;
+  try { await page.screenshot({ path: imagePath, fullPage: true }); }
+  catch { throw new Error('runtime screenshot failure'); }
+  const image = await stat(imagePath).catch(() => null);
+  if (!image?.isFile() || image.size === 0) throw new Error('runtime browser evidence missing');
+  await writeFile(`${proofDir}/runtime-proof.json`, `${JSON.stringify(receipt, null, 2)}\n`, 'utf8');
 }
