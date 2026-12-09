@@ -58,3 +58,11 @@ export async function recordRuntimeProof(page, proofDir, receipt) {
   if (!image?.isFile() || image.size === 0) throw new Error('runtime browser evidence missing');
   await writeFile(`${proofDir}/runtime-proof.json`, `${JSON.stringify(receipt, null, 2)}\n`, 'utf8');
 }
+
+// Bound error output to the operation label rather than HTTP-client diagnostics.
+export async function requestProviderProof(send, label) {
+  let response;
+  try { response = await send(); }
+  catch { throw new Error(`${label} transport failed`); }
+  return readProviderProofResponse(response, label);
+}
