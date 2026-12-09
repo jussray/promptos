@@ -83,3 +83,22 @@ test('runtime identity rejects missing, absent and unknown provider readiness', 
   assert.equal(isRuntimeProviderReady({ providers: { openai: { state: 'INTEGRATED' } } }, 'openai'), true);
   assert.equal(isRuntimeProviderReady({ providers: { openai: { state: 'VERIFIED' } } }, 'openai'), true);
 });
+
+test('runtime identity rejects authority drift and unexpected fields', async () => {
+  const { validateRuntimeIdentity } = await import('./teaser-intelligence-proof.mjs');
+  const sha = 'a'.repeat(40);
+  const payload = { service: 'promptos', release_sha: sha, providers: { openai: { state: 'INTEGRATED', model: 'fixture' } }, authority: 'none' };
+  assert.doesNotThrow(() => validateRuntimeIdentity(payload, sha, 'openai'));
+  for (const invalid of [{ ...payload, authority: 'execute' }, { ...payload, private_body: 'synthetic' }, { ...payload, release_sha: 'b'.repeat(40) }]) {
+    assert.throws(() => validateRuntimeIdentity(invalid, sha, 'openai'), /runtime identity/);
+  }
+});
+test('runtime proof accepts only the exact provenance contract', async () => {
+  const { validateRuntimeProof } = await import('./teaser-intelligence-proof.mjs');
+  const sha = 'a'.repeat(40);
+  const payload = { service: 'promptos', release_sha: sha, provider: 'openai', model: 'fixture', response_id: 'resp_fixture', evidence_ref: 'provider:openai:resp_fixture', provider_state: 'VERIFIED', authority: 'none' };
+  assert.doesNotThrow(() => validateRuntimeProof(payload, sha, 'openai'));
+  for (const invalid of [{ ...payload, authority: 'execute' }, { ...payload, raw_output: 'synthetic' }, { ...payload, response_id: 123, evidence_ref: 'provider:openai:123' }, { ...payload, model: '' }, { ...payload, evidence_ref: 'provider:openai:other' }, { ...payload, provider_state: 'INTEGRATED' }]) {
+    assert.throws(() => validateRuntimeProof(invalid, sha, 'openai'), /runtime proof/);
+  }
+});
