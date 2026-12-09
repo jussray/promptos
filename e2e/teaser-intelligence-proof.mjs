@@ -23,3 +23,17 @@ export async function verifyTeaserIntelligence(request, origin, operatorKey) {
   if (!exactFields(result, fields) || result.schema !== schema || result.source !== 'jpromptos' || result.window_days !== 30 || result.minimum_cell_size !== 5 || result.evidence !== 'self-reported and client events; not verified executions' || result.authority !== 'none' || !Array.isArray(result.rows) || !result.rows.every(validRow)) throw new Error('Teaser intelligence aggregate contract failed');
   return { schema, authorization: 'VERIFIED', aggregateRead: 'VERIFIED', ingestion: 'NOT_VERIFIED' };
 }
+
+// Shared provider witness checks: never include untrusted response bodies in CI errors.
+export async function readProviderProofResponse(response, label) {
+  const status = response.status();
+  if (status !== 200) throw new Error(`${label} returned HTTP ${status}`);
+  let result;
+  try { result = await response.json(); } catch { throw new Error(`${label} returned invalid JSON object`); }
+  if (result === null || typeof result !== 'object' || Array.isArray(result)) throw new Error(`${label} returned invalid JSON object`);
+  return result;
+}
+
+export function isRuntimeProviderReady(identity, provider) {
+  return ['INTEGRATED', 'VERIFIED'].includes(identity?.providers?.[provider]?.state);
+}
