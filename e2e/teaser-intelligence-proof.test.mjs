@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyTeaserIntelligence } from './teaser-intelligence-proof.mjs';
+import { readRuntimeProofJson, verifyTeaserIntelligence } from './teaser-intelligence-proof.mjs';
 
 const origin = 'https://provider.example.test';
 const operator = 'synthetic-operator';
@@ -56,4 +56,27 @@ test('sanitizes transport errors without including private request details', asy
     } };
     await assert.rejects(verifyTeaserIntelligence(request, origin, operator), error => error.message === 'Teaser intelligence transport failed');
   }
+});
+
+test('runtime proof reports a missing provider as an HTTP failure without parsing HTML', async () => {
+  let parsed = false;
+  const response = { status: () => 404, headers: () => ({ 'content-type': 'text/html' }), json: async () => {
+    parsed = true;
+    throw new Error('private response body');
+  } };
+  await assert.rejects(readRuntimeProofJson(response, 'runtime identity'), { message: 'runtime identity returned HTTP 404' });
+  assert.equal(parsed, false);
+});
+test('runtime proof rejects non-JSON, invalid JSON, and non-object receipts without printing bodies', async () => {
+  for (const [type, json, message] of [
+    ['text/html', async () => {}, 'Expected a JSON response'],
+    ['application/json', async () => { throw new Error('private provider body'); }, 'Invalid JSON response'],
+    ['application/json', async () => [], 'Expected a JSON object'],
+  ]) {
+    const res = { status: () => 200, headers: () => ({ 'content-type': type }), json };
+    await assert.rejects(readRuntimeProofJson(res, 'runtime proof'), { message: 'runtime proof: ' + message });
+  }
+  const body = { service: 'promptos' };
+  const response = { status: () => 200, headers: () => ({ 'content-type': 'application/json; charset=utf-8' }), json: async () => body };
+  assert.deepEqual(await readRuntimeProofJson(response, 'runtime proof'), body);
 });
