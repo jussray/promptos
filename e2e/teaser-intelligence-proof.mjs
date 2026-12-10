@@ -23,3 +23,20 @@ export async function verifyTeaserIntelligence(request, origin, operatorKey) {
   if (!exactFields(result, fields) || result.schema !== schema || result.source !== 'jpromptos' || result.window_days !== 30 || result.minimum_cell_size !== 5 || result.evidence !== 'self-reported and client events; not verified executions' || result.authority !== 'none' || !Array.isArray(result.rows) || !result.rows.every(validRow)) throw new Error('Teaser intelligence aggregate contract failed');
   return { schema, authorization: 'VERIFIED', aggregateRead: 'VERIFIED', ingestion: 'NOT_VERIFIED' };
 }
+
+
+// Report transport and response-contract failures without logging a provider body.
+export async function readRuntimeProofJson(response, label) {
+  const status = response.status();
+  if (status !== 200) throw new Error(`${label} returned HTTP ${status}`);
+  const mediaType = String(response.headers()['content-type'] || '').split(';', 1)[0].trim().toLowerCase();
+  if (mediaType !== 'application/json' && !/^application\/[a-z0-9.+-]+\+json$/.test(mediaType)) {
+    throw new Error(`${label}: Expected a JSON response`);
+  }
+  let body;
+  try { body = await response.json(); } catch { throw new Error(`${label}: Invalid JSON response`); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new Error(`${label}: Expected a JSON object`);
+  }
+  return body;
+}

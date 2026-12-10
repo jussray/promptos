@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { verifyTeaserIntelligence } from './teaser-intelligence-proof.mjs';
+import { readRuntimeProofJson, verifyTeaserIntelligence } from './teaser-intelligence-proof.mjs';
 
 const publicUrl = String(process.env.PROMPTOS_PUBLIC_URL || '').trim().replace(/\/$/, '');
 const providerUrl = String(process.env.PROMPTOS_PROVIDER_URL || '').trim().replace(/\/$/, '');
@@ -30,9 +30,8 @@ try {
   const identityResponse = await page.context().request.get(`${providerUrl}/runtime-identity`, {
     headers: { Authorization: `Bearer ${operatorKey}` }, maxRedirects: 0,
   });
-  const identity = { status: identityResponse.status(), body: await identityResponse.json() };
+  const identity = { body: await readRuntimeProofJson(identityResponse, 'runtime identity') };
 
-  assert(identity.status === 200, `runtime identity returned ${identity.status}`);
   assert(identity.body?.service === 'promptos', 'runtime identity service mismatch');
   assert(identity.body?.release_sha === expectedSha, `runtime SHA mismatch: ${identity.body?.release_sha}`);
   assert(identity.body?.providers?.[provider]?.state !== 'ABSENT', `${provider} is not configured on deployed runtime`);
@@ -43,9 +42,8 @@ try {
     headers: { Authorization: `Bearer ${operatorKey}` },
     data: { provider }, maxRedirects: 0,
   });
-  const proof = { status: proofResponse.status(), body: await proofResponse.json() };
+  const proof = { body: await readRuntimeProofJson(proofResponse, 'runtime proof') };
 
-  assert(proof.status === 200, `runtime proof returned ${proof.status}: ${proof.body?.error || 'unknown error'}`);
   assert(proof.body?.service === 'promptos', 'runtime proof service mismatch');
   assert(proof.body?.release_sha === expectedSha, 'runtime proof release SHA mismatch');
   assert(proof.body?.provider === provider, 'runtime proof provider mismatch');
