@@ -1,9 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolvePagesBuildContext, validateGuestPage } from './cloudflare-pages-build.mjs';
+import { resolvePagesBuildContext, validateGuestPage, assertCanonicalGuestPage } from './cloudflare-pages-build.mjs';
+import { renderGuestPreview } from './guest-preview-artifact.mjs';
+import { writeFileSync } from 'node:fs';
 
 const sha = 'a'.repeat(40);
 const base = { CF_PAGES_BRANCH: 'main', CF_PAGES_COMMIT_SHA: sha, PROMPTOS_APPROVED_SHA: sha };
+const canonicalSource = '<section id="beginnerLibrary">'+['Understand a topic','Plan a project','Improve my writing','Learn from feedback','Write a clear message'].map(title=>'<details><summary>'+title+'</summary><p>Synthetic example</p></details>').join('')+'</section>';
+const canonicalPage = sha => renderGuestPreview(canonicalSource).replace('</head>', `<meta name="promptos-deploy-sha" content="${sha}"></head>`);
 const cleanPage = `<!doctype html><meta name="promptos-deploy-sha" content="${sha}"><section id="beginnerLibrary">${'<details><summary>Topic</summary><p>Instruction</p></details>'.repeat(5)}<p id="accountRequired">Account access is not available in this preview.</p></section><p>Subscription access is not available in this preview.</p>`;
 
 test('requires explicit, exact approved main SHA', () => {
@@ -44,6 +48,17 @@ test('rejects any leaked premium runtime, remote network dependency, stale SHA, 
   }
 });
 
+test('approved-source comparison refuses substituted preview content, embeds and redirects', () => {
+  const html = canonicalPage(sha);
+  assert.doesNotThrow(() => assertCanonicalGuestPage(html, sha, canonicalSource));
+  for (const mutant of [
+    html.replace('</body>', '<iframe src="https://example.test"></iframe></body>'),
+    html.replace('</head>', '<meta http-equiv="refresh" content="0;url=https://example.test"></head>'),
+    html.replace('</body>', '<img src="https://example.test/test.png"></body>'),
+    html.replace('Synthetic example', 'Substituted example'),
+  ]) assert.throws(() => assertCanonicalGuestPage(mutant, sha, canonicalSource), /canonical approved-source/);
+});
+
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
@@ -57,9 +72,11 @@ function fixtureRelease(cwd) {
     return result.stdout.trim();
   };
   git('init', '--quiet');
-  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', '-c', 'commit.gpgsign=false', 'commit', '--allow-empty', '-m', 'fixture');
+  writeFileSync(path.join(cwd, 'index.html'), canonicalSource);
+  git('add', 'index.html');
+  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', '-c', 'commit.gpgsign=false', 'commit', '-m', 'fixture');
   const head = git('rev-parse', 'HEAD');
-  return { env: { ...base, CF_PAGES_COMMIT_SHA: head, PROMPTOS_APPROVED_SHA: head }, html: cleanPage.replace(sha, head) };
+  return { env: { ...base, CF_PAGES_COMMIT_SHA: head, PROMPTOS_APPROVED_SHA: head }, html: canonicalPage(head) };
 }
 
 test('Cloudflare build publishes exactly one guest-only HTML file and refuses overwrites', async () => {
@@ -96,7 +113,21 @@ test('a mismatched checkout cannot stage or publish even with matching lease var
   try {
     fixtureRelease(work);
     await assert.rejects(() => buildGuestPagesArtifact({ cwd: work, env: base }), /actual checked-out Git HEAD/);
-    assert.deepEqual(await readdir(work), ['.git']);
+    assert.deepEqual((await readdir(work)).sort(), ['.git', 'index.html']);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test('Pages build refuses a modified staged artifact even when its SHA marker and structure match', async () => {
+  const work = await mkdtemp(path.join(os.tmpdir(), 'promptos-canonical-stage-'));
+  try {
+    const { env, html } = fixtureRelease(work);
+    const stage = path.join(work, 'fake-substituted-stage.mjs');
+    const mutant = html.replace('Synthetic example', 'Substituted example');
+    await writeFile(stage, `import {mkdir,writeFile} from 'node:fs/promises';await mkdir('_guest_site',{recursive:true});await writeFile('_guest_site/index.html',${JSON.stringify(mutant)});`);
+    await assert.rejects(() => buildGuestPagesArtifact({ cwd: work, scriptPath: stage, env }), /canonical approved-source/);
+    assert.deepEqual(await readdir(path.join(work, '_site')), []);
   } finally {
     await rm(work, { recursive: true, force: true });
   }

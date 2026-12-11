@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renderGuestPreview } from './guest-preview-artifact.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
 const PREMIUM_MARKERS = /\b(?:appShell|billingCheckout|saveCustom|importBtn|promptos-billing-api|catalog-runtime|parts\/app\.js|localStorage|sessionStorage|indexedDB)\b/i;
@@ -38,6 +39,13 @@ export function validateGuestPage(html, sha) {
   if (PREMIUM_MARKERS.test(html) || /<script\b[^>]*\bsrc\s*=|<link\b[^>]*\bhref\s*=|\bfetch\s*\(/i.test(html)) {
     throw new Error('Public artifact contains a premium runtime or external dependency');
   }
+}
+
+/** Require exact generator output from the immutable, approved Git source. */
+export function assertCanonicalGuestPage(html, sha, source) {
+  validateGuestPage(html, sha);
+  const expected = renderGuestPreview(source).replace('</head>', `<meta name="promptos-deploy-sha" content="${sha}"></head>`);
+  if (html !== expected) throw new Error('Guest artifact differs from the canonical approved-source preview');
 }
 
 async function checkDirectory(dir, allowed, label) {
@@ -80,7 +88,9 @@ export async function buildGuestPagesArtifact({
     throw new Error('Unsafe guest artifact file');
   }
   const html = await readFile(guestPath, 'utf8');
-  validateGuestPage(html, expectedHeadSha);
+  const canonical = spawnSync('git', ['show', `${expectedHeadSha}:index.html`], { cwd, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+  if (canonical.error || canonical.status !== 0) throw new Error('Cannot read canonical index.html from approved commit');
+  assertCanonicalGuestPage(html, expectedHeadSha, canonical.stdout);
   await writeFile(path.join(destination, 'index.html'), html, { encoding: 'utf8', flag: 'wx' });
   return { status: 'passed', kind: 'isolated-five-prompt-guest', releaseSha: expectedHeadSha, outputDir: '_site', files: ['index.html'], billingEnabled: false, liveDeploymentVerified: false };
 }
