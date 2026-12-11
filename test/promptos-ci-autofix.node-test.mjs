@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { eligible, inspectJobs, runLane } from '../scripts/promptos-ci-autofix.mjs';
+import { buildClassificationReceipt, eligible, inspectJobs, runLane } from '../scripts/promptos-ci-autofix.mjs';
 
 const head = 'a'.repeat(40);
 const repository = { full_name: 'jussray/promptos' };
@@ -97,4 +97,26 @@ test('stale head and rerun remain non-mutating', async () => {
     assert.equal((await runLane(event, api)).state, 'stale_or_superseded');
     assert.deepEqual(posts, []);
   }
+});
+
+test('classification receipt keeps stable coarse family separate from exact attempts', async () => {
+  const original = await runLane(event, fake().api);
+  const first = buildClassificationReceipt({ ...original, privateRawLog: 'must-not-escape' });
+  const next = buildClassificationReceipt({ ...original, runId: 124, attempt: 2 });
+  assert.equal(first.schema, 'promptos-ci-classification@v1');
+  assert.equal(first.recurrenceFamily, 'promptos/control-room-tests/startup-zero-step');
+  assert.equal(first.recurrenceFamily, next.recurrenceFamily);
+  assert.deepEqual(first.exactAttempt, { runId: 123, exactHead: head, attempt: 1 });
+  assert.notDeepEqual(first.exactAttempt, next.exactAttempt);
+  assert.doesNotMatch(JSON.stringify(first), /must-not-escape/);
+  for (const key of ['retryAuthorized', 'mutationAuthorized', 'mergeAuthorized', 'deployAuthorized']) {
+    assert.equal(first[key], false);
+  }
+});
+
+test('generic, missing and stale results cannot mint a recurrence family', () => {
+  for (const state of ['code_review', 'security_review', 'evidence_missing', 'stale_or_superseded']) {
+    assert.equal(buildClassificationReceipt({ state, runId: 123, exactHead: head, attempt: 1 }).recurrenceFamily, null);
+  }
+  assert.equal(buildClassificationReceipt({ state: 'stale_or_superseded' }).exactAttempt, null);
 });

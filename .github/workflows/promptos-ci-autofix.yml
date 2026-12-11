@@ -62,3 +62,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/promptos-ci-autofix.mjs
+      - name: Retain structured read-only classification
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: promptos-ci-classification-${{ github.run_attempt }}
+          path: promptos-ci-classification.json
+          if-no-files-found: error

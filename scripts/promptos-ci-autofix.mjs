@@ -1,4 +1,4 @@
-import { readFileSync, appendFileSync } from 'node:fs';
+import { readFileSync, appendFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const repo = 'jussray/promptos';
@@ -90,6 +90,26 @@ export async function runLane(event, api) {
   });
 }
 
+const recurrence = Object.freeze({
+  startup_review: 'startup-zero-step',
+  payment_code_review: 'reviewed-payment-check',
+});
+
+export function buildClassificationReceipt(result) {
+  const { state, runId, exactHead, attempt } = result;
+  const exact = id(runId) && sha.test(exactHead ?? '') && id(attempt);
+  const family = exact && Object.hasOwn(recurrence, state)
+    ? 'promptos/control-room-tests/' + recurrence[state]
+    : null;
+  return nonAuthorizing(state, {
+    schema: 'promptos-ci-classification@v1',
+    repository: repo,
+    workflow: source,
+    recurrenceFamily: family,
+    exactAttempt: exact ? { runId, exactHead, attempt } : null,
+  });
+}
+
 async function main() {
   try {
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
@@ -108,6 +128,9 @@ async function main() {
       return response.json();
     });
 
+    const receipt = buildClassificationReceipt(result);
+    writeFileSync('promptos-ci-classification.json', JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' });
+
     const next = {
       startup_review: 'Preserve the exact-attempt zero-step receipt and route to Founder Control Room. Do not retry or change application code without executable failure evidence.',
       payment_code_review: 'Route exact head to the PromptOS catalog/billing repair owner. Require sandbox Checkout, signed event, and buyer-only entitlement proof before live review.',
@@ -117,7 +140,7 @@ async function main() {
     }[result.state] ?? '';
 
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## PromptOS GitHub failure classifier\n\n' +
-      '`' + JSON.stringify(result) + '`\n\n' + next +
+      '`' + JSON.stringify(receipt) + '`\n\n' + next +
       '\nThis lane is read-only and cannot retry, deploy, merge, pay, publish, or fulfill.\n');
   } catch {
     console.error('PROMPTOS_FAILURE_CLASSIFIER_EVIDENCE_UNCONFIRMED');
