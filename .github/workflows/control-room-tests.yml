@@ -3,7 +3,7 @@ name: PromptOS Control Room Tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, fix/personal-prompt-mutation-guard-20261210]
     paths:
       - "README.md"
       - "AGENTS.md"
@@ -48,6 +48,8 @@ on:
       - "scripts/verify-product-boundary.mjs"
       - "scripts/audit-required-checks.mjs"
       - "test/audit-required-checks.node-test.mjs"
+      - "test/saved-prompt-lock.test.mjs"
+      - "test/guest-five-preview.test.mjs"
       - "scripts/verify-control-room-workflow-contract.mjs"
       - "control-room.manifest.json"
       - ".control-room/repository.manifest.json"
