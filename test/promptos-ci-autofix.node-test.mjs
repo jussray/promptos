@@ -120,3 +120,23 @@ test('generic, missing and stale results cannot mint a recurrence family', () =>
   }
   assert.equal(buildClassificationReceipt({ state: 'stale_or_superseded' }).exactAttempt, null);
 });
+
+for (const patch of [{ run_attempt: 2 }, { conclusion: 'success' }, { workflow_id: 8 }]) {
+  test('reject failure receipt superseded during job read: ' + JSON.stringify(patch), async () => {
+    let readJobs = false;
+    const api = async path => {
+      if (path.includes('/git/ref/')) return { object: { sha: head } };
+      if (path.includes('/jobs?')) {
+        readJobs = true;
+        return page([job]);
+      }
+      return readJobs ? { ...run, ...patch } : run;
+    };
+    const result = await runLane(event, api);
+    assert.equal(result.state, 'stale_or_superseded');
+    const receipt = buildClassificationReceipt(result);
+    assert.equal(receipt.recurrenceFamily, null);
+    assert.equal(receipt.exactAttempt, null);
+    assert.equal(receipt.mutationAuthorized, false);
+  });
+}

@@ -80,6 +80,10 @@ export async function runLane(event, api) {
 
   const jobs = await api(route + '/attempts/' + observed.run_attempt + '/jobs?per_page=100');
   const classification = inspectJobs(jobs, attempt);
+  const finalLatest = await api(route);
+  if (finalLatest.id !== observed.id || finalLatest.head_sha !== observed.head_sha ||
+      finalLatest.workflow_id !== observed.workflow_id || finalLatest.run_attempt !== observed.run_attempt ||
+      !eligible(finalLatest, before)) return nonAuthorizing('stale_or_superseded');
   const after = await currentMain();
   if (after !== before || after !== observed.head_sha) return nonAuthorizing('stale_or_superseded');
 
