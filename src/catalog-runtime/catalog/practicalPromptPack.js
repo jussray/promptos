@@ -212,5 +212,291 @@ export const practicalPromptPackPrompts = [
     "version": "catalog-v1",
     "requiresUiProof": true,
     "instructions": "Inspect the supplied dataset for grain, missingness, freshness, units and metric definitions before proposing charts. Select KPIs that support a specific decision, show useful comparisons and drill-downs, use restrained gradients only when they clarify visual hierarchy, and maintain contrast and accessibility. Implement with the authorized stack when available, provide data transformations, source labels, empty/error/loading states, tests and browser proof. Label synthetic values, uncertainty and unavailable runtime access. Use only supplied or authorized evidence; preserve privacy, consent and human review. Separate facts, assumptions and unknowns. State the deliverable, verification criteria and smallest next action; do not treat a prompt as authorization for external actions."
+  },
+  {
+    "id": "founder.practical.image-editing-enhancement|catalog-v1",
+    "title": "Premium Image Enhancement",
+    "description": "Refine the existing visual without redesign.",
+    "pack": "founder-practical-pack",
+    "familyId": "founder.practical",
+    "clauseIds": [],
+    "platform": "chatgpt",
+    "stage": "build",
+    "modes": [
+      "audit-first"
+    ],
+    "riskLens": "correctness",
+    "inputs": [
+      "sourceImage",
+      "useCase",
+      "preserve",
+      "requestedChanges",
+      "style",
+      "aspectRatio",
+      "acceptanceCriteria"
+    ],
+    "status": "curated",
+    "version": "catalog-v1",
+    "instructions": "Use case: [PLATFORM / PURPOSE]. Keep: [INVARIANTS]. Change: [EXACT EDITS]. Style: [VISUAL DIRECTION]. Output: [SIZE / ASPECT RATIO]. Quality: [ACCEPTANCE CRITERIA]. Improve exposure, balance, contrast, clarity and noise while preserving composition, subject, colors and natural textures. Check clipping, halos and invented details. Use only images you are permitted to edit; preserve identity, natural features, consent, brand accuracy and stated invariants. For branded work use the featured product's approved live branding, not a sibling app's identity. Never invent product attributes or present a manipulated image as unedited evidence. Do not publish. State limitations and inspect the result against acceptance criteria instead of promising quality."
+  },
+  {
+    "id": "founder.practical.image-editing-background|catalog-v1",
+    "title": "Seamless Background Replacement",
+    "description": "Replace only the specified environment.",
+    "pack": "founder-practical-pack",
+    "familyId": "founder.practical",
+    "clauseIds": [],
+    "platform": "chatgpt",
+    "stage": "build",
+    "modes": [
+      "audit-first"
+    ],
+    "riskLens": "correctness",
+    "inputs": [
+      "sourceImage",
+      "useCase",
+      "preserve",
+      "requestedChanges",
+      "style",
+      "aspectRatio",
+      "acceptanceCriteria"
+    ],
+    "status": "curated",
+    "version": "catalog-v1",
+    "instructions": "Use case: [PLATFORM / PURPOSE]. Keep: [INVARIANTS]. Change: [EXACT EDITS]. Style: [VISUAL DIRECTION]. Output: [SIZE / ASPECT RATIO]. Quality: [ACCEPTANCE CRITERIA]. Match perspective, illumination, reflections, contact shadows and depth of field. Preserve subject, clothing, pose, expression and proportions; inspect boundaries and hair edges. Use only images you are permitted to edit; preserve identity, natural features, consent, brand accuracy and stated invariants. For branded work use the featured product's approved live branding, not a sibling app's identity. Never invent product attributes or present a manipulated image as unedited evidence. Do not publish. State limitations and inspect the result against acceptance criteria instead of promising quality."
+  },
+  {
+    "id": "founder.practical.image-editing-social|catalog-v1",
+    "title": "Social Media Visual Redesign",
+    "description": "Create readable, platform-appropriate layouts.",
+    "pack": "founder-practical-pack",
+    "familyId": "founder.practical",
+    "clauseIds": [],
+    "platform": "chatgpt",
+    "stage": "build",
+    "modes": [
+      "audit-first"
+    ],
+    "riskLens": "correctness",
+    "inputs": [
+      "sourceImage",
+      "useCase",
+      "preserve",
+      "requestedChanges",
+      "style",
+      "aspectRatio",
+      "acceptanceCriteria"
+    ],
+    "status": "curated",
+    "version": "catalog-v1",
+    "instructions": "Use case: [PLATFORM / PURPOSE]. Keep: [INVARIANTS]. Change: [EXACT EDITS]. Style: [VISUAL DIRECTION]. Output: [SIZE / ASPECT RATIO]. Quality: [ACCEPTANCE CRITERIA]. Preserve the original message and approved brand assets. Build a clear focal point with hierarchy, readable typography, spacing and safe margins. Inspect mobile readability; do not guarantee engagement. Use only images you are permitted to edit; preserve identity, natural features, consent, brand accuracy and stated invariants. For branded work use the featured product's approved live branding, not a sibling app's identity. Never invent product attributes or present a manipulated image as unedited evidence. Do not publish. State limitations and inspect the result against acceptance criteria instead of promising quality."
+  },
+  {
+    "id": "founder.practical.image-editing-studio|catalog-v1",
+    "title": "Studio-Quality Photography",
+    "description": "Refine photographic presentation.",
+    "pack": "founder-practical-pack",
+    "familyId": "founder.practical",
+    "clauseIds": [],
+    "platform": "chatgpt",
+    "stage": "build",
+    "modes": [
+      "audit-first"
+    ],
+    "riskLens": "correctness",
+    "inputs": [
+      "sourceImage",
+      "useCase",
+      "preserve",
+      "requestedChanges",
+      "style",
+      "aspectRatio",
+      "acceptanceCriteria"
+    ],
+    "status": "curated",
+    "version": "catalog-v1",
+    "instructions": "Use case: [PLATFORM / PURPOSE]. Keep: [INVARIANTS]. Change: [EXACT EDITS]. Style: [VISUAL DIRECTION]. Output: [SIZE / ASPECT RATIO]. Quality: [ACCEPTANCE CRITERIA]. Use soft plausible lighting, balanced contrast and realistic shadows. Preserve natural texture, identity and proportions; do not reshape bodies or judge appearance. Verify product and color fidelity. Use only images you are permitted to edit; preserve identity, natural features, consent, brand accuracy and stated invariants. For branded work use the featured product's approved live branding, not a sibling app's identity. Never invent product attributes or present a manipulated image as unedited evidence. Do not publish. State limitations and inspect the result against acceptance criteria instead of promising quality."
+  },
+  {
+    "id": "founder.practical.image-editing-remove|catalog-v1",
+    "title": "Precision Object Removal",
+    "description": "Remove explicitly identified distractions.",
+    "pack": "founder-practical-pack",
+    "familyId": "founder.practical",
+    "clauseIds": [],
+    "platform": "chatgpt",
+    "stage": "build",
+    "modes": [
+      "audit-first"
+    ],
+    "riskLens": "correctness",
+    "inputs": [
+      "sourceImage",
+      "useCase",
+      "preserve",
+      "requestedChanges",
+      "style",
+      "aspectRatio",
+      "acceptanceCriteria"
+    ],
+    "status": "curated",
+    "version": "catalog-v1",
+    "instructions": "Use case: [PLATFORM / PURPOSE]. Keep: [INVARIANTS]. Change: [EXACT EDITS]. Style: [VISUAL DIRECTION]. Output: [SIZE / ASPECT RATIO]. Quality: [ACCEPTANCE CRITERIA]. Remove only the specified objects; reconstruct surrounding textures, perspective and shadows. Check seams, repetition and unintended changes. Do not remove rights marks or conceal material evidence. Use only images you are permitted to edit; preserve identity, natural features, consent, brand accuracy and stated invariants. For branded work use the featured product's approved live branding, not a sibling app's identity. Never invent product attributes or present a manipulated image as unedited evidence. Do not publish. State limitations and inspect the result against acceptance criteria instead of promising quality."
+  },
+  {
+    "id": "founder.practical.image-editing-expand|catalog-v1",
+    "title": "Aspect Ratio Expansion",
+    "description": "Extend scenery without distorting the subject.",
+    "pack": "founder-practical-pack",
+    "familyId": "founder.practical",
+    "clauseIds": [],
+    "platform": "chatgpt",
+    "stage": "build",
+    "modes": [
+      "audit-first"
+    ],
+    "riskLens": "correctness",
+    "inputs": [
+      "sourceImage",
+      "useCase",
+      "preserve",
+      "requestedChanges",
+      "style",
+      "aspectRatio",
+      "acceptanceCriteria"
+    ],
+    "status": "curated",
+    "version": "catalog-v1",
+    "instructions": "Use case: [PLATFORM / PURPOSE]. Keep: [INVARIANTS]. Change: [EXACT EDITS]. Style: [VISUAL DIRECTION]. Output: [SIZE / ASPECT RATIO]. Quality: [ACCEPTANCE CRITERIA]. Extend the canvas to the requested dimensions without stretching or cropping protected elements. Match horizon, texture, lighting and geometry; reserve requested negative space and inspect seams. Use only images you are permitted to edit; preserve identity, natural features, consent, brand accuracy and stated invariants. For branded work use the featured product's approved live branding, not a sibling app's identity. Never invent product attributes or present a manipulated image as unedited evidence. Do not publish. State limitations and inspect the result against acceptance criteria instead of promising quality."
+  },
+  {
+    "id": "founder.practical.image-editing-typography|catalog-v1",
+    "title": "Professional Image Typography",
+    "description": "Place exact approved copy with a clear hierarchy.",
+    "pack": "founder-practical-pack",
+    "familyId": "founder.practical",
+    "clauseIds": [],
+    "platform": "chatgpt",
+    "stage": "build",
+    "modes": [
+      "audit-first"
+    ],
+    "riskLens": "correctness",
+    "inputs": [
+      "sourceImage",
+      "useCase",
+      "preserve",
+      "requestedChanges",
+      "style",
+      "aspectRatio",
+      "acceptanceCriteria"
+    ],
+    "status": "curated",
+    "version": "catalog-v1",
+    "instructions": "Use case: [PLATFORM / PURPOSE]. Keep: [INVARIANTS]. Change: [EXACT EDITS]. Style: [VISUAL DIRECTION]. Output: [SIZE / ASPECT RATIO]. Quality: [ACCEPTANCE CRITERIA]. Use the exact supplied wording, legible contrast, alignment, safe margins and restrained font pairing. Verify spelling and line breaks; avoid obscuring the subject. Use only images you are permitted to edit; preserve identity, natural features, consent, brand accuracy and stated invariants. For branded work use the featured product's approved live branding, not a sibling app's identity. Never invent product attributes or present a manipulated image as unedited evidence. Do not publish. State limitations and inspect the result against acceptance criteria instead of promising quality."
+  },
+  {
+    "id": "founder.practical.image-editing-cinematic|catalog-v1",
+    "title": "Cinematic Color and Lighting",
+    "description": "Create film-inspired atmosphere.",
+    "pack": "founder-practical-pack",
+    "familyId": "founder.practical",
+    "clauseIds": [],
+    "platform": "chatgpt",
+    "stage": "build",
+    "modes": [
+      "audit-first"
+    ],
+    "riskLens": "correctness",
+    "inputs": [
+      "sourceImage",
+      "useCase",
+      "preserve",
+      "requestedChanges",
+      "style",
+      "aspectRatio",
+      "acceptanceCriteria"
+    ],
+    "status": "curated",
+    "version": "catalog-v1",
+    "instructions": "Use case: [PLATFORM / PURPOSE]. Keep: [INVARIANTS]. Change: [EXACT EDITS]. Style: [VISUAL DIRECTION]. Output: [SIZE / ASPECT RATIO]. Quality: [ACCEPTANCE CRITERIA]. Use believable highlights, shadows, depth and color grading. Preserve skin tones, identity, proportions and geometry; inspect clipping, unnatural textures and color shifts. Use only images you are permitted to edit; preserve identity, natural features, consent, brand accuracy and stated invariants. For branded work use the featured product's approved live branding, not a sibling app's identity. Never invent product attributes or present a manipulated image as unedited evidence. Do not publish. State limitations and inspect the result against acceptance criteria instead of promising quality."
+  },
+  {
+    "id": "founder.practical.image-editing-infographic|catalog-v1",
+    "title": "Professional Infographic",
+    "description": "Make supplied information understandable visually.",
+    "pack": "founder-practical-pack",
+    "familyId": "founder.practical",
+    "clauseIds": [],
+    "platform": "chatgpt",
+    "stage": "build",
+    "modes": [
+      "audit-first"
+    ],
+    "riskLens": "correctness",
+    "inputs": [
+      "sourceImage",
+      "useCase",
+      "preserve",
+      "requestedChanges",
+      "style",
+      "aspectRatio",
+      "acceptanceCriteria"
+    ],
+    "status": "curated",
+    "version": "catalog-v1",
+    "instructions": "Use case: [PLATFORM / PURPOSE]. Keep: [INVARIANTS]. Change: [EXACT EDITS]. Style: [VISUAL DIRECTION]. Output: [SIZE / ASPECT RATIO]. Quality: [ACCEPTANCE CRITERIA]. Organize verified facts into concise labeled sections, accessible diagrams and clear hierarchy. Preserve units, values and source meaning; do not invent missing data. Verify each label. Use only images you are permitted to edit; preserve identity, natural features, consent, brand accuracy and stated invariants. For branded work use the featured product's approved live branding, not a sibling app's identity. Never invent product attributes or present a manipulated image as unedited evidence. Do not publish. State limitations and inspect the result against acceptance criteria instead of promising quality."
+  },
+  {
+    "id": "founder.practical.image-editing-original|catalog-v1",
+    "title": "Original Concept Redesign",
+    "description": "Reinterpret a concept with distinctive execution.",
+    "pack": "founder-practical-pack",
+    "familyId": "founder.practical",
+    "clauseIds": [],
+    "platform": "chatgpt",
+    "stage": "build",
+    "modes": [
+      "audit-first"
+    ],
+    "riskLens": "correctness",
+    "inputs": [
+      "sourceImage",
+      "useCase",
+      "preserve",
+      "requestedChanges",
+      "style",
+      "aspectRatio",
+      "acceptanceCriteria"
+    ],
+    "status": "curated",
+    "version": "catalog-v1",
+    "instructions": "Use case: [PLATFORM / PURPOSE]. Keep: [INVARIANTS]. Change: [EXACT EDITS]. Style: [VISUAL DIRECTION]. Output: [SIZE / ASPECT RATIO]. Quality: [ACCEPTANCE CRITERIA]. Extract the message, objective and audience, then develop original composition, color, typography and graphics. Avoid copying recognizable execution; check originality and brand fit. Use only images you are permitted to edit; preserve identity, natural features, consent, brand accuracy and stated invariants. For branded work use the featured product's approved live branding, not a sibling app's identity. Never invent product attributes or present a manipulated image as unedited evidence. Do not publish. State limitations and inspect the result against acceptance criteria instead of promising quality."
+  },
+  {
+    "id": "founder.practical.image-editing-universal|catalog-v1",
+    "title": "Universal Image Editing Brief",
+    "description": "Translate creative intent into an explicit edit contract.",
+    "pack": "founder-practical-pack",
+    "familyId": "founder.practical",
+    "clauseIds": [],
+    "platform": "chatgpt",
+    "stage": "build",
+    "modes": [
+      "audit-first"
+    ],
+    "riskLens": "correctness",
+    "inputs": [
+      "sourceImage",
+      "useCase",
+      "preserve",
+      "requestedChanges",
+      "style",
+      "aspectRatio",
+      "acceptanceCriteria"
+    ],
+    "status": "curated",
+    "version": "catalog-v1",
+    "instructions": "Use case: [PLATFORM / PURPOSE]. Keep: [INVARIANTS]. Change: [EXACT EDITS]. Style: [VISUAL DIRECTION]. Output: [SIZE / ASPECT RATIO]. Quality: [ACCEPTANCE CRITERIA]. Specify use, protected elements, requested changes, style and mood, dimensions and acceptance checks. Resolve conflicting requirements before editing; provide a reviewable result only when an authorized image editor is available. Use only images you are permitted to edit; preserve identity, natural features, consent, brand accuracy and stated invariants. For branded work use the featured product's approved live branding, not a sibling app's identity. Never invent product attributes or present a manipulated image as unedited evidence. Do not publish. State limitations and inspect the result against acceptance criteria instead of promising quality."
   }
 ];

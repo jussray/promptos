@@ -64,7 +64,7 @@ function relabelQuickLibrarySurface() {
   if (crumb) crumb.textContent = 'quick library';
   if (heading) heading.textContent = 'Quick Library';
   if (description) {
-    description.textContent = 'A compact quick-access subset. The canonical PromptOS catalog contains 517 curated prompts across 5,000 bounded recipes.';
+    description.textContent = 'A compact quick-access subset. The canonical PromptOS catalog contains 528 curated prompts across 5,000 bounded recipes.';
   }
   if (firstStatLabel) firstStatLabel.textContent = 'Quick prompts';
 }
@@ -125,7 +125,7 @@ function createPage() {
     <div class="page-head">
       <div class="crumb">promptos <span>/</span> <b>catalog</b></div>
       <h2>5,000 bounded recipes. Compile only what the task needs.</h2>
-      <p>517 curated prompts anchor the canonical recipe index. Filter the catalog, add concrete context, and compile a provider-ready prompt with provenance and proof guardrails.</p>
+      <p>528 curated prompts anchor the canonical recipe index. Filter the catalog, add concrete context, and compile a provider-ready prompt with provenance and proof guardrails.</p>
     </div>
     <section class="promptos-command-deck" aria-label="Founder-only security catalog">
       <h3>Security Skills Library</h3>
@@ -161,7 +161,7 @@ function createPage() {
     </div>
     <div class="promptos-stats" aria-label="PromptOS catalog summary">
       <div class="stat"><div class="n" id="catalogTotal">5,000</div><div class="l">Selected recipes</div></div>
-      <div class="stat"><div class="n" id="catalogCuratedTotal">517</div><div class="l">Curated prompts</div></div>
+      <div class="stat"><div class="n" id="catalogCuratedTotal">528</div><div class="l">Curated prompts</div></div>
       <div class="stat"><div class="n" id="catalogCandidateTotal">5,917</div><div class="l">Valid candidates</div></div>
       <div class="stat"><div class="n" id="catalogFamilyTotal">13</div><div class="l">Canonical families</div></div>
     </div>

@@ -132,14 +132,21 @@ assert.equal(adversarialChallengePrompts.length, 24, 'PromptOS must expose exact
 assert.equal(researchExpansionGroups.length, 15, 'PromptOS research expansion must contain exactly 15 research groups');
 assert.equal(researchExpansionPrompts.length, 150, 'PromptOS research expansion must contain exactly 150 curated prompts');
 assert.equal(slashCommandPackPrompts.length, 110, 'PromptOS must expose exactly 110 founder slash-pack prompts');
-assert.equal(allCurated.length, 517, 'PromptOS must expose exactly 517 curated prompts after research expansion and founder packs');
-assert.equal(built.curatedCount, 517, 'all curated prompts must be pinned into the selected catalog');
+assert.equal(allCurated.length, 528, 'PromptOS must expose exactly 528 curated prompts after research expansion and founder packs');
+assert.equal(built.curatedCount, 528, 'all curated prompts must be pinned into the selected catalog');
 assert.equal(built.curatedBuilderCount, 200, 'builder curated count drifted');
 assert.equal(built.curatedWorkflowCount, 48, 'workflow curated count drifted');
 assert.equal(built.curatedResearchExpansionCount, 150, 'research expansion curated count drifted');
 assert.equal(built.curatedSlash110Count, 110, 'slash-110 curated count drifted');
-assert.equal(practicalPromptPackPrompts.length, 9, 'practical pack must have nine distinct templates');
-assert.equal(built.curatedPracticalCount, 9, 'practical pack count drifted');
+assert.equal(practicalPromptPackPrompts.length, 20, 'practical pack must have twenty distinct templates');
+assert.equal(built.curatedPracticalCount, 20, 'practical pack count drifted');
+const imageEditing = practicalPromptPackPrompts.filter(r => r.id.startsWith('founder.practical.image-editing-'));
+assert.equal(imageEditing.length, 11, 'image editing pack must retain eleven distinct templates');
+for (const recipe of imageEditing) {
+  assert.deepEqual(recipe.inputs, ['sourceImage','useCase','preserve','requestedChanges','style','aspectRatio','acceptanceCriteria']);
+  for (const marker of ['Keep:', 'Change:', 'Quality:', 'permitted to edit', 'Do not publish', 'approved live branding']) assert.ok(recipe.instructions.includes(marker), recipe.id + ': ' + marker);
+  assert.ok(built.recipes.some(r => r.id === recipe.id), 'image editing recipe missing from selected catalog');
+}
 for (const recipe of practicalPromptPackPrompts) {
   assert.equal(recipe.familyId, 'founder.practical');
   assert.equal(recipe.pack, 'founder-practical-pack');
@@ -153,8 +160,8 @@ for (const recipe of practicalPromptPackPrompts) {
   assert.match(compiled.prompt, /RECIPE BUILD BRIEF/);
   if (recipe.requiresUiProof) assert.ok(compiled.provenance.appliedClauseIds.includes('verification.playwright-if-ui'));
 }
-assert.equal(new Set(allCurated.map((recipe) => recipe.id)).size, 517, 'curated prompt ids must be globally unique');
-assert.equal(new Set(allCurated.map((recipe) => normalized(recipe.title))).size, 517, 'curated prompt titles must be globally unique');
+assert.equal(new Set(allCurated.map((recipe) => recipe.id)).size, 528, 'curated prompt ids must be globally unique');
+assert.equal(new Set(allCurated.map((recipe) => normalized(recipe.title))).size, 528, 'curated prompt titles must be globally unique');
 assert.equal(new Set(builderPrompts.map((recipe) => normalized(recipe.instructions))).size, 200, 'builder prompt instructions must be semantically distinct at the normalized text level');
 assert.equal(new Set(workflowPrompts.map((recipe) => normalized(recipe.instructions))).size, 48, 'workflow prompt instructions must be semantically distinct at the normalized text level');
 assert.equal(new Set(researchExpansionPrompts.map((recipe) => normalized(recipe.instructions))).size, 150, 'research expansion instructions must be semantically distinct at the normalized text level');

@@ -86,8 +86,8 @@ export const canonicalFamilies = {
     seedCount: 110
   },
   'founder.practical': {
-    id: 'founder.practical', title: 'Practical Social, Career & Data', pack: 'founder-practical-pack',
+    id: 'founder.practical', title: 'Practical Social, Career, Data & Image Editing', pack: 'founder-practical-pack',
     allowedPlatforms: ['chatgpt'], allowedStages: ALL_STAGES, allowedModes: ALL_MODES, allowedRiskLenses: ALL_RISK_LENSES,
-    requiredInputs: [], baseClauseIds: [...CORE_CLAUSES], seedOnly: true, seedCount: 9
+    requiredInputs: [], baseClauseIds: [...CORE_CLAUSES], seedOnly: true, seedCount: 20
   }
 };
