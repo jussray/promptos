@@ -52,7 +52,7 @@
 
   async function accessStatus() {
     if (!apiBase) {
-      message('Account access checks and subscription checkout are unavailable here. You can still use the beginner library.');
+      message('Account access checks and subscription checkout are unavailable here. The beginner library stays locked until your free account is verified.');
       return null;
     }
     if (!token()) {

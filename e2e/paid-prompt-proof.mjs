@@ -13,7 +13,7 @@ try {
     await page.locator('[data-start-onboarding]').click();
     await signInFixture(page);
     await page.waitForFunction(()=>document.getElementById('billingStatus')?.textContent.includes('subscription checkout are unavailable here'));
-    assert(await page.locator('#beginnerLibrary').isVisible());
+    assert(await page.locator('#beginnerLibrary').isHidden());
     assert(await page.locator('#appShell').isHidden());
     assert(await page.locator('#billingUpgrade').isHidden());
     assert(await page.locator('#billingConsent').isHidden());
@@ -28,6 +28,8 @@ try {
     assert.equal(await page.locator('[data-continue-as-guest]').count(),0);
     await page.locator('[data-start-onboarding]').click();
     assert(await page.locator('#appShell').isHidden());
+    assert(await page.locator('#beginnerLibrary').isHidden());
+    await signInFixture(page);
     await page.locator('#beginnerLibrary').waitFor({state:'visible'});
     assert.equal(await page.locator('#beginnerLibrary details').count(),5);
     assert.equal(await page.locator('#guestPromptTemplate option').count(),5);
@@ -39,11 +41,8 @@ try {
     }
     assert(await page.locator('#saveCustom').isHidden());
     assert(await page.locator('#importBtn').isHidden());
-    await signInFixture(page);
-    await page.locator('#beginnerLibrary').waitFor({state:'visible'});
-    assert.equal(await page.locator('#beginnerLibrary details').count(),5);
     assert(await page.locator('#appShell').isHidden());
-    // The guest preview is already visible; wait for asynchronous entitlement verification, not preview visibility.
+    // The free library is now visible only after the server has verified account access.
     await page.waitForFunction(()=>{const button=document.querySelector('#billingUpgrade');return button && !button.disabled && !button.closest('[hidden]');});
     assert(await page.locator('#billingUpgrade').isEnabled());
     await page.locator('#billingUpgrade').click();

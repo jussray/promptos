@@ -2,7 +2,7 @@
  * auth.js — PromptOS Auth + Analytics + Persistence Truth
  *
  * Boot behaviour:
- *   • Public welcome and five-template guest preview before authentication.
+ *   • Public welcome; five-template free library after server-confirmed account access.
  *   • Google sign-in and paid entitlement are required for the full workspace.
  *   • Signing in upgrades the session in-place.
  *
@@ -373,7 +373,7 @@
     lockWorkspace();
     if (qs('#welcomeScreen')) qs('#welcomeScreen').style.display = 'none';
     if (qs('#onboarding')) qs('#onboarding').style.display = 'flex';
-    if (qs('#beginnerLibrary')) qs('#beginnerLibrary').hidden = access === 'paid';
+    if (qs('#beginnerLibrary')) qs('#beginnerLibrary').hidden = access !== 'free' || !verifiedIdToken;
     if (qs('#accountBilling')) qs('#accountBilling').hidden = !verifiedIdToken;
     var subscription = qs('#billingUpgrade');
     if (subscription) {
@@ -524,6 +524,11 @@ function createGoogleLoader({window,document,location,clientId,onCredential,onFa
 
   function compileGuestPrompt(event) {
     event.preventDefault();
+    var output = qs('#guestPromptOutput');
+    if (currentAccess !== 'free' || !verifiedIdToken) {
+      output.textContent = 'Sign in and verify your free account before compiling a prompt.';
+      return;
+    }
     var templates = [
       'Explain this topic in plain language, with an example and three key takeaways.',
       'Break this goal into manageable steps. Ask about missing requirements and suggest a first step.',
@@ -533,7 +538,6 @@ function createGoogleLoader({window,document,location,clientId,onCredential,onFa
     ];
     var index = qs('#guestPromptTemplate').value;
     var context = qs('#guestPromptContext').value.trim();
-    var output = qs('#guestPromptOutput');
     if (!/^[0-4]$/.test(index) || !context || context.length > 1000) {
       output.textContent = 'Choose a beginner template and enter up to 1000 characters of context.';
       return;
