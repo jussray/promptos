@@ -27,3 +27,11 @@ test('legacy premium assets, wrong SHA and arbitrary HTML are rejected',async()=
   await writeFile(path.join(root,'index.html'),guest.replace('</body>','<script src="premium.js"></script></body>'));
   await assert.rejects(()=>checkPublicRelease(root,sha),/canonical|candidate/);
 }));
+
+test('raw image-editing catalog module is never a guest release asset',async()=>fixture(async root=>{
+  const moduleDir=path.join(root,'src','catalog-runtime','catalog');
+  await mkdir(moduleDir,{recursive:true});
+  const rawModule=await readFileSync(new URL('../src/catalog-runtime/catalog/imageEditingPromptPack.js',import.meta.url),'utf8');
+  await writeFile(path.join(moduleDir,'imageEditingPromptPack.js'),rawModule);
+  await assert.rejects(()=>checkPublicRelease(root,sha),/allowlist|artifact files/);
+}));

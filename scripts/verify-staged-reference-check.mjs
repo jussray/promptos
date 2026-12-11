@@ -54,6 +54,7 @@ try {
     ['src/workflow-artifact.mjs', 'parts/p11-make-ui.mjs'], // static ES import
     ['styles/catalog.css', 'src/catalog-ui.js'], // new URL(x, import.meta.url)
     ['src/catalog-runtime/compiler/platformAdapters.js', 'src/catalog-runtime/compiler/compilePrompt.js'], // nested static import
+    ['src/catalog-runtime/catalog/imageEditingPromptPack.js', 'src/catalog-runtime/catalog/practicalPromptPack.js'], // image-editing pack import
   ];
   for (const [omit, expectedFrom] of mutants) {
     assert.ok(PUBLIC_SITE_FILES.includes(omit), `mutant target is not in the allowlist: ${omit}`);
