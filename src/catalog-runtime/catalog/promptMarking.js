@@ -34,6 +34,17 @@ export function assertUniqueCuratedBodies(recipes) {
 
 // Aliases are search metadata, not runtime commands. Grouping never deletes variants.
 const ALIASES = {
+  "Premium Image Enhancement": ["enhancementimage"],
+  "Seamless Background Replacement": ["backgroundimage"],
+  "Social Media Visual Redesign": ["socialimage"],
+  "Studio-Quality Photography": ["studioimage"],
+  "Precision Object Removal": ["removeimage"],
+  "Aspect Ratio Expansion": ["expandimage"],
+  "Professional Image Typography": ["typographyimage"],
+  "Cinematic Color and Lighting": ["cinematicimage"],
+  "Professional Infographic": ["infographicimage"],
+  "Original Concept Redesign": ["originalimage"],
+  "Universal Image Editing Brief": ["universalimage"],
   "Social Media Strategy Architect": [
     "socialstrategy"
   ],

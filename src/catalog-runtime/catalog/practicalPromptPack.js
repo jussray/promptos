@@ -1,5 +1,7 @@
 // Founder-requested practical templates. Prompt-only; no execution or publication authority.
+import { imageEditingPromptPackPrompts } from './imageEditingPromptPack.js';
 export const practicalPromptPackPrompts = [
+
   {
     "id": "founder.practical.social-strategy-architect|catalog-v1",
     "title": "Social Media Strategy Architect",
@@ -212,5 +214,6 @@ export const practicalPromptPackPrompts = [
     "version": "catalog-v1",
     "requiresUiProof": true,
     "instructions": "Inspect the supplied dataset for grain, missingness, freshness, units and metric definitions before proposing charts. Select KPIs that support a specific decision, show useful comparisons and drill-downs, use restrained gradients only when they clarify visual hierarchy, and maintain contrast and accessibility. Implement with the authorized stack when available, provide data transformations, source labels, empty/error/loading states, tests and browser proof. Label synthetic values, uncertainty and unavailable runtime access. Use only supplied or authorized evidence; preserve privacy, consent and human review. Separate facts, assumptions and unknowns. State the deliverable, verification criteria and smallest next action; do not treat a prompt as authorization for external actions."
-  }
+  },
+  ...imageEditingPromptPackPrompts
 ];
