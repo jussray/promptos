@@ -25,10 +25,12 @@ export function validateGuestPage(html, sha) {
     throw new Error('Guest artifact lacks its exact release SHA marker');
   }
   if ((html.match(/<details\b/gi) || []).length !== 5 ||
-      (html.match(/<option\s+value="[0-4]"/gi) || []).length !== 5 ||
-      !html.includes('id="guestPromptCompile"') ||
-      !html.includes('id="guestPromptOutput"')) {
-    throw new Error('Guest artifact does not contain exactly five compilable beginner prompts');
+      !html.includes('id="accountRequired"') ||
+      !html.includes('Account access is not available in this preview.')) {
+    throw new Error('Guest artifact must contain exactly five read-only beginner examples and an account requirement');
+  }
+  if (/<(?:script|form|input|textarea|select|button)\b|\bon[a-z]+\s*=|\bid\s*=\s*["']guest(?:Prompt|Copy)/i.test(html)) {
+    throw new Error('Anonymous interactive app access is forbidden in the public preview');
   }
   if (!html.includes('Subscription access is not available in this preview.')) {
     throw new Error('Guest artifact must state that billing is not active');

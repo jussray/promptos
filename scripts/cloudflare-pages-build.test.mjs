@@ -4,7 +4,7 @@ import { resolvePagesBuildContext, validateGuestPage } from './cloudflare-pages-
 
 const sha = 'a'.repeat(40);
 const base = { CF_PAGES_BRANCH: 'main', CF_PAGES_COMMIT_SHA: sha, PROMPTOS_APPROVED_SHA: sha };
-const cleanPage = `<!doctype html><meta name="promptos-deploy-sha" content="${sha}"><section id="beginnerLibrary">${'<details><summary>Topic</summary><p>Instruction</p></details>'.repeat(5)}<select>${Array.from({length:5},(_,i)=>`<option value="${i}">Topic ${i}</option>`).join('')}</select><button id="guestPromptCompile">Compile</button><pre id="guestPromptOutput"></pre></section><p>Subscription access is not available in this preview.</p>`;
+const cleanPage = `<!doctype html><meta name="promptos-deploy-sha" content="${sha}"><section id="beginnerLibrary">${'<details><summary>Topic</summary><p>Instruction</p></details>'.repeat(5)}<p id="accountRequired">Account access is not available in this preview.</p></section><p>Subscription access is not available in this preview.</p>`;
 
 test('requires explicit, exact approved main SHA', () => {
   assert.deepEqual(resolvePagesBuildContext(base, sha), { expectedHeadSha: sha });
@@ -24,7 +24,7 @@ test('requires explicit, exact approved main SHA', () => {
   assert.throws(() => resolvePagesBuildContext(base, ''), /actual checked-out Git HEAD/);
 });
 
-test('accepts exactly five isolated guest templates', () => {
+test('accepts exactly five read-only guest examples', () => {
   assert.doesNotThrow(() => validateGuestPage(cleanPage, sha));
 });
 
@@ -34,6 +34,10 @@ test('rejects any leaked premium runtime, remote network dependency, stale SHA, 
     cleanPage.replace('</section>', '<script src="parts/app.js"></script></section>'),
     cleanPage.replace('</section>', '<script>fetch("https://example.test")</script></section>'),
     cleanPage.replace('</section>', '<div id="appShell"></div></section>'),
+    cleanPage.replace('</section>', '<form id="guestPromptForm"><textarea></textarea><button>Compile</button></form></section>'),
+    cleanPage.replace('</section>', '<script>console.log("synthetic")</script></section>'),
+    cleanPage.replace('<details>', '<details onclick="compile()">'),
+    cleanPage.replace('id="accountRequired"', 'id="other"'),
     cleanPage.replace(`content="${sha}"`, `content="${'b'.repeat(40)}"`),
   ]) {
     assert.throws(() => validateGuestPage(bad, sha));

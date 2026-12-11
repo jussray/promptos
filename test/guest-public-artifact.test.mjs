@@ -7,7 +7,9 @@ const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const html=renderGuestPreview(source);
 test('guest artifact contains exactly five canonical beginner templates',()=>{
   assert.equal((html.match(/<details>/g)||[]).length,5);
-  assert.equal((html.match(/<option value="[0-4]"/g)||[]).length,5);
+  assert.doesNotMatch(html, /<(?:form|input|textarea|select|button|script)\b|id="guestPromptCompile"/i);
+  assert.match(html,/Sign in or create a free account in PromptOS to compile a beginner prompt/);
+  assert.match(html,/Account access is not available in this preview/);
   const sourceNames=[...source.matchAll(/<details><summary>([^<]+)<\/summary>/g)].slice(0,5).map(m=>m[1]);
   const names=[...html.matchAll(/<details><summary>([^<]+)<\/summary>/g)].map(m=>m[1]);
   assert.deepEqual(names,sourceNames);

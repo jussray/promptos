@@ -8,7 +8,7 @@ Anonymous visitors and verified free accounts may use exactly five fixed beginne
 
 ## Public artifact isolation candidate
 
-The isolated guest candidate (`scripts/stage-guest-preview.mjs`) generates only `_guest_site/index.html` from the five canonical beginner templates. It has no premium modules, external JavaScript, customer-data collection, account saving or checkout. It is separately tested on desktop and mobile; it is not deployed. The legacy full-workspace staging script now refuses a configured billing API URL because its static asset graph contains the advanced catalog.
+The isolated guest candidate (`scripts/stage-guest-preview.mjs`) generates only `_guest_site/index.html` from the five canonical beginner templates as read-only examples. It provides no anonymous compiler, form, script, premium modules, customer-data collection, account saving or checkout. Compilation requires the separate authenticated app; the static preview cannot authenticate. Desktop/mobile regression cases assert this boundary; hosted execution and deployment of this revision remain unverified. The legacy full-workspace staging script now refuses a configured billing API URL because its static asset graph contains the advanced catalog.
 
 The existing source repository and prior static artifacts may already expose the catalog; this change does not revoke historical copies. Actual paid-catalog protection requires a reviewed private content source, an entitlement-checked delivery path, paid UI integration and a release workflow that publishes only the isolated guest artifact. Do not claim that the legacy public Pages workflow has been switched or that paid access is ready. Existing published routes remain unchanged.
 

@@ -12,18 +12,13 @@ try{
     page.on('request',request=>{if(/^https?:/.test(request.url()))network.push(request.url());});
     await page.goto(pathToFileURL(path.resolve('_guest_site/index.html')).href);
     assert.equal(await page.locator('#beginnerLibrary details').count(),5);
-    assert.equal(await page.locator('#guestPromptTemplate option').count(),5);
-    for(let i=0;i<5;i++){
-      await page.locator('#guestPromptTemplate').selectOption(String(i));
-      await page.locator('#guestPromptContext').fill('Guest example '+i);
-      await page.locator('#guestPromptCompile').click();
-      assert.match(await page.locator('#guestPromptOutput').textContent(),new RegExp('Guest example '+i));
-    }
-    assert.equal(await page.locator('#guestCopy').isEnabled(),true);
+    assert.equal(await page.locator('form,input,textarea,select,button,script,#guestPromptCompile,#guestPromptOutput,#guestCopy').count(),0);
+    assert.match(await page.locator('header').textContent(),/Sign in or create a free account/);
+    assert.match(await page.locator('#accountRequired').textContent(),/Account access is not available/);
     assert.equal(await page.locator('#appShell,#billingCheckout,#saveCustom,#importBtn').count(),0);
     assert.deepEqual(network,[]);
     assert.deepEqual(errors,[]);
     await page.close();
   }
-  console.log('Isolated guest candidate desktop/mobile: five templates, compile, no premium DOM or network requests.');
+  console.log('Isolated guest candidate desktop/mobile: five read-only examples, account requirement, no anonymous compilation or network requests.');
 }finally{await browser.close();}
