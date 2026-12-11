@@ -568,17 +568,20 @@ async function saveCustomPrompt(title, sub, cat, platforms, body){
 }
 
 async function deleteCustom(id){
+  var generation = personalSessionGeneration;
+  if (!CUSTOM_PROMPTS_UNLOCKED || !activePersonalSubject) return false;
+  var subject;
+  try { subject = window.PromptOSBilling && await window.PromptOSBilling.admit(); }
+  catch { return false; }
+  if (!subject || generation !== personalSessionGeneration ||
+      !CUSTOM_PROMPTS_UNLOCKED || subject !== activePersonalSubject) return false;
   if (durableLibraryEnabled()) {
-    var generation = personalSessionGeneration;
-    var subject = await window.PromptOSBilling.admit();
-    if (subject && generation === personalSessionGeneration)
-      await durableLibraryTransaction(subject,generation,function(prompts){return prompts.filter(function(p){return p.id!==id;});});
-    return;
+    return durableLibraryTransaction(subject,generation,function(prompts){return prompts.filter(function(p){return p.id!==id;});});
   }
   STATE.custom = STATE.custom.filter(function(p){ return p.id !== id; });
   renderAll();
+  return true;
 }
-
 function renderCustomList(){
   var el = qs('#customList'); if (!el) return;
   el.dataset.libraryState = durableLibraryEnabled() ? (CUSTOM_PROMPTS_UNLOCKED && libraryRevision !== null ? 'ready' : 'unavailable') : 'session-only';
