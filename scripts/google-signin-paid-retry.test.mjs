@@ -79,3 +79,22 @@ async function verifyGoogleLoader(source) {
 for (const result of await verifyGoogleLoader(readFileSync(new URL('../parts/auth.js', import.meta.url), 'utf8'))) {
   test(result.name, () => assert.equal(result.passed, true, result.error));
 }
+
+// Execute the actual account transition functions with isolated browser fixtures.
+const authSource = readFileSync(new URL('../parts/auth.js', import.meta.url), 'utf8');
+const transitionSource = authSource.slice(authSource.indexOf('  // The beginner draft is browser-session-only'), authSource.indexOf('  // BEGIN TESTABLE GOOGLE SDK LOADER'));
+for (const [kind, shouldClear] of [['logout',true],['account switch',true],['same-account refresh',false]]) {
+  test('beginner draft isolation: ' + kind, () => {
+    const elements = {'#guestPromptContext':{value:'synthetic draft'},'#guestPromptOutput':{textContent:'synthetic result'},'#guestPromptTemplate':{value:'3'}};
+    const session = {user:{id:'old'},startedAs:'guest'};
+    const win = {dispatchEvent(){}};
+    const bind = new Function('window','SESSION','qs','decodeJwt','googleLoader','showWelcome','showOnboarding','renderGuestChip','logEvent','refreshWorkspace','CustomEvent',
+      "var accessGeneration=0,currentAccess='free',verifiedIdToken='old';\n"+transitionSource+"\nreturn {signOut,callback:window.__promptosGsiCallback};");
+    const transitions = bind(win,session,key=>elements[key]??null,subject=>({sub:subject}),{clearPending(){}},()=>{},()=>{},()=>{},()=>{},()=>{},function(){});
+    if(kind==='logout') transitions.signOut();
+    else transitions.callback({credential:kind==='account switch'?'new':'old'});
+    assert.equal(elements['#guestPromptContext'].value,shouldClear?'':'synthetic draft');
+    assert.equal(elements['#guestPromptOutput'].textContent,shouldClear?'':'synthetic result');
+    assert.equal(elements['#guestPromptTemplate'].value,shouldClear?'0':'3');
+  });
+}

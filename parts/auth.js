@@ -419,10 +419,21 @@
     return googleLoader.load(true);
   }
 
+  // The beginner draft is browser-session-only and must not cross account boundaries.
+  function clearBeginnerDraft() {
+    var context = qs('#guestPromptContext');
+    var output = qs('#guestPromptOutput');
+    var template = qs('#guestPromptTemplate');
+    if (context) context.value = '';
+    if (output) output.textContent = '';
+    if (template) template.value = '0';
+  }
+
   window.__promptosGsiCallback = function (response) {
     if (!response || !response.credential) return;
     var payload = decodeJwt(response.credential);
     if (!payload) return;
+    if (!SESSION.user || SESSION.user.id !== payload.sub) clearBeginnerDraft();
     accessGeneration++;
     currentAccess = null;
     verifiedIdToken = response.credential;
@@ -443,6 +454,7 @@
   };
 
   function signOut() {
+    clearBeginnerDraft();
     googleLoader.clearPending();
     accessGeneration++;
     currentAccess = null;
