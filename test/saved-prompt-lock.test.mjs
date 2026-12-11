@@ -96,3 +96,25 @@ test("all JSON imports require fresh paid admission, including empty and prefere
     assert.deepEqual(state.stars,{});
   }
 });
+
+test("personal prompt deletion requires current admission and matching unlocked identity", async () => {
+  for (const scenario of [
+    {subject:null}, {subject:'account-b'}, {subject:'account-a',locked:true},
+    {subject:'account-a',moved:true}, {reject:true}, {subject:'account-a',allow:true},
+  ]) {
+    const state={custom:[{id:'fixture'},{id:'keep'}]};
+    let renders=0;
+    const context={STATE:state,personalSessionGeneration:0,activePersonalSubject:'account-a',
+      CUSTOM_PROMPTS_UNLOCKED:!scenario.locked,durableLibraryEnabled:()=>false,
+      window:{PromptOSBilling:{admit:async()=>{
+        if(scenario.moved)context.personalSessionGeneration++;
+        if(scenario.reject)throw Error('offline');
+        return scenario.subject;
+      }}},toast:()=>{},renderAll:()=>{renders++;}};
+    const invoke=runInNewContext("(async "+fnBody("deleteCustom").trim()+")",context);
+    await invoke('fixture');
+    assert.equal(state.custom.length,scenario.allow?1:2);
+    assert.equal(renders,scenario.allow?1:0);
+    assert.equal(state.custom.some(p=>p.id==='keep'),true);
+  }
+});
