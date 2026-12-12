@@ -140,20 +140,20 @@ export function buildSocialAnalyticsRoutingContext({ decision, continuity } = {}
     comparison_state: chief.identity.comparison_state,
     recommendation: chief.identity.recommendation,
     evidence_state: chief.identity.comparison_state === 'COMPATIBLE' ? 'OBSERVED' : 'UNKNOWN',
-    evidence_refs: [
+    evidence_refs: Object.freeze([
       `fcr:${chief.identity.control_receipt_hash}`,
       `fcr:${chief.identity.challenger_receipt_hash}`,
       `chief:${chief.decision_hash}`,
       `sol:${sol.continuity_fingerprint}`,
-    ],
-    prompt_constraints: [
+    ]),
+    prompt_constraints: Object.freeze([
       'preserve-account-boundary',
       'preserve-window-kind',
       'preserve-metric-definition',
       'missing-evidence-is-unknown',
       'do-not-invent-algorithm-weights',
       'do-not-convert-signal-into-publish-authority',
-    ],
+    ]),
   };
 
   return Object.freeze({

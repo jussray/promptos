@@ -85,6 +85,20 @@ test('routes only the exact Chief decision plus matching Sol lineage', () => {
   assert.equal(context.authority.creates_evidence, false);
 });
 
+test('routing evidence and constraints cannot change after the receipt is minted', () => {
+  const chief = decision();
+  const context = buildSocialAnalyticsRoutingContext({ decision: chief, continuity: continuity(chief) });
+  const { routing_hash, authority, ...identity } = context;
+
+  assert.equal(sha(identity), routing_hash);
+  assert.deepEqual([
+    Reflect.set(context.evidence_refs, 0, 'fixture:changed'),
+    Reflect.set(context.prompt_constraints, 0, 'fixture:changed'),
+  ], [false, false]);
+  assert.equal(sha(identity), routing_hash);
+  assert.equal(authority.can_increase_authority, false);
+});
+
 test('rejects a Sol marker bound to a different Chief decision', () => {
   const chief = decision();
   const otherChief = decision({ challenger_receipt_hash: 'c'.repeat(64), challenger_value: 99 });
