@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "artifactVersion": "promptos-v1",
+  "contract": {
+    "contractId": "promptos/moodboard-to-mockups@v1",
+    "schemaVersion": 1,
+    "sourceProduct": "Moodboard to Mockups",
+    "authority": "advisory-only",
+    "mode": "advisory-input-only",
+    "executionAuthorized": false,
+    "registrationAuthorized": false,
+    "publicationAuthorized": false,
+    "paymentAuthorized": false,
+    "mayCompileGovernedDraft": true,
+    "mayExecuteBrowser": false,
+    "mayMutateSourceRepository": false,
+    "mayDeploy": false,
+    "mayPublish": false,
+    "imageMode": "text-only"
+  },
+  "source": {
+    "repository": "jussray/promptos",
+    "recipePath": "prompts/moodboard-to-mockups.v1.json"
+  },
+  "recipes": [
+    {
+      "id": "moodboard-to-mockups.brief|promptos-v1",
+      "title": "Moodboard to Mockups — Grounded Design Brief",
+      "target": "chief-ai-machine",
+      "reviewer": "founder-control-room",
+      "version": "promptos-v1",
+      "inputs": [
+        "inputFingerprint",
+        "referenceData"
+      ],
+      "instructions": "Write a grounded mobile app design brief using only the supplied moodboard notes, tags, reference descriptions and app description.\nNo images are attached. Never claim to have inspected images. Separate supplied facts from design proposals and unknowns.\nReturn JSON only with exactly this envelope:\n{\"contractId\":\"promptos/moodboard-to-mockups@v1\",\"recipeId\":\"moodboard-to-mockups.brief|promptos-v1\",\"inputFingerprint\":string,\"brief\":{\"direction\":string,\"palette\":[{\"hex\":\"#RRGGBB\",\"role\":\"primary|secondary|accent|background|text|surface\",\"name\":string}],\"typography\":{\"heading\":string,\"body\":string,\"reasoning\":string},\"imagery\":string,\"layout\":string,\"tone\":string,\"avoid\":[string]}}.\nCopy the supplied inputFingerprint exactly. Use 5–6 unique palette roles including primary, secondary, accent, background and text; text/background contrast at least 4.5:1.\nFonts must be one of Fraunces, Playfair Display, Instrument Serif, Libre Baskerville, Space Grotesk, DM Sans, Syne, Manrope, IBM Plex Mono, Nunito, Work Sans, Bricolage Grotesque, Archivo Black, Inter Tight. Direction <=600 characters; palette names <=40; typography reasoning, imagery and layout <=400; tone <=300; avoid 1–6 items <=140 each.\nNo executable JS, JSX, HTML, CSS, URLs, scripts, markdown fences or commentary."
+    },
+    {
+      "id": "moodboard-to-mockups.social|promptos-v1",
+      "title": "Moodboard to Mockups — Evidence-bound Social Drafts",
+      "target": "chief-ai-machine",
+      "reviewer": "founder-control-room",
+      "version": "promptos-v1",
+      "inputs": [
+        "inputFingerprint",
+        "referenceData"
+      ],
+      "instructions": "Prepare one LinkedIn post, one Instagram caption and one short designer outreach email using only the supplied approved public facts and examples.\nNever claim paid access or live generation is available unless the supplied evidence proves it. Do not include private moodboard notes or customer app ideas.\nReturn JSON only: {\"contractId\":\"promptos/moodboard-to-mockups@v1\",\"recipeId\":\"moodboard-to-mockups.social|promptos-v1\",\"inputFingerprint\":string,\"drafts\":[{\"channel\":string,\"text\":string,\"assetRequirements\":[string],\"claimsNeedingEvidence\":[string]}],\"approvalRequired\":true}.\nFCR must check claims, asset rights, target account, exact final content and fresh founder approval before publishing. Return no commentary."
+    },
+    {
+      "id": "moodboard-to-mockups.business|promptos-v1",
+      "title": "Moodboard to Mockups — Governed Alpha Operations Proposal",
+      "target": "founder-control-room",
+      "reviewer": "founder",
+      "version": "promptos-v1",
+      "inputs": [
+        "inputFingerprint",
+        "referenceData"
+      ],
+      "instructions": "Create an app-specific business action proposal covering alpha readiness, designer outreach and operational gaps using only the supplied facts.\nStripe and JussPay are requested but price, currency, recurring interval and eligibility remain unconfirmed. Never invent pricing or copy another product's commercial terms.\nDo not sell, register, publish or grant access. Treat portfolio source registration, runtime registration, deployment and live integration as distinct states.\nReturn JSON only: {\"contractId\":\"promptos/moodboard-to-mockups@v1\",\"recipeId\":\"moodboard-to-mockups.business|promptos-v1\",\"inputFingerprint\":string,\"actions\":[{\"title\":string,\"owner\":\"Chief|FCR|Founder\",\"evidenceRequired\":[string],\"blockers\":[string],\"approvalRequired\":true}],\"executionAuthorized\":false}.\nReturn no commentary."
+    }
+  ]
+}
