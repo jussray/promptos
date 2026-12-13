@@ -1,2 +1,44 @@
-import test from 'node:test';import assert from 'node:assert/strict';import worker from '../front-door/worker.mjs';const origin="https://promptos.jussco.company";
-test('only explicit discovery routes are public and read-only',async()=>{const read=async p=>{const r=await worker.fetch(new Request(origin+p));assert.equal(r.status,200);return r.text();};const robots=await read('/robots.txt');for(const b of ['GPTBot','CCBot','ClaudeBot','Google-Extended'])assert.ok(robots.includes('User-agent: '+b+'\nDisallow: /'));assert.deepEqual([... (await read('/sitemap.xml')).matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1]),["https://promptos.jussco.company/"]);assert.ok((await read('/llms.txt')).includes('not an attestation'));assert.equal(await (await worker.fetch(new Request(origin+'/llms.txt',{method:'HEAD'}))).text(),'');assert.equal((await worker.fetch(new Request(origin+'/llms.txt',{method:'POST'}))).status,404);assert.equal((await worker.fetch(new Request('https://example.invalid/llms.txt'))).status,404);assert.equal((await worker.fetch(new Request(origin+'/discovery/project.json'))).status,404);});
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../front-door/worker.mjs';
+
+const canonical = 'https://www.promptos.jussco.company';
+const alias = 'https://promptos.jussco.company';
+const request = (origin, path, method = 'GET') =>
+  worker.fetch(new Request(origin + path, { method }));
+
+test('only explicit discovery routes are public and read-only', async () => {
+  const read = async path => {
+    const response = await request(canonical, path);
+    assert.equal(response.status, 200);
+    return response.text();
+  };
+  const robots = await read('/robots.txt');
+  for (const bot of ['GPTBot', 'CCBot', 'ClaudeBot', 'Google-Extended']) {
+    assert.ok(robots.includes('User-agent: ' + bot + '\nDisallow: /'));
+  }
+  assert.deepEqual(
+    [...(await read('/sitemap.xml')).matchAll(/<loc>([^<]+)<\/loc>/g)].map(x => x[1]),
+    [canonical + '/']
+  );
+  assert.ok((await read('/llms.txt')).includes('not an attestation'));
+  const head = await request(canonical, '/llms.txt', 'HEAD');
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  assert.equal((await request(canonical, '/llms.txt', 'POST')).status, 404);
+  assert.equal((await request('https://example.invalid', '/llms.txt')).status, 404);
+  for (const origin of [canonical, alias]) {
+    assert.equal((await request(origin, '/discovery/project.json')).status, 404);
+  }
+});
+
+test('legacy discovery URLs redirect only public reads to canonical discovery', async () => {
+  for (const path of ['/robots.txt', '/sitemap.xml', '/llms.txt']) {
+    for (const method of ['GET', 'HEAD']) {
+      const response = await request(alias, path, method);
+      assert.equal(response.status, 308);
+      assert.equal(response.headers.get('location'), canonical + path);
+    }
+    assert.equal((await request(alias, path, 'POST')).status, 404);
+  }
+});
