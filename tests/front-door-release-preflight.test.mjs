@@ -8,7 +8,7 @@ const expected = 'a'.repeat(40);
 const args = { expected, head: expected, remoteMain: expected, ref: 'refs/heads/main', config };
 test('receipt binds the expected Worker and exact main without claiming rollout', () => {
   assert.deepEqual(preflight(args), { state: 'PREPARED_ONLY', sourceCommit: expected,
-    worker: 'promptos-public-front-door', route: 'promptos.jussco.company/*',
+    worker: 'promptos-public-front-door', routes: ['promptos.jussco.company/*', 'www.promptos.jussco.company/*'],
     environment: 'build-dry-run', productionDeployed: false });
 });
 test('rejects stale, missing, moved, and non-main source', () => {
@@ -20,7 +20,7 @@ test('rejects stale, missing, moved, and non-main source', () => {
 test('rejects the private provider Worker, FCR route, or additional deploy config', () => {
   for (const diff of [{ name: 'promptos-provider' }, { main: 'cloudflare-worker/worker.mjs' },
     { routes: [{ pattern: 'promptos.foundercontrolroom.org/*', zone_name: 'foundercontrolroom.org' }] },
-    { routes: [...config.routes, ...config.routes] }, { preview_urls: true }, { env: { production: {} } }]) {
+    { routes: [...config.routes, ...config.routes] }, { preview_urls: true }, { workers_dev: true }, { env: { production: {} } }]) {
     assert.throws(() => preflight({ ...args, config: { ...config, ...diff } }), /standalone scope/);
   }
 });

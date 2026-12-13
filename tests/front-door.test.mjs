@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import worker from '../front-door/worker.mjs';
 
-const home='https://promptos.jussco.company';
+const home='https://www.promptos.jussco.company';
 
 test('PromptOS homepage displays its own public-safe presentation', async()=>{
  for(const url of [home+'/',home+'/?utm_source=review']){
@@ -37,7 +37,26 @@ test('private and unrelated endpoints are not served by the public worker',async
 
 test('front-door routes cannot override Founder Control Room or PromptOS private origin',()=>{
  const config=JSON.parse(readFileSync(new URL('../wrangler.front-door.jsonc',import.meta.url),'utf8'));
- assert.deepEqual(config.routes.map(x=>x.pattern),['promptos.jussco.company/*']);
- assert.deepEqual(config.routes.map(x=>x.zone_name),['jussco.company']);
+ assert.deepEqual(config.routes.map(x=>x.pattern),['promptos.jussco.company/*','www.promptos.jussco.company/*']);
+ assert.deepEqual(config.routes.map(x=>x.zone_name),['jussco.company','jussco.company']);
  assert.equal(config.preview_urls,false);
+ assert.equal(config.workers_dev,false);
+});
+
+test('apex sends only supported public reads to the exact www host',async()=>{
+ const u='https://promptos.jussco.company';
+ for(const path of ['/','/robots.txt','/sitemap.xml','/llms.txt']){
+  const r=await worker.fetch(new Request(u+path+'?utm_source=review',{method:'HEAD'}));
+  assert.equal(r.status,308);
+  assert.equal(r.headers.get('Location'),home+path+'?utm_source=review');
+  assert.equal(await r.text(),'');
+ }
+ for(const [url,method] of [[u+'/api/private','GET'],[u+'/','POST'],['https://www.promptos.foundercontrolroom.org/','GET']]){
+  const r=await worker.fetch(new Request(url,{method}));
+  assert.equal(r.status,404);
+  assert.equal(r.headers.has('Location'),false);
+ }
+ const feed=await worker.fetch(new Request(home+'/sitemap.xml'));
+ assert.equal(feed.status,200);
+ assert.match(await feed.text(),/<loc>https:\/\/www\.promptos\.jussco\.company\/<\/loc>/);
 });
