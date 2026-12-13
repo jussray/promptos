@@ -67,3 +67,27 @@ a protected production approval, and independent traffic and public smoke
 readback. Keep the current Worker version available for rollback; do not
 repoint the FCR hostname. Updating the standalone landing-page links does not
 prove account creation, authentication, or persistence on the linked app.
+
+## December 13: canonical www recovery candidate
+
+Current provider observations for the standalone Juss & Co hostname:
+the founder's exact-host Cloudflare rule redirects
+`promptos.jussco.company` to `www.promptos.jussco.company`; anonymous GET
+returned 301 then 404. The www record is not proxied through the standalone
+Worker, and its exact Worker route has no attached script. The FCR-branded
+PromptOS hostname is a different surface and is not used as failover.
+
+This review candidate aligns the public page, structured data and sitemap
+with the founder's existing www redirect. The standalone Worker accepts
+only the two Juss & Co hostnames and the four public GET/HEAD paths. Its
+apex fallback sends those paths to www; unknown paths and methods fail
+closed. No provider credentials, live checkout changes or cross-product
+endpoint are included.
+
+Before release, independently approve the exact candidate, preserve the
+existing apex redirect and capture the current www DNS and exact route
+for rollback. Use the protected release lane to make the www hostname
+reach the reviewed standalone Worker; confirm both hostnames, rendered
+product identity, www sitemap, and denied private paths. Revert only the
+www changes if these checks fail. Do not move FCR, login, app, backend,
+billing, or unrelated public and preview routes.

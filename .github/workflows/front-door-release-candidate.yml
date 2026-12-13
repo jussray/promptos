@@ -9,6 +9,7 @@ on:
       - 'wrangler.front-door.jsonc'
       - 'scripts/front-door-release-preflight.mjs'
       - 'tests/front-door*.test.mjs'
+      - 'e2e/front-door-www-proof.mjs'
       - '.github/workflows/front-door-release-candidate.yml'
   workflow_dispatch:
     inputs:
@@ -34,6 +35,12 @@ jobs:
         with:
           node-version: 24
       - run: node --test tests/front-door*.test.mjs discovery/public-identity.test.mjs
+      - name: Install browser proof dependency
+        run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.61.1
+      - name: Install Chromium for local Worker fixture
+        run: npx playwright install --with-deps chromium
+      - name: Verify desktop and mobile canonical routing
+        run: node e2e/front-door-www-proof.mjs
   stage:
     if: github.event_name == 'workflow_dispatch'
     name: Verify and package standalone Worker (no upload)

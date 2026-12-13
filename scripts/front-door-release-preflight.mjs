@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const worker = 'promptos-public-front-door';
-const route = 'promptos.jussco.company/*';
+const routes = ['promptos.jussco.company/*', 'www.promptos.jussco.company/*'];
 
 export function preflight({ expected, head, remoteMain, ref, config }) {
   if (!/^[a-f0-9]{40}$/.test(expected ?? '') || ref !== 'refs/heads/main' ||
@@ -12,14 +12,15 @@ export function preflight({ expected, head, remoteMain, ref, config }) {
     throw new Error('Stage only the exact current main commit.');
   }
   if (config.name !== worker || config.main !== 'front-door/worker.mjs' ||
-      config.preview_urls !== false || config.routes?.length !== 1 ||
-      config.routes[0].pattern !== route ||
-      config.routes[0].zone_name !== 'jussco.company' ||
+      config.preview_urls !== false || config.workers_dev !== false || config.routes?.length !== routes.length ||
+      routes.some((route, i) => config.routes[i]?.pattern !== route ||
+        config.routes[i]?.zone_name !== 'jussco.company' ||
+        Object.keys(config.routes[i]).some(key => !['pattern', 'zone_name'].includes(key))) ||
       Object.keys(config).some((key) =>
-        !['name', 'main', 'compatibility_date', 'preview_urls', 'routes'].includes(key))) {
+        !['name', 'main', 'compatibility_date', 'preview_urls', 'workers_dev', 'routes'].includes(key))) {
     throw new Error('Front-door config exceeds the approved standalone scope.');
   }
-  return { state: 'PREPARED_ONLY', sourceCommit: head, worker, route,
+  return { state: 'PREPARED_ONLY', sourceCommit: head, worker, routes,
     environment: 'build-dry-run', productionDeployed: false };
 }
 

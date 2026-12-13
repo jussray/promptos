@@ -7,6 +7,11 @@
     {
       "pattern": "promptos.jussco.company/*",
       "zone_name": "jussco.company"
+    },
+    {
+      "pattern": "www.promptos.jussco.company/*",
+      "zone_name": "jussco.company"
     }
-  ]
+  ],
+  "workers_dev": false
 }
