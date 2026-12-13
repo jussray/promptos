@@ -51,3 +51,19 @@ After exact-head proof and fresh founder approval for the production-routing act
 Rollback is to detach only the standalone PromptOS Worker domain or route that was added. Do not repoint or delete the FCR capability surface as part of PromptOS rollback.
 
 PromptOS, Founder Control Room, Chief, and Sol remain independent products. Collaboration does not transfer ownership or execution authority.
+
+## Candidate packaging (no production write)
+
+The manual **PromptOS public front door candidate** workflow checks the input
+commit against both the checked-out SHA and current remote main, runs the
+standalone tests, and packages only `wrangler.front-door.jsonc` with Wrangler's
+dry run. It uses no Cloudflare credential and changes no routes or traffic.
+The retained receipt identifies the source, Worker, route and input file
+digests. A `PREPARED_ONLY` receipt is not a production upload or approval.
+
+The existing provider and Pages workflows still own their original targets.
+Serving a prepared front-door bundle requires separate exact-candidate review,
+a protected production approval, and independent traffic and public smoke
+readback. Keep the current Worker version available for rollback; do not
+repoint the FCR hostname. Updating the standalone landing-page links does not
+prove account creation, authentication, or persistence on the linked app.

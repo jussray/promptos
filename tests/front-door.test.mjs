@@ -18,6 +18,8 @@ test('public front door uses real public copy and a clearly labeled example', as
  const response=await worker.fetch(new Request(home+'/'));
  const body=await response.text();
  assert.equal(body,readFileSync(new URL('../public-face.html',import.meta.url),'utf8'));
+ assert.match(body, /href="https:\/\/tpromptos\.foundercontrolroom\.org\/account">Sign in or create a free account/);
+ assert.match(body, /href="https:\/\/tpromptos\.foundercontrolroom\.org\/">Explore JPromptOS/);
  assert.match(body,/href="#workflow-example"/);
  assert.match(body,/id="workflow-example"/);
  assert.match(body,/An illustrative example, not an executed workflow/);

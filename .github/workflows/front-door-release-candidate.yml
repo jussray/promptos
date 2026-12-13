@@ -1,0 +1,75 @@
+name: PromptOS public front door candidate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'front-door/**'
+      - 'public-face.html'
+      - 'wrangler.front-door.jsonc'
+      - 'scripts/front-door-release-preflight.mjs'
+      - 'tests/front-door*.test.mjs'
+      - '.github/workflows/front-door-release-candidate.yml'
+  workflow_dispatch:
+    inputs:
+      expected_head_sha:
+        description: Exact current main commit to package without uploading
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify standalone front-door contract
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: node --test tests/front-door*.test.mjs discovery/public-identity.test.mjs
+  stage:
+    if: github.event_name == 'workflow_dispatch'
+    name: Verify and package standalone Worker (no upload)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Enforce exact source and verify front-door behavior
+        env:
+          EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/promptos-front-door"
+          node scripts/front-door-release-preflight.mjs "$RUNNER_TEMP/promptos-front-door/source-receipt.json"
+          node --test tests/front-door*.test.mjs
+      - name: Package without touching Cloudflare
+        run: |
+          set -euo pipefail
+          WRANGLER_SEND_METRICS=false npx --yes wrangler@4.110.0 deploy --dry-run \
+            --config wrangler.front-door.jsonc --outdir "$RUNNER_TEMP/promptos-front-door/bundle"
+      - name: Recheck source freshness and seal the prepared bundle
+        env:
+          EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
+        run: |
+          set -euo pipefail
+          node scripts/front-door-release-preflight.mjs "$RUNNER_TEMP/promptos-front-door/source-receipt.json"
+          cd "$RUNNER_TEMP/promptos-front-door"
+          find bundle -type f -print0 | sort -z | xargs -0 -r sha256sum > bundle-sha256sums.txt
+          test -s bundle-sha256sums.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: promptos-front-door-prepared-only
+          path: ${{ runner.temp }}/promptos-front-door
+          if-no-files-found: error
