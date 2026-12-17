@@ -27,7 +27,8 @@
   },
   "vars": {
     "JPROMPTOS_ACCOUNT_ENABLED": "false",
-    "JPROMPTOS_ACCOUNT_REQUIRED": "false"
+    "JPROMPTOS_ACCOUNT_REQUIRED": "false",
+    "JPROMPTOS_EMAIL_CODE_ENABLED": "false"
   },
   "ratelimits": [
     {

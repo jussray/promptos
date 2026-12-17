@@ -21,10 +21,20 @@ function fixture(){
   db.exec(readFileSync(new URL('./account-schema.sql',import.meta.url),'utf8'));
   const binding={prepare(sql){const stmt=db.prepare(sql);return {bind(...args){return {run:async()=>({meta:stmt.run(...args)}),first:async()=>stmt.get(...args)||null,execute:()=>({meta:stmt.run(...args)})};},first:async()=>stmt.get()||null};},
     async batch(statements){db.exec('BEGIN');try{const results=statements.map(s=>s.execute());db.exec('COMMIT');return results;}catch(e){db.exec('ROLLBACK');throw e;}}};
-  const env={JPROMPTOS_ACCOUNTS:binding,JPROMPTOS_GOOGLE_CLIENT_ID:audience,JPROMPTOS_ACCOUNT_ENABLED:'true',JPROMPTOS_AUTH_LIMITER:{limit:async()=>({success:true})}};
-  const fetchKeys=async url=>{assert.equal(String(url),'https://www.googleapis.com/oauth2/v3/certs');return Response.json({keys:[jwk]});};
-  const call=(path,method='GET',headers={})=>handleAccount(new Request(host+path,{method,headers:{...(method==='POST'?{Origin:host}:{}),'CF-Connecting-IP':'192.0.2.1',...headers}}),env,fetchKeys);
-  return {db,call,env};
+  const env={JPROMPTOS_ACCOUNTS:binding,JPROMPTOS_GOOGLE_CLIENT_ID:audience,JPROMPTOS_ACCOUNT_ENABLED:'true',JPROMPTOS_AUTH_LIMITER:{limit:async()=>({success:true})},JPROMPTOS_EMAIL_CODE_ENABLED:'true',JPROMPTOS_SUPABASE_URL:'https://fixture.supabase.co',JPROMPTOS_SUPABASE_ANON_KEY:'fixture-anon-key-0123456789'};
+  const otpCalls=[];
+  const fetchKeys=async (url,init={})=>{
+    if(String(url)==='https://www.googleapis.com/oauth2/v3/certs')return Response.json({keys:[jwk]});
+    if(String(url)==='https://fixture.supabase.co/auth/v1/otp'){otpCalls.push(JSON.parse(init.body));return Response.json({});}
+    if(String(url)==='https://fixture.supabase.co/auth/v1/verify'){
+      const body=JSON.parse(init.body);
+      if(body.type==='email'&&body.token==='123456')return Response.json({user:{id:'fixture-user',email:body.email,email_confirmed_at:'2026-12-17T00:00:00Z',is_anonymous:false}});
+      return Response.json({error:'invalid'}, {status:400});
+    }
+    throw Error('unexpected fetch '+url);
+  };
+  const call=(path,method='GET',headers={},body)=>handleAccount(new Request(host+path,{method,headers:{...(method==='POST'?{Origin:host}:{}),'CF-Connecting-IP':'192.0.2.1',...(body?{'Content-Type':'application/json'}:{}),...headers},body:body?JSON.stringify(body):undefined}),env,fetchKeys);
+  return {db,call,env,otpCalls};
 }
 function cookie(response,name){const item=response.headers.getSetCookie().find(c=>c.startsWith(name+'='));assert.ok(item);return item.split(';')[0];}
 async function signIn(f,claims={}){
@@ -109,4 +119,29 @@ test('account recovery copy never promises open guest access and links to standa
  assert.doesNotMatch(html,/free preview remains open/i);
  assert.match(html,/Try again before opening your workspace/);
  assert.match(html,/href="https:\/\/promptos\.jussco\.company\/"/);
+});
+
+test('email code login follows Chief pattern: no enrollment, no enumeration, verified session',async()=>{
+  const f=fixture();try{
+    const sent=await f.call('/api/account/request-code','POST',{},{email:'Person@Example.com'});
+    assert.equal(sent.status,202);assert.deepEqual(await sent.json(),{sent:true});
+    assert.deepEqual(f.otpCalls,[{email:'person@example.com',create_user:false}]);
+    // Unknown/invalid email gets the same 202 and no provider call.
+    assert.equal((await f.call('/api/account/request-code','POST',{},{email:'not-an-email'})).status,202);
+    assert.equal(f.otpCalls.length,1);
+    assert.equal((await f.call('/api/account/verify-code','POST',{},{email:'person@example.com',code:'000000'})).status,401);
+    assert.equal(f.db.prepare('SELECT count(*) AS n FROM teaser_accounts').get().n,0);
+    const first=await f.call('/api/account/verify-code','POST',{},{email:'person@example.com',code:'123456'});
+    assert.equal(first.status,201);
+    assert.deepEqual(await first.json(),{signedIn:true,plan:'free',newAccount:true});
+    const c=cookie(first,'__Host-jpromptos_session');
+    assert.match(first.headers.getSetCookie().join(';'),/HttpOnly/);
+    assert.deepEqual(await (await f.call('/api/account/session','GET',{Cookie:c})).json(),{signedIn:true,plan:'free'});
+    const second=await f.call('/api/account/verify-code','POST',{},{email:'person@example.com',code:'123456'});
+    assert.equal(second.status,200);assert.equal((await second.json()).newAccount,false);
+    assert.equal(f.db.prepare('SELECT count(*) AS n FROM teaser_accounts').get().n,1);
+    f.env.JPROMPTOS_EMAIL_CODE_ENABLED='false';
+    assert.equal((await f.call('/api/account/request-code','POST',{},{email:'person@example.com'})).status,503);
+    assert.equal((await f.call('/api/account/verify-code','POST',{},{email:'person@example.com',code:'123456'})).status,503);
+  }finally{f.db.close();}
 });
