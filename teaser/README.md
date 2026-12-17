@@ -21,3 +21,22 @@ Verification: `node --test teaser/account.test.mjs teaser/worker.test.mjs`. Test
 `JPROMPTOS_ACCOUNT_REQUIRED=true` requires a live server-validated teaser session for the starter application and event endpoint. The public account and health routes remain reachable. Both account flags remain false in the committed deployment configuration until provider and browser verification. No cross-origin session cookie sharing, FCR dependency, automatic account migration, or paid entitlement is introduced. The PromptOS public front door links to the independent teaser and account routes. Activation requires verified Google login, account database and rate limiter, and exact-head proof. Rollback: disable required-account mode through the reviewed release configuration; preserve all records.
 
 Required-account regression coverage includes a real synthetic signed-in session, server-side revocation on logout, and truthful recovery copy. The standalone product information link is `https://promptos.jussco.company/`; no FCR workspace is used for authentication.
+
+## Email-code sign-in (Chief pattern, candidate)
+
+`/account` also offers email one-time-code sign-in, ported from the verified
+Chief login flow: `POST /api/account/request-code` calls Supabase Auth
+`/auth/v1/otp` with `create_user:false` (login never enrolls) and always
+answers 202 so account existence is never revealed;
+`POST /api/account/verify-code` calls `/auth/v1/verify` with `type:'email'`,
+requires a confirmed non-anonymous user whose email matches, then issues the
+same host-only HttpOnly Secure SameSite=Lax D1 session as Google sign-in.
+Provider tokens are never returned to the browser or stored. Both routes sit
+behind the existing origin check and auth rate limiter.
+
+Activation is fail-closed: routes answer 503 until
+`JPROMPTOS_EMAIL_CODE_ENABLED=true` plus `JPROMPTOS_SUPABASE_URL`
+(`https://<ref>.supabase.co`) and `JPROMPTOS_SUPABASE_ANON_KEY` are set as
+Worker configuration/secrets and live code delivery is verified end to end.
+Committed config keeps it disabled. Rollback: disable the flag; Google
+sign-in and existing sessions are unaffected.
