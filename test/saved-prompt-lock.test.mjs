@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -32,7 +33,7 @@ test("saveCustomPrompt requires server admission before unlocking and writing", 
 test("importState gates custom prompts and only unlocks after admission", () => {
   const body = fnBody("importState");
   assert.match(body, /window\.PromptOSBilling\.admit\(\)/);
-  assert.match(body, /if \(CUSTOM_PROMPTS_UNLOCKED && Array\.isArray\(data\.custom\)\)/);
+  assert.match(body, /if \(CUSTOM_PROMPTS_UNLOCKED && incoming\.length\)/);
 });
 
 test("renderCustomList shows a locked placeholder instead of an empty list", () => {
@@ -95,4 +96,24 @@ test("all JSON imports require fresh paid admission, including empty and prefere
     assert.equal(state.custom[0].id,"existing");
     assert.deepEqual(state.stars,{});
   }
+});
+
+test("empty imports do not unlock, confirm, render or write the personal library", async () => {
+  const stateSource = readFileSync(new URL("../parts/state.js", import.meta.url), "utf8");
+  for (const durable of [false,true]) for (const json of ["{}",'{"custom":[]}']) {
+    const notes=[];
+    const context={module:{exports:{}}, personalSessionGeneration:0, CUSTOM_PROMPTS_UNLOCKED:false,
+      STATE:{custom:[{id:"old"}],stars:{},theme:"dark"}, window:{PromptOSBilling:{admit:async()=>"tester"}},
+      durableLibraryEnabled:()=>durable, durableLibraryTransaction:()=>assert.fail("no durable write"),
+      selectPersonalSubject:()=>assert.fail("no subject switch"), confirm:()=>assert.fail("no confirmation"),
+      toast:s=>notes.push(s), renderAll:()=>assert.fail("no render")};
+    runInNewContext(stateSource,context);
+    context.PromptState=context.module.exports;
+    const invoke=runInNewContext("("+"async "+fnBody("importState").trim()+")",context);
+    assert.equal(await invoke(json),false);
+    assert.match(notes.at(-1),/No (personal prompts|state changes) to import/);
+    assert.equal(context.CUSTOM_PROMPTS_UNLOCKED,false);
+    assert.equal(context.STATE.custom[0].id,"old");
+  }
+  assert.equal(JSON.parse(createRequire(import.meta.url)("../parts/state.js").serializeState({custom:[],stars:{},theme:"dark"})).custom.length,0);
 });
