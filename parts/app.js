@@ -646,17 +646,19 @@ async function importState(json){
       return prompts.concat(incoming.filter(function(p){return !ids.has(p.id);}));
     }
     if(durableLibraryEnabled()){
-      if(Array.isArray(data.custom)&&!await durableLibraryTransaction(subject,generation,mergedPrompts))return false;
+      if(!incoming.length){toast('No personal prompts to import');return false;}
+      if(!await durableLibraryTransaction(subject,generation,mergedPrompts))return false;
       if (generation !== personalSessionGeneration) return false;
       toast('State imported');return true;
     }
+    if(!incoming.length&&!data.stars&&!data.theme){toast('No state changes to import');return false;}
     if(!selectPersonalSubject(subject))return false;
     if (generation !== personalSessionGeneration) return false;
-    var next=Array.isArray(data.custom)?mergedPrompts(STATE.custom):STATE.custom;
+    var next=incoming.length?mergedPrompts(STATE.custom):STATE.custom;
     CUSTOM_PROMPTS_UNLOCKED = true;
     if(data.stars)STATE.stars=validation.value.stars;
     if(data.theme){STATE.theme=validation.value.theme;applyTheme(STATE.theme);}
-    if (CUSTOM_PROMPTS_UNLOCKED && Array.isArray(data.custom)) STATE.custom = next;
+    if (CUSTOM_PROMPTS_UNLOCKED && incoming.length) STATE.custom = next;
     renderAll();toast('State imported');return true;
   }catch(e){toast('Import blocked or cancelled; existing records preserved');return false;}
 }

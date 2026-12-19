@@ -8,6 +8,9 @@ try {
   for(const viewport of [{width:1440,height:960},{width:390,height:844}]) {
     const page=await browser.newPage({viewport});
     const errors=[];
+    let writes=0, prompts=0;
+    page.on('request',r=>{if(r.url()==='https://billing.test/prompts/library'&&r.method()==='POST')writes++});
+    page.on('dialog',async d=>{prompts++;await d.dismiss();});
     page.on('pageerror',e=>errors.push(e.message));
     const state={paid:true,durable:true,library:new Map()};
     await page.goto(base);
@@ -32,6 +35,14 @@ try {
     await page.reload({waitUntil:'domcontentloaded'});
     await enter('test-owner');
     assert.equal(await page.locator('#customList .citem').count(),1);
+    const savedWrites=writes;
+    for(const data of [{},{custom:[]}]){
+      await page.locator('#importFile').setInputFiles({name:'empty-import.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+      await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('No personal prompts to import'));
+      assert.equal(writes,savedWrites,'empty import never writes account storage');
+      assert.equal(prompts,0,'empty import never opens a confirmation dialog');
+      assert.equal(await page.locator('#customList .citem').count(),1,'existing prompt is preserved');
+    }
     await page.locator('[data-open-custom]').click();
     assert.equal(await page.locator('#mBody').textContent(),'Keep this across a reload.');
     await page.evaluate(()=>window.PromptOSAuth.signOut());
