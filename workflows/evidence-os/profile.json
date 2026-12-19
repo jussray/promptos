@@ -1,0 +1,6 @@
+{
+  "label": "PromptOS",
+  "repo": "jussray/PromptOS",
+  "base": "4fd186b49ce77117dd459d37603ea9523051a66f",
+  "role": "Compiles and exports workflow requirements. Compiled output is not authorization."
+}
