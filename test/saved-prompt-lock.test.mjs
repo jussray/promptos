@@ -117,3 +117,23 @@ test("empty imports do not unlock, confirm, render or write the personal library
   }
   assert.equal(JSON.parse(createRequire(import.meta.url)("../parts/state.js").serializeState({custom:[],stars:{},theme:"dark"})).custom.length,0);
 });
+
+test("membership status does not claim that all workspace features are available", async () => {
+  const billing = readFileSync(new URL("../parts/billing.js", import.meta.url), "utf8");
+  for (const [paid, expectedMode, expectedCopy] of [
+    [true, "paid", "Paid membership verified."],
+    [false, "free", "Free account verified. You can use the beginner library."],
+    [null, null, "Account access could not be verified. Check your sign-in and try again."]
+  ]) {
+    const status = {};
+    const window = {PromptOSAuth:{getIdToken: () => "synthetic-credential"}, addEventListener() {}};
+    const document = {
+      querySelector: selector => selector.includes("billing-api") ? {content:"https://billing.example.invalid"} : null,
+      getElementById: id => id === "billingStatus" ? status : null,
+      addEventListener() {}
+    };
+    runInNewContext(billing, {window, document, URL, fetch: async () => ({ok: true, json: async () => ({paid})})});
+    assert.equal(await window.PromptOSBilling.accessStatus(), expectedMode);
+    assert.equal(status.textContent, expectedCopy);
+  }
+});
