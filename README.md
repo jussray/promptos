@@ -1,5 +1,12 @@
 # PromptOS
 
+## Current evidence snapshot — 2026-12-20
+
+**Current main:** `11676305c45ba74fb480152b183a9cee7cc9097f`.
+
+The exact-main Agent Contract, ACTUAL-FLOW V4, Self-Sufficient Architecture Kernel, Repo Reality Evidence, Founder Safe PR Refresh, Deployment Candidate Contract, Truth Surface Proof, Main Authority Contract and Provider Configuration Readiness checks passed. The same exact-main SHA's [isolated standalone version upload](https://github.com/jussray/promptos/actions/runs/50628183779) and [Cloudflare Access policy readback](https://github.com/jussray/promptos/actions/runs/50628015735) **failed**. Therefore catalog/source and contract behavior are verified, but the standalone hosted runtime and Access integration are not verified as operational. Do not turn a public repository or passing contract suite into a production availability claim.
+
+
 ## Public attribution, licensing and billing
 
 **Public founder attribution:** Juss Rayy · Juss & Co. See the [company website](https://jussco.company) for public business information and licensing inquiries. Do not publish private founder or customer information, credentials, account verification documents, payment details or internal access material.
