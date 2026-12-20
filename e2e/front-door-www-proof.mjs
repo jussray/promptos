@@ -51,8 +51,8 @@ try {
       assert.equal(page.url(), current.origin + '/?from=alias');
       assert.equal(final.request().redirectedFrom().url(), legacy.origin + '/?from=alias');
       assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), canonical + '/');
-      assert.equal(await page.getByRole('heading',{level:1}).innerText(),'Intent in. Governed workflow out.');
-      assert.equal(await page.getByRole('link',{name:'Sign in or create a free account'}).getAttribute('href'),'https://tpromptos.foundercontrolroom.org/account');
+      assert.equal((await page.getByRole('heading',{level:1}).innerText()).replace(/\s+/g,' ').trim(),'Make your intent work.');
+      assert.equal(await page.getByRole('link',{name:'Sign up or log in'}).getAttribute('href'),'https://promptos.jussco.chatgpt.site/');
       await page.getByRole('link',{name:'See a workflow example'}).click();
       assert.equal(new URL(page.url()).hash,'#workflow-example');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
