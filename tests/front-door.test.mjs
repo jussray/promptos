@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import worker from '../front-door/worker.mjs';
 
-const home='https://www.promptos.jussco.company';
+const home='https://promptos.jussco.company';
 
 test('PromptOS homepage displays its own public-safe presentation', async()=>{
  for(const url of [home+'/',home+'/?utm_source=review']){
@@ -47,8 +47,8 @@ test('front-door routes cannot override Founder Control Room or PromptOS private
  assert.equal(config.workers_dev,false);
 });
 
-test('apex sends only supported public reads to the exact www host',async()=>{
- const u='https://promptos.jussco.company';
+test('www sends only supported public reads to the exact apex host',async()=>{
+ const u='https://www.promptos.jussco.company';
  for(const path of ['/','/robots.txt','/sitemap.xml','/llms.txt']){
   const r=await worker.fetch(new Request(u+path+'?utm_source=review',{method:'HEAD'}));
   assert.equal(r.status,308);
@@ -62,5 +62,17 @@ test('apex sends only supported public reads to the exact www host',async()=>{
  }
  const feed=await worker.fetch(new Request(home+'/sitemap.xml'));
  assert.equal(feed.status,200);
- assert.match(await feed.text(),/<loc>https:\/\/www\.promptos\.jussco\.company\/<\/loc>/);
+ assert.match(await feed.text(),/<loc>https:\/\/promptos\.jussco\.company\/<\/loc>/);
+});
+
+test('existing Cloudflare www-to-apex rule terminates at the standalone Worker', async () => {
+ const apex = 'https://promptos.jussco.company';
+ // Cloudflare canonicalizes www to apex before the Worker runs.
+ for (const path of ['/', '/robots.txt', '/sitemap.xml', '/llms.txt']) {
+  const r = await worker.fetch(new Request(apex + path + '?from=www'));
+  assert.equal(r.status, 200, path);
+  assert.equal(r.headers.get('Location'), null, path);
+ }
+ const sitemap = await worker.fetch(new Request(apex + '/sitemap.xml'));
+ assert.match(await sitemap.text(), /<loc>https:\/\/promptos\.jussco\.company\/<\/loc>/);
 });
