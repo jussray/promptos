@@ -67,7 +67,7 @@ function installPage() {
             <div class="v6-section">01 · Founder intent</div>
             <div class="v6-field"><label for="v6Mode">Specialist mode</label><select id="v6Mode"></select></div>
             <div class="v6-field"><label for="v6Intent">Intent / command</label><input id="v6Intent" placeholder="Example: Review the onboarding workflow" maxlength="120"></div>
-            <div class="v6-field"><label for="v6Project">FCR project slug</label><input id="v6Project" placeholder="Your project slug" maxlength="80" pattern="[a-z0-9][a-z0-9-]{0,79}"></div>
+            <div class="v6-field"><label for="v6Project">FCR project slug</label><input id="v6Project" placeholder="Your project slug" maxlength="80" pattern="[a-z0-9][a-z0-9\\-]{0,79}"></div>
             <div class="v6-field"><label for="v6Goal">Desired outcome</label><textarea id="v6Goal" placeholder="Describe the outcome, not just the activity."></textarea></div>
             <div class="v6-actions"><button class="mini-btn solid" id="v6Compile" type="button">Compile V6 prompt</button><button class="mini-btn" id="v6CopyPrompt" type="button">Copy prompt</button></div>
             <div class="v6-status" id="v6CompileStatus" role="status" aria-live="polite"></div>
