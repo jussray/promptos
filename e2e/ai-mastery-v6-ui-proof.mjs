@@ -41,7 +41,13 @@ async function prove(browser, viewport) {
   await page.locator('#v6Mode').selectOption('workflow-optimizer');
   await page.locator('#v6Intent').fill('repair verify workflow');
   await page.locator('#v6Goal').fill('Connect the existing V6 compiler to the actual PromptOS UI without granting authority.');
-  await page.locator('#v6Project').fill('promptos');
+  const projectInput = page.locator('#v6Project');
+  for (const [value, shouldMatch] of [['prompt-os', true], ['Prompt/os', false], ['-promptos', false]]) {
+    await projectInput.fill(value);
+    assert(await projectInput.evaluate(input => !input.validity.patternMismatch) === shouldMatch,
+      'native project slug validation mismatch: ' + value);
+  }
+  await projectInput.fill('promptos');
   await page.locator('#v6Compile').click();
   const prompt = await page.locator('#v6PromptOutput').innerText();
   for (const required of ['AI MASTERY V6 :: workflow-optimizer', 'TRUTHMODE', 'CONFESS', 'GARYVEE', 'REDTEAM I', 'REDTEAM II', 'L99', 'OODA', 'ATTACK TEN', 'separate receipts', 'never creates or renews authority']) {
