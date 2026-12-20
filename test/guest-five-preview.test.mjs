@@ -31,7 +31,7 @@ test('welcome exposes distinct guest and account controls without starting Googl
   const code = auth.match(/document\.addEventListener\('click', function \(e\) \{[\s\S]*?\n  \}\);/)?.[0];
   assert.ok(code, 'delegated welcome handler exists');
   for (const [selector, expected] of [
-    ['[data-start-onboarding]', ['onboarding:null', '#beginnerLibraryTitle']],
+    ['[data-start-onboarding]', ['onboarding:null', '#beginnerLibrary']],
     ['[data-open-account]', ['onboarding:null', '[data-onboarding-heading]']],
     ['[data-google-signin]', ['google']]
   ]) {

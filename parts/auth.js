@@ -518,7 +518,7 @@ function createGoogleLoader({window,document,location,clientId,onCredential,onFa
     if (start || account) {
       if (currentAccess === 'paid') { showWorkspace(); return; }
       showOnboarding(currentAccess);
-      (account ? qs('[data-onboarding-heading]') : qs('#beginnerLibraryTitle'))?.focus();
+      (account ? qs('[data-onboarding-heading]') : qs('#beginnerLibrary'))?.focus();
     }
     if (googleButton) triggerGoogleSignIn();
   });
