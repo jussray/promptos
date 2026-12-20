@@ -513,8 +513,13 @@ function createGoogleLoader({window,document,location,clientId,onCredential,onFa
   // Home sign-up card (guest only): delegates to the same Google sign-in the topbar chip uses.
   document.addEventListener('click', function (e) {
     var start = e.target && e.target.closest ? e.target.closest('[data-start-onboarding]') : null;
+    var account = e.target && e.target.closest ? e.target.closest('[data-open-account]') : null;
     var googleButton = e.target && e.target.closest ? e.target.closest('[data-google-signin]') : null;
-    if (start) { if (currentAccess === 'paid') showWorkspace(); else showOnboarding(currentAccess); }
+    if (start || account) {
+      if (currentAccess === 'paid') { showWorkspace(); return; }
+      showOnboarding(currentAccess);
+      (account ? qs('[data-onboarding-heading]') : qs('#beginnerLibraryTitle'))?.focus();
+    }
     if (googleButton) triggerGoogleSignIn();
   });
 
