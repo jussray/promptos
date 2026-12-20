@@ -9,7 +9,7 @@ test('PromptOS homepage displays its own public-safe presentation', async()=>{
  for(const url of [home+'/',home+'/?utm_source=review']){
   const r=await worker.fetch(new Request(url));
   assert.equal(r.status,200);
-  assert.match(await r.text(),/Intent in. Governed workflow out/);
+  assert.match(await r.text(),/Make your <span>intent work\.<\/span>/);
   assert.match(r.headers.get('Content-Security-Policy'),/script-src 'none'/);
  }
 });
@@ -18,8 +18,12 @@ test('public front door uses real public copy and a clearly labeled example', as
  const response=await worker.fetch(new Request(home+'/'));
  const body=await response.text();
  assert.equal(body,readFileSync(new URL('../public-face.html',import.meta.url),'utf8'));
- assert.match(body, /href="https:\/\/tpromptos\.foundercontrolroom\.org\/account">Sign in or create a free account/);
- assert.match(body, /href="https:\/\/tpromptos\.foundercontrolroom\.org\/">Explore JPromptOS/);
+ assert.match(body, /href="https:\/\/promptos\.jussco\.chatgpt\.site\/">Sign up or log in/);
+ assert.match(body,/Access is currently limited to people granted access/);
+ assert.doesNotMatch(body,/tpromptos\.foundercontrolroom\.org\/account/);
+ for(const target of ["about","questions","get-started"]) {
+  assert.ok(body.includes('href="#'+target+'"') && body.includes('id="'+target+'"'),target);
+ }
  assert.match(body,/href="#workflow-example"/);
  assert.match(body,/id="workflow-example"/);
  assert.match(body,/An illustrative example, not an executed workflow/);
