@@ -91,3 +91,19 @@ reach the reviewed standalone Worker; confirm both hostnames, rendered
 product identity, www sitemap, and denied private paths. Revert only the
 www changes if these checks fail. Do not move FCR, login, app, backend,
 billing, or unrelated public and preview routes.
+
+## December 20: preserve the observed apex canonical route
+
+The current Cloudflare rule sends `www.promptos.jussco.company` to
+`promptos.jussco.company` (301 with the query string preserved). The apex
+is routed to `promptos-public-front-door`. An apex-to-www redirect inside the
+candidate Worker would loop with the existing Cloudflare rule. The source should
+serve the apex and keep www-to-apex as its fallback. This supersedes the older
+direction in the December 13 candidate notes; it does not change Cloudflare.
+
+The current Worker also has a Cloudflare custom-domain association under
+`foundercontrolroom.org`. The standalone source intentionally rejects FCR
+hostnames. Before uploading or promoting a version, verify every association
+and use a standalone-only protected target if the existing Worker is shared.
+Do not repoint or remove any FCR hostname. The source regression and browser
+fixture do not prove live routing, login, signup, or stored accounts.

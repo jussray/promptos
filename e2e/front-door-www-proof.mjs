@@ -6,8 +6,8 @@ import worker from '../front-door/worker.mjs';
 
 // Loopback-only fixture: Chromium follows real HTTP redirects. The adapter
 // asserts the Worker's complete external destination before mapping it to loopback.
-const canonical = 'https://www.promptos.jussco.company';
-const alias = 'https://promptos.jussco.company';
+const canonical = 'https://promptos.jussco.company';
+const alias = 'https://www.promptos.jussco.company';
 async function listen(publicOrigin, canonicalFixture) {
   const server = createServer(async (request, response) => {
     try {
