@@ -62,7 +62,7 @@
     try {
       var data = await call('/billing/entitlement');
       if (data.paid === true) {
-        message('Paid account verified. Full workspace access enabled.');
+        message('Paid membership verified.');
         return 'paid';
       }
       if (data.paid === false) {
