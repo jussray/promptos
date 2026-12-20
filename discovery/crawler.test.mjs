@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../front-door/worker.mjs';
 
-const canonical = 'https://www.promptos.jussco.company';
-const alias = 'https://promptos.jussco.company';
+const canonical = 'https://promptos.jussco.company';
+const alias = 'https://www.promptos.jussco.company';
 const request = (origin, path, method = 'GET') =>
   worker.fetch(new Request(origin + path, { method }));
 
