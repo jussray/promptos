@@ -1,0 +1,57 @@
+name: PromptOS isolated standalone version upload
+on:
+  workflow_dispatch:
+    inputs:
+      expected_head_sha:
+        description: Exact current main SHA separately approved for upload only
+        required: true
+        type: string
+      confirmation:
+        description: Enter UPLOAD-ISOLATED-VERSION-ONLY
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: promptos-isolated-version-upload
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.repository == 'jussray/promptos' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Verify release provenance and existing GitHub protection
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
+          UPLOAD_CONFIRMATION: ${{ inputs.confirmation }}
+        run: node scripts/front-door-isolated-upload.mjs preflight
+      - run: node --test tests/front-door*.test.mjs discovery/*.test.mjs
+  version-upload:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: promptos-isolated-version-upload
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Upload exact isolated version without deploying
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
+          UPLOAD_CONFIRMATION: ${{ inputs.confirmation }}
+          APPROVED_HEAD_SHA: ${{ vars.PROMPTOS_ISOLATED_UPLOAD_APPROVED_HEAD }}
+          CF_ACCOUNT: ${{ vars.PROMPTOS_ISOLATED_UPLOAD_ACCOUNT }}
+          CF_TOKEN: ${{ secrets.PROMPTOS_ISOLATED_UPLOAD_TOKEN }}
+        run: node scripts/front-door-isolated-upload.mjs upload

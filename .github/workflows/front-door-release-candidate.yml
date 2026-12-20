@@ -11,6 +11,8 @@ on:
       - 'tests/front-door*.test.mjs'
       - 'e2e/front-door-www-proof.mjs'
       - '.github/workflows/front-door-release-candidate.yml'
+      - '.github/workflows/front-door-isolated-upload.yml'
+      - 'scripts/front-door-isolated-upload.mjs'
   workflow_dispatch:
     inputs:
       expected_head_sha:
