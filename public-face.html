@@ -59,28 +59,69 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: rgba(67
 @media (prefers-reduced-transparency: reduce) {
   .panel, .card, section > article { background: #0a1a35; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+  :root { --accent:#69f5d3; --bg:#050d1d; --panel:#091629; --text:#f3f8ff; --muted:#c4d0e0; --max:1180px; }
+  body { background:#050b18; }
+  main { width:min(calc(100% - 24px),var(--max)); padding:16px 0 56px; }
+  .site-nav { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:14px; padding:14px 22px; border:1px solid #44747e; background:#081424; border-radius:18px; }
+  .wordmark { display:inline-flex; align-items:center; gap:10px; font-size:1.4rem; font-weight:750; text-decoration:none; color:var(--text); }
+  .wordmark svg { width:36px; height:36px; color:var(--accent); }
+  .wordmark em { font-style:normal; color:var(--accent); }
+  .nav-links { display:flex; align-items:center; gap:clamp(12px,3vw,42px); flex-wrap:wrap; }
+  .nav-links a:not(.button) { color:var(--text); text-decoration:none; }
+  .site-nav .button { border-color:#44747e; background:#103237; }
+  .hero { position:relative; isolation:isolate; overflow:hidden; border-radius:24px; margin-top:12px; padding:clamp(36px,7vw,88px) clamp(20px,5vw,62px) clamp(30px,5vw,62px); border:1px solid #315772; background:radial-gradient(ellipse at 84% 13%,#2c3771,transparent 50%),radial-gradient(ellipse at 86% 58%,#087a6c66,transparent 43%),#08142c; }
+  .hero::before { content:""; position:absolute; inset:0; z-index:-1; background:radial-gradient(circle at 70% 12%,#c4ede0 1px,transparent 2px),radial-gradient(circle at 82% 41%,#dbe6ff 1px,transparent 2px),radial-gradient(circle at 91% 25%,#b2fff1 1px,transparent 2px),radial-gradient(circle at 66% 52%,#b2fff1 1px,transparent 2px),linear-gradient(90deg,#050d1dee 5%,#08142c65 73%); }
+  .hero h1 { line-height:1.02; margin:22px 0; font-size:clamp(2.8rem,7vw,5.8rem); max-width:14ch; font-weight:620; }
+  .hero h1 span { display:block; color:var(--accent); }
+  .hero .lede { margin:0 0 4px; font-size:clamp(1rem,2.1vw,1.45rem); color:var(--text); }
+  .hero .intro { margin:0; max-width:54ch; color:var(--muted); }
+  .hero .actions { margin-top:12px; }
+  .hero .primary { border-radius:12px; min-height:48px; align-items:center; gap:14px; background:linear-gradient(135deg,#a2ffe5,#52e0bd); }
+  .hero .small { color:var(--muted); font-size:.875rem; margin:12px 0 0; }
+  .cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; padding:0; margin:14px 0 20px; border:0; }
+  .cards article { border-radius:16px; padding:18px; }
+  .cards h2 { font-size:1.1rem; margin:.25rem 0; }
+  .cards p { margin:0; color:var(--muted); }
+  .cards .mark { color:var(--accent); font-size:1.5rem; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
+  @media(max-width:650px) { .cards { grid-template-columns:1fr; } .site-nav { padding:12px; } }
 </style>
 <link rel="canonical" href="https://www.promptos.jussco.company/">
 </head>
 <body>
 <main>
-  <div class="eyebrow">PromptOS · Public product definition</div>
-  <h1>Intent in. Governed workflow out.</h1>
-  <p class="lede">PromptOS turns natural-language founder goals into reusable prompts, workflows, skills, agents, and execution requests without silently changing the founder's intent or authority.</p>
-
-  <div class="actions">
-    <a class="button primary" href="https://tpromptos.foundercontrolroom.org/account">Sign in or create a free account</a>
-    <a class="button" href="https://tpromptos.foundercontrolroom.org/">Explore JPromptOS</a>
-    <a class="button" href="#workflow-example">See a workflow example</a>
-    <a class="button" href="https://github.com/jussray/promptos">View project source</a>
-  </div>
+  <header class="site-nav">
+    <a class="wordmark" href="/" aria-label="PromptOS home">
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 3 43 14v20L24 45 5 34V14L24 3Zm0 22L5 14m19 11 19-11m-19 11v20" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></svg>
+      <span>Prompt<em>OS</em></span>
+    </a>
+    <nav class="nav-links" aria-label="Main navigation"><a href="#about">About</a><a href="#questions">Questions</a><a class="button" href="#get-started">Get started</a></nav>
+  </header>
+  <section class="hero" id="get-started">
+    <div class="eyebrow">Welcome to PromptOS</div>
+    <h1>Make your <span>intent work.</span></h1>
+    <p class="lede">A clearer starting point for what you want to create.</p>
+    <p class="intro">Turn a goal into a useful prompt. Explore reusable instructions. Keep the context, boundaries, and next step in view.</p>
+    <div class="actions">
+      <a class="button primary" href="https://promptos.jussco.chatgpt.site/">Sign up or log in <span aria-hidden="true">→</span></a>
+      <a class="button" href="#workflow-example">See a workflow example</a>
+      <a class="button" href="https://github.com/jussray/promptos">View project source</a>
+    </div>
+    <p class="small">The hosted PromptOS site uses your ChatGPT account. Access is currently limited to people granted access to that site.</p>
+  </section>
+  <section class="cards" aria-label="What you can do with PromptOS">
+    <article><span class="mark" aria-hidden="true">▤</span><h2>Find the words</h2><p>Get from a rough idea to a clearer prompt.</p></article>
+    <article><span class="mark" aria-hidden="true">⎔</span><h2>Build a repeatable path</h2><p>Keep useful instructions and workflows ready to use again.</p></article>
+    <article><span class="mark" aria-hidden="true">◇</span><h2>Keep your say</h2><p>Make the scope, boundaries, and next step explicit.</p></article>
+  </section>
 
   <div class="panel">
     <strong>Direct answer</strong>
     <p>PromptOS is an intention compiler: it structures what the founder wants into durable operating assets with context, constraints, authority, verification requirements, rollback, and stop conditions.</p>
   </div>
 
-  <section>
+  <section id="about">
     <h2>What it does</h2>
     <ul>
       <li>Compiles intent into structured prompts and workflows.</li>
@@ -107,6 +148,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: rgba(67
     <p class="muted">An illustrative example, not an executed workflow.</p>
   </section>
 
+  <section id="questions"><h2>Questions</h2><details><summary>Can I look around without signing in?</summary><p>This public page and the workflow example are available without an account. The hosted workspace has its own ChatGPT sign-in and access rules.</p></details></section>
   <footer>A <a class="button" href="https://www.jussco.company/">Juss &amp; Co</a> product.</footer>
 </main>
 </body>
