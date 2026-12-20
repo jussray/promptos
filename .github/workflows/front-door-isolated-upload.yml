@@ -53,5 +53,6 @@ jobs:
           UPLOAD_CONFIRMATION: ${{ inputs.confirmation }}
           APPROVED_HEAD_SHA: ${{ vars.PROMPTOS_ISOLATED_UPLOAD_APPROVED_HEAD }}
           CF_ACCOUNT: ${{ vars.PROMPTOS_ISOLATED_UPLOAD_ACCOUNT }}
+          CF_WORKER_ID: ${{ vars.PROMPTOS_ISOLATED_UPLOAD_WORKER_ID }}
           CF_TOKEN: ${{ secrets.PROMPTOS_ISOLATED_UPLOAD_TOKEN }}
         run: node scripts/front-door-isolated-upload.mjs upload
