@@ -79,15 +79,26 @@ async function request(url, token, init = {}) {
   return response.json();
 }
 
+export async function verifyGithubProtection(token, fetchResource = request) {
+  const github = 'https://api.github.com/repos/' + repo;
+  async function read(path, label) {
+    try {
+      return await fetchResource(github + path, token);
+    } catch (error) {
+      const http = /^Provider request denied or failed: HTTP (\d{3})$/.exec(error?.message ?? '');
+      const details = http ? ' (HTTP ' + http[1] + ')' : '';
+      throw new Error('GitHub ' + label + ' readback failed' + details);
+    }
+  }
+  const branch = await read('/branches/main', 'main branch');
+  const environment = await read('/environments/' + ENVIRONMENT, 'review environment');
+  verifyEnvironment(environment, branch);
+}
+
 async function run(mode, env) {
   if (!['preflight', 'upload'].includes(mode)) throw new Error('Unsupported mode');
   verifyIntent(env);
-  const github = 'https://api.github.com/repos/' + repo;
-  const [environment, branch] = await Promise.all([
-    request(github + '/environments/' + ENVIRONMENT, env.GH_TOKEN),
-    request(github + '/branches/main', env.GH_TOKEN),
-  ]);
-  verifyEnvironment(environment, branch);
+  await verifyGithubProtection(env.GH_TOKEN);
   verifyGit(env);
   if (mode === 'preflight') return;
   verifyUploadInputs(env);

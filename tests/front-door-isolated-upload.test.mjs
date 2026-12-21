@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ENVIRONMENT, WORKER, verifyEnvironment, verifyIntent, verifyIsolatedWorker, verifyUploadInputs, verifyVersionInventory } from '../scripts/front-door-isolated-upload.mjs';
+import { ENVIRONMENT, WORKER, verifyEnvironment, verifyGithubProtection, verifyIntent, verifyIsolatedWorker, verifyUploadInputs, verifyVersionInventory } from '../scripts/front-door-isolated-upload.mjs';
 const head = 'a'.repeat(40);
 const env = { GITHUB_REPOSITORY: 'jussray/promptos', GITHUB_REF: 'refs/heads/main',
   GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_SHA: head, EXPECTED_HEAD_SHA: head,
@@ -64,4 +64,24 @@ test('workflow is manual and confines writes to version upload on the dedicated 
   assert.match(workflow,/PROMPTOS_ISOLATED_UPLOAD_WORKER_ID/);
   assert.doesNotMatch(script,/!original\.result\.items\.length/);
   assert.doesNotMatch(script,/promptos-public-front-door|\/routes|\/deployments/);
+});
+
+test('preflight distinguishes protected main and isolated review-environment readback failures', async () => {
+  const visited = [];
+  await assert.rejects(verifyGithubProtection('fixture-token', async (url) => {
+    visited.push(url);
+    if (url.endsWith('/branches/main')) return {protected:true};
+    throw new Error('Provider request denied or failed: HTTP 404');
+  }), /GitHub review environment readback failed \(HTTP 404\)/);
+  assert.equal(visited.length, 2);
+  assert.match(visited[1], /environments\/promptos-isolated-version-upload$/);
+  await assert.rejects(verifyGithubProtection('fixture-token', async () => {
+    throw new Error('sensitive string from a transport failure');
+  }), {message:'GitHub main branch readback failed'});
+});
+
+test('isolated upload token is read-only and can read required environment metadata', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/front-door-isolated-upload.yml',import.meta.url),'utf8');
+  assert.match(workflow,/^permissions:\n  contents: read\n  actions: read$/m);
+  assert.doesNotMatch(workflow,/: write\b/);
 });

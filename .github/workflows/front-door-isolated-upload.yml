@@ -12,6 +12,7 @@ on:
         type: string
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: promptos-isolated-version-upload
   cancel-in-progress: false
