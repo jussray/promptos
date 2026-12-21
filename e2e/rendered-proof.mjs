@@ -60,6 +60,13 @@ async function proveViewport(browser, {name, width, height}) {
 
   assert(await page.locator('#onboarding').isHidden(), `${name}: onboarding remained visible after paid admission`);
 
+  // This fixture authenticates a paid workspace, even though the helper's
+  // legacy name still says guest. Verify the new default before visiting Explore.
+  await page.locator('#page-freestyle.on #fsAsk').waitFor({state: 'visible'});
+  assert(await page.locator('#page-freestyle #prism-title').isVisible(),
+    `${name}: the admitted workspace did not render its own Freestyle guide`);
+  const directExplore = page.locator('.mobile-nav [data-page="catalog"]:visible, .sidebar [data-page="catalog"]:visible').first();
+  await directExplore.click();
   await page.locator('#page-catalog.on').waitFor({state: 'visible'});
   await page.locator('#exploreRail').waitFor({state:'visible'});
   assert((await page.locator('.main').getAttribute('data-view')) === 'explore',`${name}: catalog presentation did not update`);
@@ -98,7 +105,7 @@ async function proveViewport(browser, {name, width, height}) {
 
   const initialCatalogNav = page.locator('.mobile-nav [data-page="catalog"]:visible, .sidebar [data-page="catalog"]:visible').first();
   const initialQuickLibraryNav = page.locator('.mobile-nav [data-page="library"]:visible, .sidebar [data-page="library"]:visible').first();
-  assert(await initialCatalogNav.getAttribute('class').then((value) => value?.includes('active')), `${name}: canonical catalog is not the active default navigation item`);
+  assert(await initialCatalogNav.getAttribute('class').then((value) => value?.includes('active')), `${name}: canonical catalog is not active after opening Explore`);
   const quickLibraryLabel = (await initialQuickLibraryNav.textContent())?.trim() || '';
   assert(quickLibraryLabel.includes('Quick'), `${name}: legacy prompt subset is not labeled Quick Library: ${quickLibraryLabel}`);
 
