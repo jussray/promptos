@@ -886,6 +886,18 @@ window.addEventListener('promptos:access-revoked', lockPersonalSession);
   window.addEventListener(event, lockPersonalSession);
 });
 window.addEventListener('promptos:paid-workspace', hydrateDurableLibrary);
+// Route only the first already-authorized workspace entry. Refreshing access
+// cannot drag a user away from the Library, settings, or a linked view.
+var paidComposerEntryHandled = false;
+function openPaidEntryComposer(){
+  var shell = qs('#appShell');
+  if (paidComposerEntryHandled || !shell || shell.inert !== false) return;
+  paidComposerEntryHandled = true;
+  if (window.location.hash || window.location.search || STATE.page !== 'library' ||
+      !qs('#page-freestyle #fsAsk') || !qs('#page-freestyle #fsGenerate')) return;
+  goTo('freestyle');
+}
+window.addEventListener('promptos:paid-workspace', openPaidEntryComposer);
 window.addEventListener('promptos:authed', async function(){
   if (durableLibraryEnabled()) return;
   if (!detachedPersonalSessions.size || !window.PromptOSBilling) return;

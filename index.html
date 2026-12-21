@@ -721,13 +721,26 @@ button.ss-item:hover{border-color:var(--primary)}
       <div class="page-head">
         <div class="crumb">promptos <span>/</span> <b>freestyle</b></div>
         <h2>Freestyle</h2>
-        <p>Describe what you need in plain language. Claude drafts a structured, per-platform prompt — review it, then save the ones worth keeping straight into My Prompts.</p>
+        <p>Describe what you need in plain language. Freestyle drafts a prompt for each platform you select. You decide what to save or use.</p>
       </div>
+      <aside class="prism-guide" aria-labelledby="prism-title">
+        <svg class="prism-sigil" aria-hidden="true" focusable="false" viewBox="0 0 72 72">
+          <path d="M36 5 66 23v27L36 67 6 50V23Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M36 13 57 29 36 49 15 29Z" fill="currentColor" opacity=".28"/>
+          <path d="M36 13 57 29 36 61 15 29ZM15 29h42M36 13v48" fill="none" stroke="currentColor" stroke-width="2.1"/>
+          <circle cx="36" cy="29" r="4" fill="currentColor"/>
+        </svg>
+        <div>
+          <span class="prism-kicker">PromptOS · Freestyle guide</span>
+          <h3 id="prism-title">Prism</h3>
+          <p id="prism-cue">Start with the outcome. Add the constraints. Choose the platform, then review the draft yourself.</p>
+        </div>
+      </aside>
       <div class="split">
         <div class="panel">
           <div class="panel-title"><span class="dot"></span>What do you need?</div>
           <div class="field">
-            <textarea id="fsAsk" placeholder="e.g. Audit my Zustand store for stale closures before I wire it into the new room hotspots" style="min-height:150px"></textarea>
+            <textarea id="fsAsk" aria-label="Describe the prompt you need" aria-describedby="prism-cue" placeholder="e.g. Audit my Zustand store for stale closures before I wire it into the new room hotspots" style="min-height:150px"></textarea>
           </div>
           <div class="field">
             <label>Platforms</label>

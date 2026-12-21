@@ -15,3 +15,13 @@ html[data-theme="dark"] #onboarding{background:radial-gradient(ellipse at 55% 15
 html[data-theme="dark"] #onboarding>div{padding:clamp(14px,3vw,25px);border:1px solid rgba(67,237,204,.32);border-radius:24px;background:rgba(8,24,46,.6);box-shadow:0 20px 75px rgba(0,0,0,.35);backdrop-filter:blur(20px)}
 @media(max-width:650px){html[data-theme="dark"] .hero{border-radius:14px;min-height:240px}html[data-theme="dark"] .askbar{width:100%;max-width:none}.hero-cube{opacity:.75}.topbar{gap:6px}}
 @media(prefers-reduced-transparency:reduce){html[data-theme="dark"] #onboarding>div,html[data-theme="dark"] .askbar,html[data-theme="dark"] .hpanel,html[data-theme="dark"] .tile{background:#0a1a35;backdrop-filter:none}}
+
+/* Prism belongs to PromptOS Freestyle; the authored product palette and
+   actual prompt composer stay in control. */
+#page-freestyle .prism-guide{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(12px,3vw,26px);padding:clamp(14px,3vw,24px);margin:0 0 16px;position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--border-2);border-radius:20px;background:linear-gradient(132deg,var(--surface-2),var(--surface));color:var(--text)}
+#page-freestyle .prism-guide::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 0% 50%,var(--primary-dim),transparent 55%),radial-gradient(ellipse at 100% 0%,var(--primary-dim),transparent 52%)}
+#page-freestyle .prism-sigil{width:clamp(42px,10vw,72px);height:auto;color:var(--primary);filter:drop-shadow(0 0 12px var(--primary-glow))}
+#page-freestyle .prism-kicker{color:var(--primary);font:700 .68rem var(--mono);letter-spacing:.12em;text-transform:uppercase}
+#page-freestyle .prism-guide h3{font-size:clamp(1.32rem,3vw,2rem);margin:.2rem 0 .25rem}
+#page-freestyle .prism-guide p{color:var(--text-muted);font-size:.94rem;line-height:1.5;margin:0}
+@media(prefers-reduced-transparency:reduce){#page-freestyle .prism-guide{background:var(--surface)}#page-freestyle .prism-guide::before{display:none}}
