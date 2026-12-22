@@ -1312,7 +1312,10 @@
           "path": "systems/skills/local-socrates/SKILL.md",
           "blobSha": "96db3d9677fa18f82701f2268ce594866c3942d9",
           "status": "question-led-only",
-          "classification": "shared-operating-skill-export"
+          "classification": "shared-operating-skill-export",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a",
+          "metadataPath": "systems/skills/local-socrates/skill.yaml",
+          "metadataBlobSha": "1e3f2900876fce5335515c1234ba9176f84a6bb8"
         },
         {
           "id": "local-minimal-token-protocol",
@@ -1334,13 +1337,94 @@
           "blobSha": "54d912543aa027dc841c530d073f9fb8bbd84471",
           "status": "retired-export-copy",
           "classification": "shared-operating-skill-export"
+        },
+        {
+          "id": "local-prompts",
+          "path": "systems/skills/local-prompts/SKILL.md",
+          "blobSha": "f552b6b55e6f76e8679418dc45ced323ceb4f9c4",
+          "status": "shared-export-content-reviewed",
+          "classification": "shared-operating-skill-export",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a",
+          "metadataPath": "systems/skills/local-prompts/skill.yaml",
+          "metadataBlobSha": "387f65df813843d20555cd17a07f6cef5cc788cc"
+        },
+        {
+          "id": "local-truthmode",
+          "path": "systems/skills/local-truthmode/SKILL.md",
+          "blobSha": "658accf770e5300da54d13a51cdf30c9def3ac88",
+          "status": "shared-export-content-reviewed",
+          "classification": "shared-operating-skill-export",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a",
+          "metadataPath": "systems/skills/local-truthmode/skill.yaml",
+          "metadataBlobSha": "2f1a65709a034ac8d4f269fba2c5a5dff65d13ff"
+        },
+        {
+          "id": "local-hormozi",
+          "path": "systems/skills/local-hormozi/SKILL.md",
+          "blobSha": "35fc262a4747b8607cdf250099527dc2e6ab12bf",
+          "status": "shared-export-content-reviewed",
+          "classification": "shared-operating-skill-export",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a",
+          "metadataPath": "systems/skills/local-hormozi/skill.yaml",
+          "metadataBlobSha": "a294b20c077c850780565461870bbaad241b71c0"
+        },
+        {
+          "id": "local-80-20",
+          "path": "systems/skills/local-80-20/SKILL.md",
+          "blobSha": "36ff07a75e44caf4b7684e9eddc1e060ea7087e0",
+          "status": "shared-export-content-reviewed",
+          "classification": "shared-operating-skill-export",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a",
+          "metadataPath": "systems/skills/local-80-20/skill.yaml",
+          "metadataBlobSha": "711f3f739f4f62d13c3968b40f1d0192ffbf6518"
+        },
+        {
+          "id": "local-futureyou",
+          "path": "systems/skills/local-futureyou/SKILL.md",
+          "blobSha": "27efc4158a4709aa0fe2a8aa9319827e4a1e70e2",
+          "status": "shared-export-product-specific-extension-content-reviewed",
+          "classification": "shared-operating-skill-export",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a",
+          "metadataPath": "systems/skills/local-futureyou/skill.yaml",
+          "metadataBlobSha": "5cf6f5d3a5002306f5bbe03a455fe9c48ec52d7e"
+        },
+        {
+          "id": "local-first-principles",
+          "path": "systems/skills/local-first-principles/SKILL.md",
+          "blobSha": "d6b35d11d03fa6b28c68d3457a27534d08874edd",
+          "status": "shared-export-content-reviewed",
+          "classification": "shared-operating-skill-export",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a",
+          "metadataPath": "systems/skills/local-first-principles/skill.yaml",
+          "metadataBlobSha": "91fbf5ba3070ab57390aaf9d44d1e09b6f6ac485"
+        },
+        {
+          "id": "local-antiadvice",
+          "path": "systems/skills/local-antiadvice/SKILL.md",
+          "blobSha": "819d8588ba72f435153e135c7a673cd2303ba35d",
+          "status": "shared-export-content-reviewed",
+          "classification": "shared-operating-skill-export",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a",
+          "metadataPath": "systems/skills/local-antiadvice/skill.yaml",
+          "metadataBlobSha": "f5774d0af82e9d6db62486aec995e53232040080"
+        },
+        {
+          "id": "local-humanize",
+          "path": "systems/skills/local-humanize/SKILL.md",
+          "blobSha": "5fc6166d8090c6ca7feeec9f86f31e39f00090e6",
+          "status": "shared-export-content-reviewed",
+          "classification": "shared-operating-skill-export",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a",
+          "metadataPath": "systems/skills/local-humanize/skill.yaml",
+          "metadataBlobSha": "9996e3f6dc48f1e7934f50ca5137e5d1fd4edbc0"
         }
       ],
       "lockfiles": [],
       "notes": [
         "systems/EXPORT-INDEX.md describes a 22-skill exported set, while local-cortex says twenty-seven skills; reconcile the inventory count before calling it complete.",
         "The inspected local-socrates source asks decision-changing questions and does not contain the full Devil steelman procedure.",
-        "The existing PromptOS app registry is catalog-only; proposed app-owned IDs are not verified installed skills."
+        "The existing PromptOS app registry is catalog-only; proposed app-owned IDs are not verified installed skills.",
+        "Nine original operating skills were read at PromptOS 4c95e0e4c677a8a4045a6714088fee7dbf17061a and Chief 8efdfad73e1ddd4638a01131e9bcc34a5af97fd3: all nine metadata files and eight skill bodies byte-match; PromptOS FutureYou retains the original body and appends repository-specific remembrance/proof. Source presence and content reconciliation do not prove installation, provider invocation, or completeness of the remaining inventory."
       ],
       "retirementMetadata": [
         {

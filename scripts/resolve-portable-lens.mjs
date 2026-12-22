@@ -13,7 +13,9 @@ export function resolvePortableLens(input, grammar, tier = 'intermediate') {
   const id=Object.hasOwn(c.aliases??{},label)?c.aliases[label]:label;
   if(!grammar.reasoningLensExamples.includes(id))return fail('unknown-lens');
   const profile=Object.hasOwn(c.profiles??{},id)?c.profiles[id]:null;
-  return Object.freeze({ok:true,canonicalLens:id,tier,classification:c.classification,authority:'advisory-only',mutationAuthorized:false,executed:false,availability:'declared-not-executed',profile,profileSource:profile?'declared-profile':'existing-canonical-lens'});
+  const binding=Object.hasOwn(c.sourceBindings??{},id)?c.sourceBindings[id]:null;
+  const sourceBinding=binding?Object.freeze({...binding}):null;
+  return Object.freeze({ok:true,canonicalLens:id,tier,classification:c.classification,authority:'advisory-only',mutationAuthorized:false,executed:false,availability:'declared-not-executed',profile,profileSource:profile?'declared-profile':'existing-canonical-lens',...(sourceBinding ? {sourceBinding} : {})});
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
