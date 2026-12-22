@@ -105,13 +105,117 @@
         "futureyou": "futureyou"
       },
       "profiles": {
-        "hormozi": "Outcome-first value and delivery; quantify only supported outcomes, respect age and consent boundaries, and avoid manipulative sales claims.",
+        "hormozi": "Outcome-first value and delivery: lead with the outcome, cut filler, frame supported leverage or ROI, and make one next step clear. Quantify only supported outcomes; respect age and consent boundaries; avoid manipulative sales claims.",
         "ycombinator": "Test a problem, user need and smallest viable experiment; compare evidence, feedback and iteration without claiming accelerator endorsement.",
         "caveman": "Use the shortest clear response preserving essential context, safety, evidence, blockers and next action.",
         "v10": "Separate expected, authored, user-reported and observed state; require scoped independent evidence for verified outcomes. The name is a requested lens label, not proof of an installed or validated version.",
-        "insights": "Extract material observations, patterns, uncertainty, implications and testable next actions from the supplied evidence; do not infer causation from correlation."
+        "insights": "Extract material observations, patterns, uncertainty, implications and testable next actions from the supplied evidence; do not infer causation from correlation.",
+        "truth": "State what is verified, name weak assumptions and unsupported certainty, correct a false premise first, and preserve uncertainty and material tradeoffs.",
+        "80-20": "Identify the few actions that carry most of the outcome and the shortest meaningful path; state what is sacrificed by cutting lower-value work. Do not inflate a small answer into a framework.",
+        "futureyou": "Evaluate compounding effects, downstream costs and durable gains from the longer-term perspective; distinguish reversible and irreversible choices. Apply PromptOS's current security remembrance and proof constraints when applicable.",
+        "first-principles": "Separate verified facts from inherited assumptions, reduce the problem to fundamentals, and rebuild the answer; do not rely on conventional practice without testing it.",
+        "anti-advice": "Replace generic advice with a specific action or concrete tradeoff grounded in evidence. Do not reject sound advice merely because it is common.",
+        "human": "Match the target voice using authentic author samples or explicit constraints when needed; change register and rhythm rather than inventing content. Follow the stricter PromptOS density-based voice audit, not a banned-word list or a claim of human authorship.",
+        "socratic-challenge": "Ask only the questions whose answers would change the conclusion, expose silent assumptions, and stop when the next step is clear. Distinct from taking and arguing the opposing position."
       },
-      "availability": "declared-not-executed"
+      "availability": "declared-not-executed",
+      "sourceBindings": {
+        "truth": {
+          "skillId": "local-truthmode",
+          "skillPath": "systems/skills/local-truthmode/SKILL.md",
+          "skillBlobSha": "658accf770e5300da54d13a51cdf30c9def3ac88",
+          "metadataPath": "systems/skills/local-truthmode/skill.yaml",
+          "metadataBlobSha": "2f1a65709a034ac8d4f269fba2c5a5dff65d13ff",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a"
+        },
+        "hormozi": {
+          "skillId": "local-hormozi",
+          "skillPath": "systems/skills/local-hormozi/SKILL.md",
+          "skillBlobSha": "35fc262a4747b8607cdf250099527dc2e6ab12bf",
+          "metadataPath": "systems/skills/local-hormozi/skill.yaml",
+          "metadataBlobSha": "a294b20c077c850780565461870bbaad241b71c0",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a"
+        },
+        "80-20": {
+          "skillId": "local-80-20",
+          "skillPath": "systems/skills/local-80-20/SKILL.md",
+          "skillBlobSha": "36ff07a75e44caf4b7684e9eddc1e060ea7087e0",
+          "metadataPath": "systems/skills/local-80-20/skill.yaml",
+          "metadataBlobSha": "711f3f739f4f62d13c3968b40f1d0192ffbf6518",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a"
+        },
+        "futureyou": {
+          "skillId": "local-futureyou",
+          "skillPath": "systems/skills/local-futureyou/SKILL.md",
+          "skillBlobSha": "27efc4158a4709aa0fe2a8aa9319827e4a1e70e2",
+          "metadataPath": "systems/skills/local-futureyou/skill.yaml",
+          "metadataBlobSha": "5cf6f5d3a5002306f5bbe03a455fe9c48ec52d7e",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a"
+        },
+        "first-principles": {
+          "skillId": "local-first-principles",
+          "skillPath": "systems/skills/local-first-principles/SKILL.md",
+          "skillBlobSha": "d6b35d11d03fa6b28c68d3457a27534d08874edd",
+          "metadataPath": "systems/skills/local-first-principles/skill.yaml",
+          "metadataBlobSha": "91fbf5ba3070ab57390aaf9d44d1e09b6f6ac485",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a"
+        },
+        "anti-advice": {
+          "skillId": "local-antiadvice",
+          "skillPath": "systems/skills/local-antiadvice/SKILL.md",
+          "skillBlobSha": "819d8588ba72f435153e135c7a673cd2303ba35d",
+          "metadataPath": "systems/skills/local-antiadvice/skill.yaml",
+          "metadataBlobSha": "f5774d0af82e9d6db62486aec995e53232040080",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a"
+        },
+        "human": {
+          "skillId": "local-humanize",
+          "skillPath": "systems/skills/local-humanize/SKILL.md",
+          "skillBlobSha": "5fc6166d8090c6ca7feeec9f86f31e39f00090e6",
+          "metadataPath": "systems/skills/local-humanize/skill.yaml",
+          "metadataBlobSha": "9996e3f6dc48f1e7934f50ca5137e5d1fd4edbc0",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a"
+        },
+        "socratic-challenge": {
+          "skillId": "local-socrates",
+          "skillPath": "systems/skills/local-socrates/SKILL.md",
+          "skillBlobSha": "96db3d9677fa18f82701f2268ce594866c3942d9",
+          "metadataPath": "systems/skills/local-socrates/skill.yaml",
+          "metadataBlobSha": "1e3f2900876fce5335515c1234ba9176f84a6bb8",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a"
+        }
+      },
+      "compositionContract": {
+        "orchestrator": {
+          "skillId": "local-prompts",
+          "skillPath": "systems/skills/local-prompts/SKILL.md",
+          "skillBlobSha": "f552b6b55e6f76e8679418dc45ced323ceb4f9c4",
+          "metadataPath": "systems/skills/local-prompts/skill.yaml",
+          "metadataBlobSha": "387f65df813843d20555cd17a07f6cef5cc788cc",
+          "sourceRevision": "4c95e0e4c677a8a4045a6714088fee7dbf17061a"
+        },
+        "execution": "declared-not-executed",
+        "scope": "repository-operator-only",
+        "stageOrder": [
+          [
+            "first-principles",
+            "socratic-challenge"
+          ],
+          [
+            "80-20",
+            "futureyou"
+          ],
+          [
+            "hormozi",
+            "human"
+          ]
+        ],
+        "constantOverlays": [
+          "truth",
+          "anti-advice"
+        ],
+        "rule": "Prompt rewriting and stacked overlay guidance, not a standalone reasoning lens or provider invocation. Staged guidance never changes mission intent, authority, proof or requested workflow lineage."
+      }
     },
     "promptPackClasses": [
       "social-strategy",

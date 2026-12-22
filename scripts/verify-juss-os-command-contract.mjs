@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { resolvePortableLens } from './resolve-portable-lens.mjs';
 
 const entrypoint = await readFile('AGENTS_FOUNDER_INTELLIGENCE.md', 'utf8');
@@ -184,6 +185,24 @@ for (const [input, expected] of lensCases) for (const tier of grammar.lensContra
 for (const input of ['__proto__','constructor','/deploy','/lens','/lens truthmode extra','/truth\nmode','//truth',null]) {
   checks.push(['reject malformed or undeclared lens '+String(input), resolvePortableLens(input,grammar).ok === false]);
 }
+// Reconcile source-bound original overlays without invoking a provider.
+const recoveredAliases = [['/truthmode','truth'],['/hormozi','hormozi'],['/80-20','80-20'],['/80/20','80-20'],['/futureyou','futureyou'],['/first-principles','first-principles'],['/antiadvice','anti-advice'],['/humanize','human'],['/human','human'],['/socrates','socratic-challenge']];
+const toGitBlob = content => createHash('sha1').update(Buffer.concat([Buffer.from('blob '+Buffer.byteLength(content)),Buffer.from([0]),Buffer.from(content)])).digest('hex');
+const originalBindings = grammar.lensContract.sourceBindings;
+checks.push(['all eight original overlay bindings are declared', Object.keys(originalBindings).length === 8]);
+for (const [input, expected] of recoveredAliases) for (const tier of grammar.lensContract.tiers) {
+  const result = resolvePortableLens(input, grammar, tier);
+  checks.push([`original alias ${input} / ${tier} has source-bound advisory profile`, result.ok && result.canonicalLens === expected && !!result.profile && result.sourceBinding?.skillId === originalBindings[expected].skillId && result.executed === false && result.mutationAuthorized === false && result.availability === 'declared-not-executed']);
+}
+const composition = grammar.lensContract.compositionContract;
+checks.push(['prompts remains a separate original composition orchestrator, never a reasoning lens', !resolvePortableLens('/prompts',grammar).ok && composition.orchestrator.skillId === 'local-prompts' && composition.execution === 'declared-not-executed' && composition.scope === 'repository-operator-only']);
+checks.push(['composition retains original overlay order and constants', JSON.stringify(composition.stageOrder) === JSON.stringify([['first-principles','socratic-challenge'],['80-20','futureyou'],['hormozi','human']]) && JSON.stringify(composition.constantOverlays) === JSON.stringify(['truth','anti-advice'])]);
+for (const source of [...Object.values(originalBindings), composition.orchestrator]) {
+  const skill = await readFile(source.skillPath, 'utf8');
+  const metadata = await readFile(source.metadataPath, 'utf8');
+  checks.push([`original source and metadata match pinned Git blobs: ${source.skillId}`, toGitBlob(skill) === source.skillBlobSha && toGitBlob(metadata) === source.metadataBlobSha && /^[0-9a-f]{40}$/.test(source.sourceRevision)]);
+}
+
 checks.push(['invalid tier rejected', !resolvePortableLens('/truthmode',grammar,'godmode').ok]);
 checks.push(['invalid contract authority rejected', !resolvePortableLens('/truthmode',{...grammar,authority:'admin'}).ok]);
 
