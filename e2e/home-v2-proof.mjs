@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 // wide screens, and none of the mockup's placeholder statistics render.
 const BASE_URL = process.env.PROMPTOS_BASE_URL || 'http://127.0.0.1:4173';
 const FIRST_CARD = { id: 206, title: 'Decision Ultrathink' };
-const PLACEHOLDER_CLAIMS = [/98\.7%/, /Upgrade to Pro/i, /120 active/i, /8 connected/i, /5,000\+ private/i];
+const PLACEHOLDER_CLAIMS = [/98\\.7%/, /Upgrade to Pro/i, /120 active/i, /8 connected/i, /5,000\\+ private/i];
 
 const browser = await chromium.launch({ headless: true });
 try {
@@ -26,6 +26,10 @@ try {
     await page.locator('#welcomeScreen').waitFor({ state: 'visible' });
     await page.locator('[data-start-onboarding]').click();
     await enterGuestWorkspace(page);
+    // Paid admission now opens Freestyle. This proof targets the catalog home view,
+    // so wait for the actual admitted entry and navigate through the real visible nav.
+    await page.locator('#page-freestyle.on, #page-catalog.on').waitFor({ state: 'attached' });
+    if (!(await page.locator('#page-catalog.on').isVisible())) await nav('catalog').click();
     await page.locator('#page-catalog.on').waitFor({ state: 'attached' });
     await page.locator('#homeEstablished').waitFor({ state: 'visible' });
 
@@ -48,7 +52,7 @@ try {
     await page.locator('#modalWrap.open').waitFor({ state: 'detached' });
 
     // the catalog count mirrors the canonical count pill
-    await page.waitForFunction(() => /[\d,]+ recipes/.test(document.querySelector('#ssCatalog')?.textContent || ''));
+    await page.waitForFunction(() => /[\\d,]+ recipes/.test(document.querySelector('#ssCatalog')?.textContent || ''));
     const counts = await page.evaluate(() => ({
       strip: document.querySelector('#ssCatalog').textContent,
       pill: document.querySelector('#countPill').textContent,
