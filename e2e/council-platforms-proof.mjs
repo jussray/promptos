@@ -21,6 +21,10 @@ async function prove(browser, {name, width, height}) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(BASE_URL, {waitUntil: 'domcontentloaded'});
   await enterGuestWorkspace(page);
+  // Paid admission now opens the real Freestyle composer by default. This proof
+  // covers Council platform outputs, so explicitly enter Catalog before searching.
+  await page.locator('#page-freestyle.on, #page-catalog.on').first().waitFor({state: 'visible'});
+  if (!(await page.locator('#page-catalog.on').isVisible())) await go(page, 'catalog');
   await page.locator('#page-catalog.on').waitFor({state: 'visible'});
 
   // Freestyle: every new platform is selectable and produces its own tab.

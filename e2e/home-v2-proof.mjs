@@ -26,6 +26,10 @@ try {
     await page.locator('#welcomeScreen').waitFor({ state: 'visible' });
     await page.locator('[data-start-onboarding]').click();
     await enterGuestWorkspace(page);
+    // Paid admission now opens Freestyle. This proof targets the catalog home view,
+    // so wait for the actual admitted entry and navigate through the real visible nav.
+    await page.locator('#page-freestyle.on, #page-catalog.on').waitFor({ state: 'attached' });
+    if (!(await page.locator('#page-catalog.on').isVisible())) await nav('catalog').click();
     await page.locator('#page-catalog.on').waitFor({ state: 'attached' });
     await page.locator('#homeEstablished').waitFor({ state: 'visible' });
 
