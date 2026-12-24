@@ -51,8 +51,14 @@ try {
       assert.equal(page.url(), current.origin + '/?from=alias');
       assert.equal(final.request().redirectedFrom().url(), legacy.origin + '/?from=alias');
       assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), canonical + '/');
-      assert.equal((await page.getByRole('heading',{level:1}).innerText()).replace(/\s+/g,' ').trim(),'Make your intent work.');
+      assert.equal((await page.getByRole('heading',{level:1}).innerText()).replace(/\s+/g,' ').trim(),'PromptOS');
       assert.equal(await page.getByRole('link',{name:'Sign up or log in'}).getAttribute('href'),'https://promptos.jussco.chatgpt.site/');
+      assert.equal(await page.locator('#capabilities article').count(),4);
+      for(const name of ['Create','Organize','Automate','Discover']) assert.equal(await page.getByRole('heading',{name,exact:true}).count(),1);
+      assert.equal(await page.getByRole('region',{name:'Workspace entry'}).getByRole('link',{name:'Open workspace'}).getAttribute('href'),'https://promptos.jussco.chatgpt.site/');
+      assert.equal(await page.locator('form,input,textarea').count(),0);
+      assert.match(await page.locator('.hero').evaluate(el=>getComputedStyle(el,'::before').backgroundImage),/data:image\/jpeg;base64,/);
+
       await page.getByRole('link',{name:'See a workflow example'}).click();
       assert.equal(new URL(page.url()).hash,'#workflow-example');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
