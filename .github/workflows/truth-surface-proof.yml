@@ -51,6 +51,9 @@ jobs:
       - name: Verify current README truth surface
         run: node scripts/verify-current-truth-surface.mjs
 
+      - name: Red-team truth surface and disclosure boundaries
+        run: node --test test/current-truth-surface-contract.test.mjs
+
       - name: Verify deploy workflow rechecks provider authority
         shell: bash
         run: |

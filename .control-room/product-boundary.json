@@ -340,5 +340,49 @@
     "PromptOS": "intent -> context -> workflow -> proposal request -> learning",
     "ChiefAI": "request -> reasoning -> proposal -> evidence handoff",
     "FounderControlRoom": "current truth -> authority decision -> governed execution -> independent verification -> receipt"
+  },
+  "publicTruthSurface": {
+    "contract": "promptos/public-truth-surface@v1",
+    "approvedReadmeSha256": "39283b3956827b7ba6582a16fe37c344e12e4bbc0cebf28f55e6538d89d21f65",
+    "legacyReadmeTransition": {
+      "sha256": "d31a86d86fc14c42ee061fe7b05505233b437beec9274a4c5b84bb114d878b2f",
+      "scope": "exact-existing-readme-only",
+      "publicSafe": false,
+      "removeAfterApprovedReadmeLands": true
+    },
+    "disclosure": {
+      "currentPermissionRequired": true,
+      "bindExactContent": true,
+      "bindDestination": true,
+      "bindScope": true,
+      "protectedMaterialPublic": false
+    },
+    "continuity": {
+      "userSuppliedOnly": true,
+      "contextScope": "available-or-explicitly-supplied",
+      "automaticCrossChatRecall": false,
+      "privateTranscriptsInPublicRepository": false,
+      "retentionAndTransferRequireConsent": true,
+      "markers": "non-secret-evidence-only",
+      "userSuppliedKeywords": [
+        "ultrathink godmode cont",
+        "cont",
+        "/resume",
+        "/compact"
+      ]
+    },
+    "commercialPackaging": {
+      "bundleChangesIdentity": false,
+      "bundleGrantsAuthority": false,
+      "bundleChangesPricingTruth": false,
+      "bundleChangesRuntimeIdentity": false,
+      "bundleChangesReceiptAuthority": false,
+      "bundleChangesEvidenceTruth": false
+    },
+    "providerTruth": {
+      "repositoryInferenceSufficient": false,
+      "publicationRequiresSeparateApproval": true,
+      "mergeAuthorizesPublication": false
+    }
   }
 }
