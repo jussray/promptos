@@ -21,9 +21,11 @@ test('public front door uses real public copy and a clearly labeled example', as
  assert.match(body, /href="https:\/\/promptos\.jussco\.chatgpt\.site\/">Sign up or log in/);
  assert.match(body,/Access is currently limited to people granted access/);
  assert.doesNotMatch(body,/tpromptos\.foundercontrolroom\.org\/account/);
- for(const target of ["about","questions","get-started"]) {
+ for(const target of ["about","questions"]) {
   assert.ok(body.includes('href="#'+target+'"') && body.includes('id="'+target+'"'),target);
  }
+ assert.match(body,/href="https:\/\/promptos\.jussco\.chatgpt\.site\/">Get started<\/a>/);
+ assert.doesNotMatch(body,/href="#get-started">Get started<\/a>/);
  assert.match(body,/href="#workflow-example"/);
  assert.match(body,/id="workflow-example"/);
  assert.match(body,/An illustrative example, not an executed workflow/);
