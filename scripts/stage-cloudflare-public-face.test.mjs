@@ -36,7 +36,7 @@ test('fails closed for a missing SHA, unsafe artifact, or premium runtime marker
   const root = await mkdtemp(path.join(os.tmpdir(), 'promptos-public-face-fail-'));
   try {
     await writeFile(path.join(root, 'public-face.html'), source);
-    assert.throws(() => execFileSync(process.execPath, [script], { cwd: root, env: process.env }), /Exact candidate SHA required/);
+    assert.throws(() => execFileSync(process.execPath, [script], { cwd: root, env: { ...process.env, EXPECTED_HEAD_SHA: '' } }), /Exact candidate SHA required/);
 
     await mkdir(path.join(root, '_cloudflare_site'));
     await writeFile(path.join(root, '_cloudflare_site', 'unexpected.js'), 'blocked');
