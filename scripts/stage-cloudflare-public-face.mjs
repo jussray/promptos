@@ -13,7 +13,7 @@ const source = await readFile(path.join(root, 'public-face.html'), 'utf8');
 if (!source.includes('<link rel="canonical" href="https://promptos.jussco.company/">')) {
   throw new Error('PromptOS public face must retain the canonical Cloudflare URL');
 }
-if (!source.includes('Make your intent work.') || !source.includes('promptos.jussco.chatgpt.site')) {
+if (!source.includes('<h1>Make your<br/><em>intent work.</em></h1>') || !source.includes('promptos.jussco.chatgpt.site')) {
   throw new Error('PromptOS public face is missing the approved welcome identity or hosted workspace link');
 }
 const executableSurface = source.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, '');

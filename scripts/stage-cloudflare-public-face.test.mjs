@@ -23,7 +23,7 @@ test('stages the approved static PromptOS public face at Cloudflare root', async
     const html = await readFile(path.join(root, '_cloudflare_site', 'index.html'), 'utf8');
     assert.equal(receipt.kind, 'promptos-public-face');
     assert.equal(receipt.premiumRuntimePublished, false);
-    assert.match(html, /Make your intent work\./);
+    assert.match(html, /<h1>Make your<br\/><em>intent work\.<\/em><\/h1>/);
     assert.match(html, /promptos\.jussco\.chatgpt\.site/);
     assert.match(html, new RegExp(`promptos-deploy-sha" content="${sha}`));
     assert.doesNotMatch(html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, ''), /<script\b|<form\b|promptos-billing-api|catalog-runtime|parts\/app\.js/i);
