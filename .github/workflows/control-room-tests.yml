@@ -140,6 +140,8 @@ jobs:
         run: node --test test/guest-public-artifact.test.mjs test/public-release-boundary.test.mjs
       - name: Verify Cloudflare Pages exact-SHA guest-only publication guard
         run: node --test scripts/cloudflare-pages-build.test.mjs
+      - name: Verify Cloudflare public-face staging guard
+        run: node --test scripts/stage-cloudflare-public-face.test.mjs
       - name: Stage isolated guest-only release candidate
         run: node scripts/stage-guest-preview.mjs
       - name: Verify portable Juss OS command contract
