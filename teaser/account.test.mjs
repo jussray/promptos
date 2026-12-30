@@ -145,3 +145,15 @@ test('email code login follows Chief pattern: no enrollment, no enumeration, ver
     assert.equal((await f.call('/api/account/verify-code','POST',{},{email:'person@example.com',code:'123456'})).status,503);
   }finally{f.db.close();}
 });
+
+test('guest account page disables unavailable provider controls without hiding the free member session',async()=>{
+ const f=fixture();try{
+  f.env.JPROMPTOS_ACCOUNT_ENABLED='false';let html=await (await f.call('/account')).text();
+  assert.match(html,/id="start" type="button" disabled/);assert.match(html,/id="send-code" type="button" disabled/);assert.match(html,/id="verify-code" type="button" disabled/);assert.match(html,/Sign-in is not activated yet/);assert.match(html,/id="logout" type="button">Sign out/);
+  f.env.JPROMPTOS_ACCOUNT_ENABLED='true';f.env.JPROMPTOS_EMAIL_CODE_ENABLED='false';html=await (await f.call('/account')).text();
+  assert.match(html,/id="start" type="button">Continue with Google/);assert.match(html,/id="email-code-options" hidden/);assert.match(html,/id="send-code" type="button" disabled/);assert.match(html,/Email code sign-in is not activated/);
+  f.env.JPROMPTOS_EMAIL_CODE_ENABLED='true';html=await (await f.call('/account')).text();assert.match(html,/id="email-code-options">/);assert.match(html,/id="send-code" type="button">Email me a code/);
+  f.env.JPROMPTOS_AUTH_LIMITER=undefined;html=await (await f.call('/account')).text();assert.match(html,/id="start" type="button" disabled/);assert.match(html,/id="send-code" type="button" disabled/);
+  assert.equal(f.db.prepare('SELECT count(*) AS n FROM teaser_accounts').get().n,0);
+ }finally{f.db.close();}
+});
