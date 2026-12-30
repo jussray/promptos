@@ -128,3 +128,20 @@ test('required-account mode rejects unavailable or revoked sessions',async()=>{
  const response=await worker.fetch(new Request(host,{headers:{Cookie:'__Host-jpromptos_session='+'a'.repeat(64)}}),{...env,JPROMPTOS_ACCOUNTS:db});
  assert.equal(response.status,303);assert.equal(queried,true);
 });
+
+// Deploy-wiring guard (2026-12-30): merged teaser source sat undeployed
+// because a version upload is not a deployment. The committed config is the
+// deploy contract: exact Worker, exact custom domain, account flags stay
+// false (no flip rides a deploy), both D1 bindings and the auth limiter
+// present. A deploy that changes any of these fails here first.
+test('teaser deploy wiring contract stays fail-closed',()=>{
+  const cfg=JSON.parse(readFileSync(new URL('./wrangler.jsonc',import.meta.url),'utf8'));
+  assert.equal(cfg.name,'jpromptos-teaser');
+  assert.equal(cfg.main,'worker.mjs');
+  assert.deepEqual(cfg.routes,[{pattern:'tpromptos.foundercontrolroom.org',custom_domain:true}]);
+  assert.equal(cfg.vars.JPROMPTOS_ACCOUNT_ENABLED,'false');
+  assert.equal(cfg.vars.JPROMPTOS_ACCOUNT_REQUIRED,'false');
+  assert.equal(cfg.vars.JPROMPTOS_EMAIL_CODE_ENABLED,'false');
+  assert.deepEqual(cfg.d1_databases.map(d=>d.binding).sort(),['JPROMPTOS_ACCOUNTS','PROMPTOS_INTELLIGENCE']);
+  assert.equal(cfg.ratelimits[0].name,'JPROMPTOS_AUTH_LIMITER');
+});

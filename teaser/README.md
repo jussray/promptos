@@ -40,3 +40,15 @@ Activation is fail-closed: routes answer 503 until
 Worker configuration/secrets and live code delivery is verified end to end.
 Committed config keeps it disabled. Rollback: disable the flag; Google
 sign-in and existing sessions are unaffected.
+
+## Deploy wiring (merged is not live)
+
+A Worker **version upload is not a deployment**: the serving deployment
+stays pinned until a deployment promotes a version to 100%. Every teaser
+merge that changes `teaser/worker.mjs` or `teaser/account.mjs` is unfinished
+until (1) a new version is uploaded from exact `main` with a
+`workers/commit_sha` annotation, (2) that version is deployed at 100%, and
+(3) live bytes are witnessed before/after by hash on `/`, `/health`, and
+`/account` at https://tpromptos.foundercontrolroom.org. Account flags stay
+`false` in committed config; a deploy never flips them. Rollback promotes
+the prior serving version; never delete D1 data.
