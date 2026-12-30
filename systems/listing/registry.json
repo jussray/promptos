@@ -1,0 +1,20 @@
+{
+  "schema": "juss-listing-registry/v1",
+  "shared_source": "jussray/founder-control-room systems/listing/registry.json (hub); each repo carries its own entry + guard \u2014 update hub and repo in same wave, never copy-paste drift",
+  "entries": [
+    {
+      "id": "promptos",
+      "name": "PromptOS",
+      "repo": "jussray/promptos",
+      "status": "browse",
+      "page_source": "Juss & Co Page",
+      "launch_state": "browse",
+      "evidence": {
+        "note": "front door live 200; #172 merged NOT live, deploy owed -> browse",
+        "checked_at": "2026-12-30",
+        "url": "https://github.com/jussray/promptos"
+      },
+      "trial": "$1 first-month trial STANDS where pricing applies (Ray Dec 29); this carrier flips no switch and activates no payment"
+    }
+  ]
+}
