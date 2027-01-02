@@ -26,7 +26,7 @@ Required remembrance loop:
 PromptOS exposes provider-neutral workflow semantics. These names describe reusable intent and protocol behavior. They do not claim that Anthropic, OpenAI, or another provider implements a native slash command with the same name.
 
 ```text
-/goalfix /ultrathink /superthink /superspeed /makeover /truthmode /confess /redteam /lindymode /ooda /visualize
+/goalfix /ultrathink /truthmode /confess /redteam /lindymode /ooda /visualize
 /plan /goal /make /loop /resume /compact /btw /effort /lens /pack
 ```
 
@@ -40,11 +40,6 @@ Existing reasoning modes:
 - `/lindymode`: prefer existing verified carriers and durable, reversible, low-dependency primitives; do not preserve age for its own sake or add novelty before a real need and proof.
 - `/ooda`: observe, orient, decide, act within current authority, verify, and define the next loop.
 - `/visualize`: translate verified state into a diagram, plan, or explanation only; it does not mutate PromptOS, providers, infrastructure, or production state.
-- `/superthink`: use Intent → Taxonomy → Adversarial Quality → Decision to improve source authority, portable grammar, prompt quality, and long-term architecture.
-- `/superspeed`: use Quickscan → Source Sprint → Independent Lanes → Determinism Proof; edit canonical source, never generated output.
-- `/makeover`: modernize the prompt-library experience with the current catalog and visual grammar, then prove desktop/mobile behavior.
-
-Load the corresponding `systems/skills/local-superthink/SKILL.md`, `systems/skills/local-superspeed/SKILL.md`, and `systems/skills/local-makeover/SKILL.md` for the full project-specific contracts.
 
 Portable workflow semantics:
 
@@ -200,3 +195,12 @@ This entrypoint supplements repository-local agent instructions and never weaken
 ## Existing-task continuity and portable export
 
 For an explicit owner request to add to tasks or update automations, extend the relevant existing task in place; preserve its identity, cadence, enabled state, purpose and unrelated instructions. Do not create, close, delete, pause or replace tasks to fit a quota. If no suitable task or scheduler access exists, report the gap. Export only the sanitized applicable workflow to the authorized project's existing instruction carrier. Do not copy scheduler IDs, private prompts, personal data or secrets. Keep scheduler readback, repository commits, CI and actual runtime execution separate; unknown delivery is not grounds to retry blindly. Use non-sensitive deterministic fingerprints and existing 5W1H receipts, and never close GitHub issues until acceptance is verified. Preserve all local authority, review, registry promotion and provider gates. An instruction export is not a registered workflow, scheduler installation or runtime adoption.
+
+
+## Public founder OS command identifiers
+
+- `/superthink`: request a strategic review.
+- `/superspeed`: request bounded execution planning and proof review.
+- `/makeover`: request a product-experience review.
+
+These are public command identifiers only. Detailed tiers, frameworks, prompts, and repository-specific methods remain in the private founder-controlled profile source. If that profile is unavailable, remain read-only. Commands grant no merge, deployment, publication, payment, external communication, or human-impacting authority. Founder STOP/revocation takes precedence.
