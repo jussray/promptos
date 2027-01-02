@@ -1,0 +1,12 @@
+name: local_superspeed
+title: Local Superspeed OS
+description: PromptOS evidence-first delivery workflow with Quickscan, Sprint, Parallel, and Proof tiers; reuses existing assets and requires exact-head verification.
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+skill_improvement:
+  managed: true
+  needs_review: true
+authority: bounded-preparation-only
+workflow: workflows/superspeed.workflow.json
