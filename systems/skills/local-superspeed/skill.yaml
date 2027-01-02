@@ -1,0 +1,16 @@
+name: local_superspeed
+title: PromptOS Superspeed Catalog OS
+description: 'Improve PromptOS source assembly, prompt discovery, command routing, and deterministic verification through narrow, reversible changes.'
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+operating_mode: execution-acceleration
+authority: non_authorizing
+kill_switches:
+  - global-founder-stop
+  - repository-stop
+  - project-stop
+  - provider-stop
+  - privacy-security-stop
+  - operation-stop
