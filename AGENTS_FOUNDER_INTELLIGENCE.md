@@ -195,3 +195,20 @@ This entrypoint supplements repository-local agent instructions and never weaken
 ## Existing-task continuity and portable export
 
 For an explicit owner request to add to tasks or update automations, extend the relevant existing task in place; preserve its identity, cadence, enabled state, purpose and unrelated instructions. Do not create, close, delete, pause or replace tasks to fit a quota. If no suitable task or scheduler access exists, report the gap. Export only the sanitized applicable workflow to the authorized project's existing instruction carrier. Do not copy scheduler IDs, private prompts, personal data or secrets. Keep scheduler readback, repository commits, CI and actual runtime execution separate; unknown delivery is not grounds to retry blindly. Use non-sensitive deterministic fingerprints and existing 5W1H receipts, and never close GitHub issues until acceptance is verified. Preserve all local authority, review, registry promotion and provider gates. An instruction export is not a registered workflow, scheduler installation or runtime adoption.
+
+
+## Specialized operating workflows (draft)
+
+PromptOS owns the versioned definitions for three specialized workflows. Their source registration is currently `draft`; do not claim approved or runtime-active command support until the founder approval and runtime checks are separately recorded.
+
+| Command | Workflow | Canonical skill | Purpose |
+|---|---|---|---|
+| `/superthink` | `workflows/superthink.workflow.json` | `systems/skills/superthink/SKILL.md` | Strategic options, architecture, premise challenge, implementation red-team, proof plan |
+| `/superspeed` | `workflows/superspeed.workflow.json` | `systems/skills/superspeed/SKILL.md` | Narrow diagnosis, smallest reversible repair, cheapest valid test, exact-head proof |
+| `/makeover` | `workflows/makeover.workflow.json` | `systems/skills/makeover/SKILL.md` | Existing-asset-first product UX, complete screen/state coverage, accessibility, Playwright proof |
+
+Each workflow has a companion prompt pack at the corresponding `PROMPTS.md` path and a product-specific tier ladder. The tiers set analysis depth and sequencing only; they never grant authority.
+
+FCR remains the single founder authority and release-governance OS. Repository-local instructions remain stronger where stricter. These workflows cannot create competing approval engines, payment/checkout systems, or cross-product data planes. They cannot merge, deploy, publish, send externally, mutate production, change DNS/provider configuration, alter secrets/access, or move money. Exact founder approval and all local evidence gates remain required.
+
+For every control-room adaptation, reuse the local product's architecture, skills, assets, and safety rules. Do not install a generic copy into every repository. A repository receives a local adapter only when it has an actual agent/control-room entrypoint and a distinct product need. Report source registration, runtime availability, invocation, tests, provider execution, and user outcome separately.
