@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "artifactType": "promptos-workflow",
+  "id": "superthink",
+  "version": "1.0",
+  "title": "PromptOS Superthink strategic decision workflow",
+  "status": "draft",
+  "registrationAuthority": "none",
+  "aliases": [
+    "/superthink",
+    "superthink"
+  ],
+  "intent": "Expand and test the decision space before selecting a durable, evidence-backed founder decision.",
+  "authority": "advisory-only",
+  "tiers": [
+    {
+      "id": "scout",
+      "purpose": "Establish source of truth, facts, constraints, and unknowns."
+    },
+    {
+      "id": "architect",
+      "purpose": "Compare durable options, dependencies, value, and reversibility."
+    },
+    {
+      "id": "adversary",
+      "purpose": "Challenge the premise and selected design for failure, privacy, security, and hidden costs."
+    },
+    {
+      "id": "decision",
+      "purpose": "Return recommendation, evidence plan, risk, rollback, stop conditions, and founder gate."
+    }
+  ],
+  "stages": [
+    "observe",
+    "orient",
+    "compare-options",
+    "red-team-premise",
+    "select-smallest-durable-option",
+    "red-team-implementation",
+    "record-decision"
+  ],
+  "output": [
+    "VERIFIED",
+    "INFERRED",
+    "UNKNOWN",
+    "BLOCKED",
+    "decision-owner",
+    "recommendation",
+    "evidence",
+    "risk",
+    "rollback",
+    "next-gate"
+  ],
+  "killSwitches": {
+    "scope": [
+      "global",
+      "repository",
+      "product",
+      "provider",
+      "privacy-security",
+      "operation"
+    ],
+    "behavior": "fail-closed",
+    "override": "authorized-owner-only",
+    "promptMayOverride": false
+  },
+  "authorityBoundary": "FCR retains consequential execution authority; this workflow cannot approve or execute consequential actions.",
+  "runtimeStatus": "declared-not-runtime-verified"
+}
