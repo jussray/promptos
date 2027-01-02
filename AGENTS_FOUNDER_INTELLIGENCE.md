@@ -26,7 +26,7 @@ Required remembrance loop:
 PromptOS exposes provider-neutral workflow semantics. These names describe reusable intent and protocol behavior. They do not claim that Anthropic, OpenAI, or another provider implements a native slash command with the same name.
 
 ```text
-/goalfix /ultrathink /truthmode /confess /redteam /lindymode /ooda /visualize
+/goalfix /ultrathink /superthink /superspeed /makeover /truthmode /confess /redteam /lindymode /ooda /visualize
 /plan /goal /make /loop /resume /compact /btw /effort /lens /pack
 ```
 
@@ -205,3 +205,8 @@ PromptOS defines two project-native, advisory command modes in `systems/skills/l
 - `/superthink` selects Signal, Systems, Adversarial, Portfolio, or Founder Brief reasoning. It applies 5W1H, Truthmode, Lindy, Red Team I, L99, OODA, Red Team II, and Confess, and returns evidence-grounded conclusions rather than private chain-of-thought.
 
 Both are advisory PromptOS modes. They do not grant execution, provider, merge, deployment, publication, billing, spending, credential, deletion, or production authority. They remain candidate source until the repository's canonical skill/app manifests register them and the applicable registry/runtime checks pass. Existing stricter project and FCR gates always win.
+
+
+## PromptOS `/makeover` boundary
+
+`/makeover` in PromptOS owns only this repository's skill catalog, command discoverability, manifests, compatibility declarations, provenance, and conformance. It must route product UI/code modernization to the product's canonical control room, reuse that repository's assets and rules, and never claim runtime activation from source registration. Candidate registration remains advisory and cannot grant execution, merge, deployment, publishing, billing, or cross-project write authority.
