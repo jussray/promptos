@@ -8,6 +8,8 @@ const externalAgentContract = await readFile('docs/EXTERNAL_AGENT_EXECUTION_SUBS
 const constitution = await readFile('docs/FOUNDER_INTELLIGENCE_CONSTITUTION.md', 'utf8');
 const ultrathinkWorkflow = JSON.parse(await readFile('workflows/ultrathink.workflow.json', 'utf8'));
 const productBoundary = JSON.parse(await readFile('.control-room/product-boundary.json', 'utf8'));
+const founderOsSkills = await Promise.all(['superthink','superspeed','makeover'].map((id) => readFile(`systems/skills/local-${id}/SKILL.md`, 'utf8')));
+const founderOsMetadata = await Promise.all(['superthink','superspeed','makeover'].map((id) => readFile(`systems/skills/local-${id}/skill.yaml`, 'utf8')));
 
 const commands = [
   '/goalfix',
@@ -18,6 +20,9 @@ const commands = [
   '/lindymode',
   '/ooda',
   '/visualize',
+  '/superthink',
+  '/superspeed',
+  '/makeover',
   '/plan',
   '/goal',
   '/make',
@@ -81,9 +86,22 @@ const requiredPortableContracts = [
     semantics: 'Invoke a declared versioned prompt pack by identifier; a pack cannot widen authority and cannot be claimed as installed or executed until its runtime availability is observed.',
     documentation: '- `/pack`: invoke a declared, versioned prompt pack by identifier. A pack cannot widen authority and cannot be described as installed or executed until runtime availability is observed.',
   },
-];
-
-const grammar = productBoundary?.portableGrammar;
+  {
+    id: 'superthink',
+    semantics: 'Expand strategic options, expose assumptions, compare durable alternatives, and select an evidence-backed decision without requiring private chain-of-thought or widening authority.',
+    documentation: '- `/superthink`: expand strategic options, expose assumptions, compare durable alternatives, and select an evidence-backed decision without requiring private chain-of-thought or widening authority.',
+  },
+  {
+    id: 'superspeed',
+    semantics: 'Accelerate bounded source work through independent read-only inspection, one reversible change, and exact-head proof without skipping tests or founder gates.',
+    documentation: '- `/superspeed`: accelerate bounded source work through independent read-only inspection, one reversible change, and exact-head proof without skipping tests or founder gates.',
+  },
+  {
+    id: 'makeover',
+    semantics: 'Modernize the existing prompt discovery and catalog experience using canonical source modules, current visual assets, accessible interaction patterns, and rendered proof without editing generated artifacts or widening authority.',
+    documentation: '- `/makeover`: modernize the existing prompt discovery and catalog experience using canonical source modules, current visual assets, accessible interaction patterns, and rendered proof without editing generated artifacts or widening authority.',
+  },
+];\n\nconst grammar = productBoundary?.portableGrammar;
 const grammarCommands = Array.isArray(grammar?.commands) ? grammar.commands : [];
 const grammarIds = grammarCommands.map((command) => command?.id);
 const requiredPortableIds = requiredPortableContracts.map(({id}) => id);
@@ -206,6 +224,8 @@ for (const source of [...Object.values(originalBindings), composition.orchestrat
 checks.push(['invalid tier rejected', !resolvePortableLens('/truthmode',grammar,'godmode').ok]);
 checks.push(['invalid contract authority rejected', !resolvePortableLens('/truthmode',{...grammar,authority:'admin'}).ok]);
 
+checks.push(['Superthink, Superspeed, and Makeover skills declare tiers, commands, authority, and stop controls', founderOsSkills.every((skill) => skill.includes('## Tiers') && skill.includes('## Commands') && skill.includes('## Authority and killswitches') && skill.includes('global-founder-stop') && skill.includes('privacy-security-stop'))]);
+checks.push(['Superthink, Superspeed, and Makeover metadata remains non-authorizing', founderOsMetadata.every((metadata) => metadata.includes('authority: non_authorizing') && metadata.includes('operation-stop'))]);
 const failed = checks.filter(([, passed]) => !passed);
 if (failed.length) {
   console.error('PromptOS Juss OS command contract verification failed:');
