@@ -70,6 +70,10 @@
       {
         "id": "superthink",
         "semantics": "Run deep systems and adversarial reasoning with 5W1H, Truthmode, Lindy, Red Team I, L99, OODA, Red Team II, and Confess; return conclusions and evidence, not private chain-of-thought or execution authority."
+      },
+      {
+        "id": "makeover",
+        "semantics": "Modernize PromptOS's own skill catalog, manifests, compatibility declarations, command resolution, and conformance using existing canonical sources; no cross-project source ownership or authority expansion."
       }
     ],
     "reasoningLensExamples": [
