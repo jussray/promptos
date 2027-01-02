@@ -224,3 +224,12 @@ When using all three tools together:
 
 Use `muse.connector_search` to find the current connector docs before following
 recovered instructions.
+
+
+## Superthink, Superspeed, and Makeover
+
+- `/superthink`: Intent → Taxonomy → Adversarial Quality → Decision.
+- `/superspeed`: Quickscan → Source Sprint → Independent Lanes → Determinism Proof.
+- `/makeover`: Experience Reality → Information Architecture → Visual Direction → Build → Browser Proof → Review.
+
+These modes are provider-neutral, advisory, and non-authorizing. Preserve canonical source modules, source-binding hashes, deterministic validation, privacy, and generated-artifact boundaries. Never edit generated slashCommandPack.js directly.
