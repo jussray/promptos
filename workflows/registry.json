@@ -20,6 +20,24 @@
       "version": "4.0.0",
       "status": "approved",
       "path": "workflows/actual-flow-v4.workflow.json"
+    },
+    {
+      "id": "superthink",
+      "version": "1.0.0",
+      "status": "draft",
+      "path": "workflows/superthink.workflow.json"
+    },
+    {
+      "id": "superspeed",
+      "version": "1.0.0",
+      "status": "draft",
+      "path": "workflows/superspeed.workflow.json"
+    },
+    {
+      "id": "makeover",
+      "version": "1.0.0",
+      "status": "draft",
+      "path": "workflows/makeover.workflow.json"
     }
   ]
 }
