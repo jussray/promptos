@@ -39,3 +39,12 @@ No autonomous money movement, external publication, merge, deployment, DNS chang
 - Run focused tests and inspect their artifacts; skipped or stale checks are not passes.
 - For user-facing UI changes, run Playwright against the real journey before claiming completion.
 - Stop at one verified result or one precise blocker.
+
+
+## Shared orchestration aliases
+
+- `/superthink`: frame the goal, discover repository evidence, model the system, red-team assumptions, decide one reversible action, prove it, and report.
+- `/superspeed`: route to the smallest valid task, reuse existing assets, slice narrowly, patch, check, recheck, and hand off with evidence.
+- `/makeover`: audit and upgrade the existing product experience using current assets, routes, design language, and components. Do not start over or create a duplicate system.
+
+These aliases route into this OS's native framework and remain subordinate to its tiers and founder kill-switch authority. They are documented contracts until executable handlers are installed and tested.
