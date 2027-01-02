@@ -195,3 +195,13 @@ This entrypoint supplements repository-local agent instructions and never weaken
 ## Existing-task continuity and portable export
 
 For an explicit owner request to add to tasks or update automations, extend the relevant existing task in place; preserve its identity, cadence, enabled state, purpose and unrelated instructions. Do not create, close, delete, pause or replace tasks to fit a quota. If no suitable task or scheduler access exists, report the gap. Export only the sanitized applicable workflow to the authorized project's existing instruction carrier. Do not copy scheduler IDs, private prompts, personal data or secrets. Keep scheduler readback, repository commits, CI and actual runtime execution separate; unknown delivery is not grounds to retry blindly. Use non-sensitive deterministic fingerprints and existing 5W1H receipts, and never close GitHub issues until acceptance is verified. Preserve all local authority, review, registry promotion and provider gates. An instruction export is not a registered workflow, scheduler installation or runtime adoption.
+
+
+## Candidate founder command modes: /superspeed and /superthink
+
+PromptOS defines two project-native, advisory command modes in `systems/skills/local-superspeed/SKILL.md` and `systems/skills/local-superthink/SKILL.md`.
+
+- `/superspeed` selects Scan, Sprint, Portfolio Wave, or Release Candidate execution planning. It improves throughput by reusing existing assets, parallelizing independent read-only work, serializing conflicting writes, and verifying exact changed heads.
+- `/superthink` selects Signal, Systems, Adversarial, Portfolio, or Founder Brief reasoning. It applies 5W1H, Truthmode, Lindy, Red Team I, L99, OODA, Red Team II, and Confess, and returns evidence-grounded conclusions rather than private chain-of-thought.
+
+Both are advisory PromptOS modes. They do not grant execution, provider, merge, deployment, publication, billing, spending, credential, deletion, or production authority. They remain candidate source until the repository's canonical skill/app manifests register them and the applicable registry/runtime checks pass. Existing stricter project and FCR gates always win.
