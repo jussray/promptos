@@ -250,6 +250,27 @@
             "catalog"
           ]
         }
+      },
+      {
+        "id": "local-makeover",
+        "sourceRepository": "jussray/promptos",
+        "sourcePath": "systems/skills/local-makeover/SKILL.md",
+        "sourceRevision": "06786af38f4215284f8919444c8599674ced93c1",
+        "sourceRef": "feat/superspeed-superthink-os-layer-20270102",
+        "status": "source-path-verified",
+        "lifecycle": "candidate",
+        "mode": "app-native",
+        "authority": "advisory",
+        "owner": "promptos",
+        "compatibility": {
+          "apps": [
+            "promptos"
+          ],
+          "surfaces": [
+            "web",
+            "catalog"
+          ]
+        }
       }
     ],
     "ownedSkillsStatus": "source-path-verified"
