@@ -26,7 +26,7 @@ Required remembrance loop:
 PromptOS exposes provider-neutral workflow semantics. These names describe reusable intent and protocol behavior. They do not claim that Anthropic, OpenAI, or another provider implements a native slash command with the same name.
 
 ```text
-/goalfix /ultrathink /truthmode /confess /redteam /lindymode /ooda /visualize
+/goalfix /ultrathink /superthink /superspeed /makeover /heal /truthmode /confess /redteam /lindymode /ooda /visualize
 /plan /goal /make /loop /resume /compact /btw /effort /lens /pack
 ```
 
@@ -56,7 +56,21 @@ Portable workflow semantics:
 
 `/make` is the reusable-workflow seam over the existing Founder OS mission compiler. A newly compiled workflow remains `draft`, cannot self-register, and cannot silently replace founder intent. Source-controlled approved workflows are listed in `workflows/registry.json`; changing a workflow from draft to approved is a founder authority event, not an inference from reuse or successful tests.
 
-### Two-pass red-team order
+#
+## Founder operating modes
+
+These are portable, non-authorizing workflow semantics. They preserve repository-specific architecture and product boundaries; they do not imply that a provider natively implements the same slash commands.
+
+- **`/superthink` — Strategic reasoning OS:** apply 5W1H, OODA, L99, first-principles analysis, bounded option comparison and two adversarial passes. Produce a decision packet with evidence, rejected alternatives, risk and rollback.
+- **`/superspeed` — Verified delivery OS:** bind work to the exact repository, branch and head; reuse existing code and assets; isolate one supported root cause; make a reversible repair; run the cheapest valid checks without skipping required tests, review or Playwright.
+- **`/makeover` — Product experience OS:** audit the real product, screens, journeys, states, accessibility and assets; preserve product identity; improve the existing path rather than creating duplicates; verify the real user journey.
+- **`/heal` — Human and Earth stewardship OS:** assess people and the living systems they depend on together; protect dignity, agency, consent, privacy, safety and accessibility; measure material ecological effects; prefer prevention, repair, restoration and durable benefit. It is not medical treatment, a substitute for qualified human care, or authority to decide for people.
+
+Composed requests such as `/superthink/heal`, `/superspeed/heal`, and `/makeover/heal` mean both capabilities are required. A repository may claim these routes are implemented only when its actual adapter parses both capabilities and tests missing-companion denial. Otherwise they remain advisory workflow notation.
+
+Project-specific tiers, native subcommands, frameworks and proprietary prompt packs must be tailored to each repository and kept in the private founder-controlled overlay. Public PromptOS surfaces may expose only safe command identifiers, high-level purpose and non-authorizing boundaries. A documentation entry is not proof of runtime registration or invocation.
+
+## Two-pass red-team order
 
 For nontrivial work, apply the challenge stack in this order:
 
