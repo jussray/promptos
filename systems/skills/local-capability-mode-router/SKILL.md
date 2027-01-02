@@ -224,3 +224,22 @@ When using all three tools together:
 
 Use `muse.connector_search` to find the current connector docs before following
 recovered instructions.
+
+
+### /superspeed — Evidence-Backed Execution Accelerator
+
+**What it does:** Selects a fast execution-planning tier without skipping proof or authority.
+
+**Tiers:** Scan (one repo/artifact), Sprint (one bounded workstream), Portfolio Wave (independent read-only lanes with serialized conflicting writes), Release Candidate (exact-head proof and release-readiness package).
+
+**Behavior:** inspect existing assets first; bind exact repo/branch/head; reuse before creating; parallelize independent reads; serialize conflicting writes; run focused checks; stop at missing authority or safety gates. No command grants merge, deployment, publication, billing, spending, credential, deletion, or production permissions.
+
+### /superthink — Deep Systems Reasoning Engine
+
+**What it does:** Produces decision-ready systems analysis without exposing private chain-of-thought or expanding execution authority.
+
+**Tiers:** Signal, Systems, Adversarial, Portfolio, Founder Brief.
+
+**Framework order:** 5W1H → Truthmode → Lindy → Red Team I → L99 → OODA → Red Team II → Confess.
+
+**Behavior:** inspect existing instructions and artifacts; map ownership, dependencies, state, failure modes, and rollback; preserve product-specific boundaries; label VERIFIED / INFERRED / UNKNOWN / BLOCKED; return conclusions, evidence, tradeoffs, and one next gate. No agent may move money. Human-impact decisions remain with the founder.
