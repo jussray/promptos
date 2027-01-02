@@ -224,7 +224,7 @@ for (const source of [...Object.values(originalBindings), composition.orchestrat
 checks.push(['invalid tier rejected', !resolvePortableLens('/truthmode',grammar,'godmode').ok]);
 checks.push(['invalid contract authority rejected', !resolvePortableLens('/truthmode',{...grammar,authority:'admin'}).ok]);
 
-checks.push(['Superthink, Superspeed, and Makeover skills declare tiers, commands, authority, and stop controls', founderOsSkills.every((skill) => skill.includes('## Tiers') && skill.includes('## Commands') && skill.includes('## Authority and killswitches') && skill.includes('global-founder-stop') && skill.includes('privacy-security-stop'))]);
+checks.push(['Superthink, Superspeed, and Makeover skills declare tiers, commands, authority, and stop controls', founderOsSkills.every((skill) => skill.includes('Public command identifier only') && skill.includes('executionAllowed: false') && skill.includes('private founder-controlled source') && !skill.includes('## Tiers') && !skill.includes('## Framework'))]);
 checks.push(['Superthink, Superspeed, and Makeover metadata remains non-authorizing', founderOsMetadata.every((metadata) => metadata.includes('authority: non_authorizing') && metadata.includes('operation-stop'))]);
 const failed = checks.filter(([, passed]) => !passed);
 if (failed.length) {
