@@ -226,10 +226,6 @@ Use `muse.connector_search` to find the current connector docs before following
 recovered instructions.
 
 
-## Superthink, Superspeed, and Makeover
+## Public founder OS command identifiers
 
-- `/superthink`: Intent → Taxonomy → Adversarial Quality → Decision.
-- `/superspeed`: Quickscan → Source Sprint → Independent Lanes → Determinism Proof.
-- `/makeover`: Experience Reality → Information Architecture → Visual Direction → Build → Browser Proof → Review.
-
-These modes are provider-neutral, advisory, and non-authorizing. Preserve canonical source modules, source-binding hashes, deterministic validation, privacy, and generated-artifact boundaries. Never edit generated slashCommandPack.js directly.
+`/superthink`, `/superspeed`, and `/makeover` are non-authorizing command identifiers. Detailed repository-specific profiles remain in the private founder-controlled source; otherwise remain read-only.
