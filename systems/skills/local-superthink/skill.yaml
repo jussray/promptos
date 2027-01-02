@@ -1,0 +1,12 @@
+name: local_superthink
+title: Local Superthink OS
+description: PromptOS strategic decision architecture with Scout, Architect, Adversary, and Decision tiers; compares durable options, challenges premises and implementations, and returns evidence, risk, rollback, and founder gate.
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+skill_improvement:
+  managed: true
+  needs_review: true
+authority: advisory-only
+workflow: workflows/superthink.workflow.json
