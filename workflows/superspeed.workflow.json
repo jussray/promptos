@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "artifactType": "promptos-workflow",
+  "id": "superspeed",
+  "version": "1.0",
+  "title": "PromptOS Superspeed verified delivery workflow",
+  "status": "draft",
+  "registrationAuthority": "none",
+  "aliases": [
+    "/superspeed",
+    "superspeed"
+  ],
+  "intent": "Reduce time-to-verified-value by reusing existing assets and completing the smallest reversible work slice without skipping quality gates.",
+  "authority": "bounded-preparation-only",
+  "tiers": [
+    {
+      "id": "quickscan",
+      "purpose": "Establish repo, branch, exact SHA, goal, failure signal, files/logs, and stop condition."
+    },
+    {
+      "id": "sprint",
+      "purpose": "Select one proven root cause and one reversible implementation slice."
+    },
+    {
+      "id": "parallel",
+      "purpose": "Parallelize independent read-only inspections and tests; serialize conflicting writes."
+    },
+    {
+      "id": "proof",
+      "purpose": "Run focused checks, exact-head CI, and Playwright for UI/runtime changes."
+    }
+  ],
+  "stages": [
+    "observe",
+    "classify",
+    "inspect-narrowly",
+    "reuse-existing-assets",
+    "patch-one-root-cause",
+    "verify",
+    "record-evidence"
+  ],
+  "output": [
+    "VERIFIED",
+    "INFERRED",
+    "UNKNOWN",
+    "BLOCKED",
+    "files-changed",
+    "exact-head",
+    "checks",
+    "risk",
+    "rollback",
+    "next-gate"
+  ],
+  "killSwitches": {
+    "scope": [
+      "global",
+      "repository",
+      "product",
+      "provider",
+      "privacy-security",
+      "operation"
+    ],
+    "behavior": "fail-closed",
+    "override": "authorized-owner-only",
+    "promptMayOverride": false
+  },
+  "authorityBoundary": "No merge, deployment, publication, migration, provider mutation, secret access, or financial action. FCR retains consequential execution authority.",
+  "runtimeStatus": "declared-not-runtime-verified"
+}
