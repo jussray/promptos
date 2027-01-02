@@ -208,6 +208,48 @@
             "catalog"
           ]
         }
+      },
+      {
+        "id": "local-superspeed",
+        "sourceRepository": "jussray/promptos",
+        "sourcePath": "systems/skills/local-superspeed/SKILL.md",
+        "sourceRevision": "57ad0323087264b4a26567f31b688395c94c8ad7",
+        "sourceRef": "feat/superspeed-superthink-os-layer-20270102",
+        "status": "source-path-verified",
+        "lifecycle": "candidate",
+        "mode": "app-native",
+        "authority": "advisory",
+        "owner": "promptos",
+        "compatibility": {
+          "apps": [
+            "promptos"
+          ],
+          "surfaces": [
+            "web",
+            "catalog"
+          ]
+        }
+      },
+      {
+        "id": "local-superthink",
+        "sourceRepository": "jussray/promptos",
+        "sourcePath": "systems/skills/local-superthink/SKILL.md",
+        "sourceRevision": "57ad0323087264b4a26567f31b688395c94c8ad7",
+        "sourceRef": "feat/superspeed-superthink-os-layer-20270102",
+        "status": "source-path-verified",
+        "lifecycle": "candidate",
+        "mode": "app-native",
+        "authority": "advisory",
+        "owner": "promptos",
+        "compatibility": {
+          "apps": [
+            "promptos"
+          ],
+          "surfaces": [
+            "web",
+            "catalog"
+          ]
+        }
       }
     ],
     "ownedSkillsStatus": "source-path-verified"
