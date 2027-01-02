@@ -1,0 +1,16 @@
+name: local_superthink
+title: PromptOS Superthink Architecture OS
+description: 'Design and evaluate prompt systems, command semantics, provider-neutral workflows, and source-bound skill catalogs without corrupting canonical prompt authority.'
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+operating_mode: strategic
+authority: non_authorizing
+kill_switches:
+  - global-founder-stop
+  - repository-stop
+  - project-stop
+  - provider-stop
+  - privacy-security-stop
+  - operation-stop
