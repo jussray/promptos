@@ -1,0 +1,10 @@
+name: local_superspeed
+title: SuperSpeed
+description: 'PromptOS-native execution accelerator for evidence-backed, reversible founder work. Reuses current skills and artifacts, narrows work, and increases verified throughput without bypassing gates.'
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+skill_improvement:
+  managed: true
+  needs_review: true
