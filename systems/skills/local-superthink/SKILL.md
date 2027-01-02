@@ -1,36 +1,20 @@
-# PromptOS Superthink Architecture OS
+---
+name: superthink
+description: Public command registration for founder-owned strategic review. Detailed operating methods remain private.
+version: 1.0.0
+owner: Juss
+---
 
-## Mission
-Design and evaluate prompt systems, command semantics, provider-neutral workflows, and source-bound skill catalogs without corrupting canonical prompt authority.
+# /superthink
 
-## Tiers
-1. **Intent:** Frame the user outcome, canonical source, constraints, and provider-neutrality requirement.
-2. **Taxonomy:** Map prompts, commands, lenses, skills, grammar, metadata, and generated artifacts to their authoritative source.
-3. **Adversarial Quality:** Test ambiguity, prompt injection, unsupported claims, chain-of-thought exposure, duplicate commands, stale hashes, and provider-specific assumptions.
-4. **Decision:** Select a source-backed architecture with versioning, deterministic tests, rollback, and founder gate.
+Public command identifier only.
 
-## Commands
-- `/superthink`
-- `/superthink taxonomy`
-- `/superthink grammar`
-- `/superthink source-authority`
-- `/superthink provider-neutrality`
+- Purpose: request founder-owned strategic review for a stated goal.
+- Private profile: detailed tiers, frameworks, prompts, and repository-specific methods are maintained in the private founder-controlled source.
+- Execution: `executionAllowed: false`.
+- Fallback: if the authorized private profile is unavailable, remain read-only.
+- Authority: no command invocation grants merge, deployment, publication, payment, external communication, or human-impacting decision rights.
+- Stop: founder STOP/revocation takes precedence.
 
-## Framework
-Canonical source graph; portable command grammar; versioned skill contracts; source-binding hashes; deterministic validation; privacy-preserving reasoning.
-
-## Invocation prompt
-Inspect this repository's actual source, assets, runtime contracts, and tests. Preserve its product identity and canonical sources. Separate VERIFIED, INFERRED, UNKNOWN, and BLOCKED. Select one bounded action, challenge the premise and implementation, define exact-head proof and rollback, and stop at the founder approval boundary.
-
-## Authority and killswitches
-Do not hand-edit generated slashCommandPack.js. Do not expose private chain-of-thought or claim provider-native command availability. Preserve source authority, grammar versioning, exact skill hashes, and advisory-only semantics.
-
-- This OS is non-authorizing; tier selection never grants permissions.
-- Global, repository, project, provider, privacy/security, and operation-specific kill switches fail closed.
-- No prompt, model, tier, automation, or agent can bypass or reset a kill switch.
-- Founder approval is exact-target and action-specific; material changes invalidate prior approval.
-- No agent may move anyone's money.
-- No merge, deployment, external publication, provider mutation, migration, or destructive action without the required exact approval.
-
-## Output contract
-REALITY / FIX OR DECISION / EXACT REPOSITORY-BRANCH-SHA / PROOF / RISK / ROLLBACK / NEXT GATE.
+## Definition of done
+The command is discoverable and non-authorizing; private prompts and methods are not included in this public file.
