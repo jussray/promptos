@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "artifactType": "promptos-workflow",
+  "id": "superthink",
+  "version": "1.0.0",
+  "title": "SUPERTHINK — strategic intelligence operating system",
+  "status": "draft",
+  "registrationAuthority": "founder-approval-required",
+  "aliases": [
+    "/superthink",
+    "SUPERTHINK"
+  ],
+  "intent": "Turn a consequential founder goal into a decision-ready, evidence-bound strategy and smallest durable execution path.",
+  "appliesTo": [
+    "strategy",
+    "architecture",
+    "portfolio coordination",
+    "complex debugging",
+    "risk review",
+    "product decisions",
+    "cross-repository planning"
+  ],
+  "tiers": [
+    {
+      "id": "signal",
+      "label": "Signal",
+      "depth": "Bounded scan",
+      "when": "The goal is clear and one authoritative source can resolve it.",
+      "outputs": [
+        "reality map",
+        "key unknowns",
+        "one recommended move"
+      ]
+    },
+    {
+      "id": "strategist",
+      "label": "Strategist",
+      "depth": "Multi-option decision",
+      "when": "Tradeoffs, dependencies, or product boundaries materially affect the outcome.",
+      "outputs": [
+        "option comparison",
+        "5W1H",
+        "decision record",
+        "proof plan"
+      ]
+    },
+    {
+      "id": "architect",
+      "label": "Architect",
+      "depth": "System-level design",
+      "when": "Multiple repositories, runtimes, or authority domains interact.",
+      "outputs": [
+        "system boundary map",
+        "migration sequence",
+        "rollback map",
+        "owner matrix"
+      ]
+    },
+    {
+      "id": "redteam",
+      "label": "Red Team",
+      "depth": "Adversarial validation",
+      "when": "The choice is high impact, externally visible, or difficult to reverse.",
+      "outputs": [
+        "premise challenge",
+        "implementation attack",
+        "failure and recovery plan"
+      ]
+    }
+  ],
+  "commands": [
+    "/superthink map",
+    "/superthink decide",
+    "/superthink architect",
+    "/superthink redteam",
+    "/superthink proof",
+    "/superthink handoff"
+  ],
+  "frameworks": [
+    "5W1H",
+    "OODA",
+    "Lindy durability test",
+    "L99 provenance/state/authority/rollback",
+    "two-pass Red Team",
+    "evidence ladder"
+  ],
+  "skills": [
+    "systems/skills/superthink/SKILL.md"
+  ],
+  "prompts": [
+    "systems/skills/superthink/PROMPTS.md"
+  ],
+  "authority": {
+    "default": "read, reason, draft, and reversible in-scope branch work only",
+    "founderGated": [
+      "merge",
+      "deploy",
+      "publish",
+      "external communication",
+      "DNS/provider changes",
+      "production data changes",
+      "migrations",
+      "secrets",
+      "access changes",
+      "commercial activation"
+    ],
+    "neverAllowed": [
+      "autonomous money movement",
+      "impersonation",
+      "cross-product data reuse without authority",
+      "deletion without exact approval"
+    ]
+  },
+  "killswitches": [
+    "STOP if authoritative source or current head is unknown.",
+    "STOP if an approval does not bind the exact target and action.",
+    "STOP if evidence is stale or the selected design crosses a product boundary.",
+    "STOP on privacy, security, safety, consent, or people-impact uncertainty.",
+    "STOP before any founder-gated action; return the exact approval request."
+  ],
+  "outputContract": [
+    "REALITY",
+    "OPTIONS",
+    "DECISION",
+    "PROOF PLAN",
+    "RISK",
+    "ROLLBACK",
+    "NEXT GATE"
+  ],
+  "runtimeTruth": "A registered source workflow does not prove provider runtime activation or native slash-command support."
+}
