@@ -26,7 +26,7 @@ Required remembrance loop:
 PromptOS exposes provider-neutral workflow semantics. These names describe reusable intent and protocol behavior. They do not claim that Anthropic, OpenAI, or another provider implements a native slash command with the same name.
 
 ```text
-/goalfix /ultrathink /truthmode /confess /redteam /lindymode /ooda /visualize
+/goalfix /ultrathink /superthink /superspeed /truthmode /confess /redteam /lindymode /ooda /visualize
 /plan /goal /make /loop /resume /compact /btw /effort /lens /pack
 ```
 
@@ -34,6 +34,8 @@ Existing reasoning modes:
 
 - `/goalfix`: diagnose one bounded failure or gap and choose the smallest reversible evidence-backed fix.
 - `/ultrathink`: expand the option space, reconcile constraints, and select the highest-leverage evidence-backed path.
+- `/superthink`: invoke PromptOS's strategic decision workflow: Scout → Architect → Adversary → Decision. Compare durable options, expose assumptions, and return a decision record; it is advisory and never grants execution authority.
+- `/superspeed`: invoke PromptOS's evidence-first delivery workflow: Quickscan → Sprint → Parallel → Proof. Compress steps by reusing existing assets and parallelizing independent reads, without skipping tests, approval gates, or exact-head verification.
 - `/truthmode`: separate `VERIFIED`, `INFERRED`, `UNKNOWN`, and `BLOCKED` claims against inspected evidence.
 - `/confess`: expose unsupported assumptions, stale evidence, missing inspection, and overclaimed certainty.
 - `/redteam`: run two bounded passes. Red-team 1 attacks the premise, current evidence, scope, and whether the change should exist; Red-team 2 attacks the selected implementation for authority drift, security/privacy failures, regressions, stale proof, hidden assumptions, overclaims, and rollback gaps.
@@ -195,3 +197,13 @@ This entrypoint supplements repository-local agent instructions and never weaken
 ## Existing-task continuity and portable export
 
 For an explicit owner request to add to tasks or update automations, extend the relevant existing task in place; preserve its identity, cadence, enabled state, purpose and unrelated instructions. Do not create, close, delete, pause or replace tasks to fit a quota. If no suitable task or scheduler access exists, report the gap. Export only the sanitized applicable workflow to the authorized project's existing instruction carrier. Do not copy scheduler IDs, private prompts, personal data or secrets. Keep scheduler readback, repository commits, CI and actual runtime execution separate; unknown delivery is not grounds to retry blindly. Use non-sensitive deterministic fingerprints and existing 5W1H receipts, and never close GitHub issues until acceptance is verified. Preserve all local authority, review, registry promotion and provider gates. An instruction export is not a registered workflow, scheduler installation or runtime adoption.
+
+
+## Superthink and Superspeed workflows
+
+PromptOS owns the reusable reasoning and prompt composition definitions, not execution authority. FCR remains the governance and exact-action approval authority.
+
+- **Superthink tiers:** Scout (facts and unknowns); Architect (durable alternatives and dependencies); Adversary (premise and implementation challenge); Decision (recommendation, evidence, rollback, and founder gate).
+- **Superspeed tiers:** Quickscan (exact source and failure signals); Sprint (one reversible implementation slice); Parallel (independent reads/tests only); Proof (focused checks, exact-head evidence, and Playwright for UI work).
+- **Kill-switch contract:** global, repository, product, provider, privacy/security, and operation-specific stops are fail-closed. A stop blocks the affected work. No command, tier, model, skill, agent, workflow, or provider may clear or bypass it. FCR must confirm authority and current state at the action boundary.
+- These workflows are advisory workflow definitions. Their presence does not prove a runtime has installed, invoked, or enforced them.
