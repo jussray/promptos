@@ -26,7 +26,7 @@ Required remembrance loop:
 PromptOS exposes provider-neutral workflow semantics. These names describe reusable intent and protocol behavior. They do not claim that Anthropic, OpenAI, or another provider implements a native slash command with the same name.
 
 ```text
-/goalfix /ultrathink /truthmode /confess /redteam /lindymode /ooda /visualize
+/goalfix /ultrathink /superthink /superspeed /makeover /truthmode /confess /redteam /lindymode /ooda /visualize
 /plan /goal /make /loop /resume /compact /btw /effort /lens /pack
 ```
 
@@ -40,6 +40,11 @@ Existing reasoning modes:
 - `/lindymode`: prefer existing verified carriers and durable, reversible, low-dependency primitives; do not preserve age for its own sake or add novelty before a real need and proof.
 - `/ooda`: observe, orient, decide, act within current authority, verify, and define the next loop.
 - `/visualize`: translate verified state into a diagram, plan, or explanation only; it does not mutate PromptOS, providers, infrastructure, or production state.
+- `/superthink`: use Intent → Taxonomy → Adversarial Quality → Decision to improve source authority, portable grammar, prompt quality, and long-term architecture.
+- `/superspeed`: use Quickscan → Source Sprint → Independent Lanes → Determinism Proof; edit canonical source, never generated output.
+- `/makeover`: modernize the prompt-library experience with the current catalog and visual grammar, then prove desktop/mobile behavior.
+
+Load the corresponding `systems/skills/local-superthink/SKILL.md`, `systems/skills/local-superspeed/SKILL.md`, and `systems/skills/local-makeover/SKILL.md` for the full project-specific contracts.
 
 Portable workflow semantics:
 
