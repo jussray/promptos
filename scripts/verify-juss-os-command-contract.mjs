@@ -28,6 +28,9 @@ const commands = [
   '/effort',
   '/lens',
   '/pack',
+  '/superthink',
+  '/superspeed',
+  '/makeover',
 ];
 
 const requiredPortableContracts = [
@@ -175,6 +178,24 @@ const checks = [
   ['root merge authority remains exact-head gated', /exact head SHA/.test(rootAgents)],
   ['separate privileged gates remain explicit', /Do not deploy, roll back production, run destructive migrations, alter auth\/RLS, rotate or expose secrets/.test(rootAgents)],
 ];
+
+const specializedModeIds = ['superthink', 'superspeed', 'makeover'];
+for (const id of specializedModeIds) {
+  const workflowPath = `workflows/${id}.workflow.json`;
+  const workflow = JSON.parse(await readFile(workflowPath, 'utf8'));
+  const registryEntry = workflowRegistry.workflows.find((entry) => entry.id === id);
+  const skillPath = `systems/skills/${id}/SKILL.md`;
+  const promptPath = `systems/skills/${id}/PROMPTS.md`;
+  const skill = await readFile(skillPath, 'utf8');
+  const promptPack = await readFile(promptPath, 'utf8');
+  checks.push([`/${id} workflow is registered as a draft`, registryEntry?.status === 'draft' && registryEntry?.path === workflowPath && registryEntry?.version === workflow.version && workflow.status === 'draft']);
+  checks.push([`/${id} has a canonical alias and tier ladder`, Array.isArray(workflow.aliases) && workflow.aliases.includes(`/${id}`) && Array.isArray(workflow.tiers) && workflow.tiers.length >= 3]);
+  checks.push([`/${id} owns a distinct command family and framework set`, Array.isArray(workflow.commands) && workflow.commands.length >= 4 && Array.isArray(workflow.frameworks) && workflow.frameworks.length >= 3]);
+  checks.push([`/${id} links its dedicated skill and prompt pack`, workflow.skills?.includes(skillPath) && workflow.prompts?.includes(promptPath) && skill.includes(`/ ${id}`.trim()) && promptPack.length > 200]);
+  checks.push([`/${id} has authority gates and founder kill switches`, Array.isArray(workflow.killswitches) && workflow.killswitches.length >= 4 && Array.isArray(workflow.authority?.founderGated) && workflow.authority.founderGated.includes('merge') && workflow.authority.neverAllowed?.some((rule) => /money movement/i.test(rule))]);
+  checks.push([`/${id} preserves FCR and product-local authority in its skill`, /FCR|Founder Control Room/.test(skill) && /killswitches|kill switches/i.test(skill) && /autonomous money movement/i.test(skill)]);
+  checks.push([`/${id} is documented in the PromptOS entrypoint`, entrypoint.includes(`\`/${id}\``) && entrypoint.includes(workflowPath) && entrypoint.includes(skillPath)]);
+}
 
 // Exercise the actual local resolver against the canonical, non-published grammar.
 const lensCases = [['/Hormozi','hormozi'],['/lens 80/20','80-20'],['/lens First Principles','first-principles'],['/truthmode','truth'],['/Socrates','socratic-challenge'],['/FutureYOU','futureyou'],['/Caveman','caveman'],['/V10','v10'],['/Insights','insights'],['/YCOMBINATOR','ycombinator']];
