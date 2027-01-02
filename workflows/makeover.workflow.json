@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "artifactType": "promptos-workflow",
+  "id": "makeover",
+  "version": "1.0.0",
+  "title": "MAKEOVER — product experience transformation operating system",
+  "status": "draft",
+  "registrationAuthority": "founder-approval-required",
+  "aliases": [
+    "/makeover",
+    "MAKEOVER"
+  ],
+  "intent": "Make an existing product materially more coherent, impressive, accessible, and useful by improving its real experience without discarding proven assets or inventing product capability.",
+  "appliesTo": [
+    "product UX",
+    "visual systems",
+    "navigation",
+    "responsive screens",
+    "design systems",
+    "onboarding",
+    "storefront presentation",
+    "product polish"
+  ],
+  "tiers": [
+    {
+      "id": "refresh",
+      "label": "Refresh",
+      "depth": "Visual and copy refinement",
+      "when": "The information architecture and behavior are sound.",
+      "outputs": [
+        "visual audit",
+        "targeted polish list",
+        "before/after checks"
+      ]
+    },
+    {
+      "id": "experience",
+      "label": "Experience",
+      "depth": "Flow and interaction redesign",
+      "when": "Navigation, comprehension, or task completion has friction.",
+      "outputs": [
+        "journey map",
+        "screen states",
+        "interaction contract",
+        "Playwright plan"
+      ]
+    },
+    {
+      "id": "signature",
+      "label": "Signature",
+      "depth": "Distinctive brand/product system",
+      "when": "The product needs a coherent, memorable experience across multiple screens.",
+      "outputs": [
+        "design principles",
+        "tokens/components",
+        "screen inventory",
+        "responsive proof"
+      ]
+    },
+    {
+      "id": "recovery",
+      "label": "Recovery",
+      "depth": "Stabilize before redesign",
+      "when": "The current experience has broken, inaccessible, or misleading states.",
+      "outputs": [
+        "critical defects",
+        "safe repair sequence",
+        "regression proof"
+      ]
+    }
+  ],
+  "commands": [
+    "/makeover audit",
+    "/makeover flow",
+    "/makeover system",
+    "/makeover screens",
+    "/makeover polish",
+    "/makeover proof"
+  ],
+  "frameworks": [
+    "existing-asset-first",
+    "user-journey mapping",
+    "state-complete screen inventory",
+    "accessibility and responsive review",
+    "visual hierarchy",
+    "Playwright real-path verification"
+  ],
+  "skills": [
+    "systems/skills/makeover/SKILL.md"
+  ],
+  "prompts": [
+    "systems/skills/makeover/PROMPTS.md"
+  ],
+  "authority": {
+    "default": "inspect, propose, and make reversible branch-level UX changes within the current product contract",
+    "founderGated": [
+      "publish",
+      "deploy",
+      "change pricing/catalog",
+      "activate checkout",
+      "external brand claims",
+      "production data changes",
+      "cross-product identity changes"
+    ],
+    "neverAllowed": [
+      "invent testimonials, inventory, revenue, partnerships, or capabilities",
+      "expose private prompts or customer data",
+      "remove safety or consent controls for visual simplicity"
+    ]
+  },
+  "killswitches": [
+    "STOP if the design direction conflicts with the product's purpose or user safety.",
+    "STOP if an asset's ownership, license, or provenance is unclear.",
+    "STOP if the makeover hides important content, controls, consent, or accessibility affordances.",
+    "STOP if required screens or states cannot be tested.",
+    "STOP before publication, checkout activation, pricing changes, or deployment."
+  ],
+  "outputContract": [
+    "CURRENT EXPERIENCE",
+    "USER FRICTION",
+    "DESIGN DECISIONS",
+    "SCREEN/STATE COVERAGE",
+    "PROOF",
+    "RISK",
+    "ROLLBACK",
+    "NEXT GATE"
+  ],
+  "runtimeTruth": "A design specification or screenshot is not proof of a working responsive product; verify the implemented user path."
+}
