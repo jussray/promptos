@@ -1,0 +1,10 @@
+name: local_superthink
+title: SuperThink
+description: 'PromptOS-native deep systems reasoning and adversarial decision design using 5W1H, Truthmode, Lindy, Red Team, L99, OODA, and Confess.'
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+skill_improvement:
+  managed: true
+  needs_review: true
