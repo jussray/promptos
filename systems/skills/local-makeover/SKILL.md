@@ -1,38 +1,20 @@
-# PromptOS Prompt Experience Makeover OS
+---
+name: makeover
+description: Public command registration for product-specific modernization. Detailed operating methods remain private.
+version: 1.0.0
+owner: Juss
+---
 
-## Mission
-Modernize the PromptOS prompt-library and command experience using its existing catalog, UI, source modules, and visual grammar.
+# /makeover
 
-## Tiers
-1. **Experience Reality:** Map current prompt discovery, search, category, detail, and interaction routes.
-2. **Information Architecture:** Improve taxonomy, search labels, grouping, and command discoverability without duplicating canonical prompts.
-3. **Visual Direction:** Use existing design tokens, responsive patterns, and accessible interaction primitives.
-4. **Build:** Implement one coherent UI slice using source-authoritative data.
-5. **Browser Proof:** Test desktop/mobile boot, search, modal, theme, keyboard, and error/empty states.
-6. **Review:** Check source integrity, accessibility, privacy, and rollback.
+Public command identifier only.
 
-## Commands
-- `/makeover`
-- `/makeover prompt-library`
-- `/makeover discovery`
-- `/makeover command-ui`
-- `/makeover proof`
+- Purpose: request product-specific modernization for a stated goal.
+- Private profile: detailed tiers, frameworks, prompts, and repository-specific methods are maintained in the private founder-controlled source.
+- Execution: `executionAllowed: false`.
+- Fallback: if the authorized private profile is unavailable, remain read-only.
+- Authority: no command invocation grants merge, deployment, publication, payment, external communication, or human-impacting decision rights.
+- Stop: founder STOP/revocation takes precedence.
 
-## Framework
-Catalog IA; deterministic source graph; accessible prompt discovery; responsive UI; Playwright.
-
-## Invocation prompt
-Inspect this repository's actual source, assets, runtime contracts, and tests. Preserve its product identity and canonical sources. Separate VERIFIED, INFERRED, UNKNOWN, and BLOCKED. Select one bounded action, challenge the premise and implementation, define exact-head proof and rollback, and stop at the founder approval boundary.
-
-## Authority and killswitches
-Do not invent prompt functionality or change generated artifacts. No prompt, mode, or UI control grants tool, provider, publication, secret, or execution authority.
-
-- This OS is non-authorizing; tier selection never grants permissions.
-- Global, repository, project, provider, privacy/security, and operation-specific kill switches fail closed.
-- No prompt, model, tier, automation, or agent can bypass or reset a kill switch.
-- Founder approval is exact-target and action-specific; material changes invalidate prior approval.
-- No agent may move anyone's money.
-- No merge, deployment, external publication, provider mutation, migration, or destructive action without the required exact approval.
-
-## Output contract
-REALITY / FIX OR DECISION / EXACT REPOSITORY-BRANCH-SHA / PROOF / RISK / ROLLBACK / NEXT GATE.
+## Definition of done
+The command is discoverable and non-authorizing; private prompts and methods are not included in this public file.
