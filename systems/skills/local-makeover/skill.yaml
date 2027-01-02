@@ -1,0 +1,28 @@
+name: local-makeover
+description: PromptOS-native modernization OS for skill catalogs, manifests, command resolution, compatibility, provenance, and conformance.
+version: 1.0.0
+owner: PromptOS
+scope: promptos
+lifecycle: candidate
+authority: advisory
+commands:
+  - /makeover
+  - /makeover:catalog
+  - /makeover:compatibility
+  - /makeover:conformance
+tiers:
+  - reality
+  - catalog
+  - compatibility
+  - modernize
+  - conformance
+  - promotion-packet
+framework:
+  - inventory
+  - identity
+  - provenance
+  - compatibility
+  - truth
+  - red-team
+  - conformance
+  - rollback
