@@ -194,6 +194,18 @@ The remembrance loop, repository-local instructions, privacy/safety rules, appro
 
 This entrypoint supplements repository-local agent instructions and never weakens privacy, safety, approval, rollback, evidence, or non-deletion rules.
 
+## Superthink, Superspeed, and Makeover workflows
+
+PromptOS owns reusable reasoning, prompt composition, evaluation, and versioned workflow definitions. FCR remains the governance and exact-action approval authority.
+
+- **Superthink tiers:** Scout (facts and unknowns); Architect (durable alternatives and dependencies); Adversary (premise and implementation challenge); Decision (recommendation, evidence, rollback, and founder gate).
+- **Superspeed tiers:** Quickscan (exact source and failure signals); Sprint (one reversible implementation slice); Parallel (independent reads/tests only); Proof (focused checks, exact-head evidence, and Playwright for UI work).
+- **Makeover tiers:** Catalog (existing prompt/skill/pack inventory); Journey (author and user workflows); Evaluation (quality, regression and safety criteria); Build (one versioned prompt/workflow improvement); Verify (deterministic tests and exact-head proof); Review (source rights, rollback and founder gate).
+- **Makeover framework:** Prompt → Source → Test → Route → Version. Preserve prompt lineage, evaluation evidence, provider-neutral routing, and the distinction between a declared prompt and an actually invoked runtime.
+- **Makeover prompt pack:** Audit existing catalog and route ownership; Design a clearer authoring/evaluation journey; Build one reversible change; Verify with the repository's actual command-contract checks; Red-team prompt injection, stale versions and provider overclaim; Handoff exact head, rollback and founder gate.
+- **Kill-switch contract:** global, repository, product, provider, privacy/security, and operation-specific stops are fail-closed. A stop blocks the affected work. No command, tier, model, skill, agent, workflow, or provider may clear or bypass it. FCR must confirm authority and current state at the action boundary.
+- These workflows are advisory and bounded preparation. Registry promotion, provider activation, publication, merge, deploy, or any other consequential action requires its own exact founder approval. Their presence does not prove runtime installation, invocation, or enforcement.
+
 ## Existing-task continuity and portable export
 
 For an explicit owner request to add to tasks or update automations, extend the relevant existing task in place; preserve its identity, cadence, enabled state, purpose and unrelated instructions. Do not create, close, delete, pause or replace tasks to fit a quota. If no suitable task or scheduler access exists, report the gap. Export only the sanitized applicable workflow to the authorized project's existing instruction carrier. Do not copy scheduler IDs, private prompts, personal data or secrets. Keep scheduler readback, repository commits, CI and actual runtime execution separate; unknown delivery is not grounds to retry blindly. Use non-sensitive deterministic fingerprints and existing 5W1H receipts, and never close GitHub issues until acceptance is verified. Preserve all local authority, review, registry promotion and provider gates. An instruction export is not a registered workflow, scheduler installation or runtime adoption.

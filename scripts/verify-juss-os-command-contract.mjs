@@ -6,6 +6,7 @@ const entrypoint = await readFile('AGENTS_FOUNDER_INTELLIGENCE.md', 'utf8');
 const rootAgents = await readFile('AGENTS.md', 'utf8');
 const externalAgentContract = await readFile('docs/EXTERNAL_AGENT_EXECUTION_SUBSTRATE.md', 'utf8');
 const constitution = await readFile('docs/FOUNDER_INTELLIGENCE_CONSTITUTION.md', 'utf8');
+const makeoverSkill = await readFile('systems/skills/local-makeover/SKILL.md', 'utf8');
 const ultrathinkWorkflow = JSON.parse(await readFile('workflows/ultrathink.workflow.json', 'utf8'));
 const productBoundary = JSON.parse(await readFile('.control-room/product-boundary.json', 'utf8'));
 
@@ -14,6 +15,7 @@ const commands = [
   '/ultrathink',
   '/superthink',
   '/superspeed',
+  '/makeover',
   '/truthmode',
   '/confess',
   '/redteam',
@@ -207,6 +209,15 @@ for (const source of [...Object.values(originalBindings), composition.orchestrat
 
 checks.push(['invalid tier rejected', !resolvePortableLens('/truthmode',grammar,'godmode').ok]);
 checks.push(['invalid contract authority rejected', !resolvePortableLens('/truthmode',{...grammar,authority:'admin'}).ok]);
+
+checks.push(
+  ['Makeover command is documented as a complete token', hasExactCommandToken(entrypoint, '/makeover')],
+  ['PromptOS Makeover OS is linked from the founder entrypoint', entrypoint.includes('systems/skills/local-makeover/SKILL.md')],
+  ['PromptOS Makeover preserves prompt lineage and evaluation', /Prompt → Source → Test → Route → Version/.test(makeoverSkill)],
+  ['PromptOS Makeover remains advisory and founder-gated', /advisory-only/.test(makeoverSkill) && /explicit founder approval/.test(makeoverSkill)],
+  ['PromptOS Makeover cannot claim provider execution from registration', /declared prompt/.test(makeoverSkill) && /runtime invocation/.test(makeoverSkill)],
+  ['PromptOS Makeover cannot move money or bypass kill switches', /No agent may move anyone's money/.test(makeoverSkill) && /fail-closed/.test(makeoverSkill)],
+);
 
 const failed = checks.filter(([, passed]) => !passed);
 if (failed.length) {
