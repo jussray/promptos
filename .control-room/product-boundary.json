@@ -62,6 +62,18 @@
       {
         "id": "pack",
         "semantics": "Invoke a declared versioned prompt pack by identifier; a pack cannot widen authority and cannot be claimed as installed or executed until its runtime availability is observed."
+      },
+      {
+        "id": "superthink",
+        "semantics": "Expand strategic options, expose assumptions, compare durable alternatives, and select an evidence-backed decision without requiring private chain-of-thought or widening authority."
+      },
+      {
+        "id": "superspeed",
+        "semantics": "Accelerate bounded source work through independent read-only inspection, one reversible change, and exact-head proof without skipping tests or founder gates."
+      },
+      {
+        "id": "makeover",
+        "semantics": "Modernize the existing prompt discovery and catalog experience using canonical source modules, current visual assets, accessible interaction patterns, and rendered proof without editing generated artifacts or widening authority."
       }
     ],
     "reasoningLensExamples": [
