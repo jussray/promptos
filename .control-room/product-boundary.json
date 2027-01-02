@@ -62,6 +62,14 @@
       {
         "id": "pack",
         "semantics": "Invoke a declared versioned prompt pack by identifier; a pack cannot widen authority and cannot be claimed as installed or executed until its runtime availability is observed."
+      },
+      {
+        "id": "superspeed",
+        "semantics": "Accelerate evidence-backed, reversible work through existing-asset reuse, independent read-only lanes, exact-head verification, and explicit stop gates; no authority expansion."
+      },
+      {
+        "id": "superthink",
+        "semantics": "Run deep systems and adversarial reasoning with 5W1H, Truthmode, Lindy, Red Team I, L99, OODA, Red Team II, and Confess; return conclusions and evidence, not private chain-of-thought or execution authority."
       }
     ],
     "reasoningLensExamples": [
