@@ -243,3 +243,16 @@ recovered instructions.
 **Framework order:** 5W1H → Truthmode → Lindy → Red Team I → L99 → OODA → Red Team II → Confess.
 
 **Behavior:** inspect existing instructions and artifacts; map ownership, dependencies, state, failure modes, and rollback; preserve product-specific boundaries; label VERIFIED / INFERRED / UNKNOWN / BLOCKED; return conclusions, evidence, tradeoffs, and one next gate. No agent may move money. Human-impact decisions remain with the founder.
+
+
+### /makeover — PromptOS Catalog Modernization
+
+**What it does:** Improves PromptOS's own skill and command ecosystem using its existing registries, manifests, schemas, resolver, documentation, and tests. It does not claim ownership of other repositories' product code or UI.
+
+**Tiers:** Reality → Catalog → Compatibility → Modernize → Conformance → Promotion Packet.
+
+**Framework:** inventory canonical sources; preserve stable IDs and ownership; bind source path/revision/lifecycle; verify app/surface/provider compatibility; red-team duplicate owners, stale revisions, ambiguous aliases, and authority leakage; run exact-head resolver and conformance tests; record rollback and founder gate.
+
+**Commands:** `/makeover`, `/makeover:catalog`, `/makeover:compatibility`, `/makeover:conformance`.
+
+**Authority:** advisory and PromptOS-registry-scoped. Candidate registration is not runtime activation. No plugin installation, provider permission, cross-project source mutation, merge, deployment, publishing, billing, money movement, or human-impact authority. Founder STOP/revocation wins.
