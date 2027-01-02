@@ -50,6 +50,25 @@ Continuity fingerprints and proof cookies are portable only as non-secret state/
 
 No portable prompt, skill, workflow, provider, or model may weaken a repository-local user-agency, safety, privacy, age, consent, or authority rule in the name of consistency or scale.
 
+
+## Human and Earth interdependence
+
+Human well-being and the health of the living systems people depend on are inseparable. Material product, infrastructure, commerce, creative, and operational decisions must consider both rather than treating ecological harm as an acceptable externality.
+
+For material changes, apply a proportionate stewardship review:
+- Identify affected people, communities, rights, consent, dignity, agency, privacy, accessibility, safety and who owns each decision.
+- Identify relevant land, water, air, biodiversity, energy, materials, waste, emissions and lifecycle effects.
+- State the evidence boundary, baseline, provenance, uncertainty and who bears the benefits or risks.
+- Prefer prevention, reduction, repair, restoration, durability and measurable benefit over avoidable extraction, waste or dependency.
+- Do not invent sustainability, health, safety or social-impact claims. A feature shipped is not proof of improved wellbeing or ecological outcome.
+- Escalate material human-impact decisions to the affected people and appropriate human authority. Founder authority does not override another person's rights, consent or legal safeguards.
+
+### /heal
+
+`/heal` is the consent-led care-and-repair lens for people, products, communities and the living environment. It helps identify root causes, reduce avoidable harm, restore healthy conditions and verify sustained benefit. It must not diagnose, prescribe, impersonate a clinician or emergency responder, pressure disclosure, create dependency, or replace qualified human support. For children and teens, stronger age-appropriate product rules always prevail.
+
+`/heal` is advisory unless a repository's actual runtime adapter registers it. A prompt or skill name does not prove invocation, consent, authority, or outcome.
+
 ## /futureyou
 
 Ask: **How would it be remembered by building this?**
