@@ -12,6 +12,8 @@ const productBoundary = JSON.parse(await readFile('.control-room/product-boundar
 const commands = [
   '/goalfix',
   '/ultrathink',
+  '/superthink',
+  '/superspeed',
   '/truthmode',
   '/confess',
   '/redteam',
