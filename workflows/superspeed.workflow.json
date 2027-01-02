@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "artifactType": "promptos-workflow",
+  "id": "superspeed",
+  "version": "1.0.0",
+  "title": "SUPERSPEED — bounded execution operating system",
+  "status": "draft",
+  "registrationAuthority": "founder-approval-required",
+  "aliases": [
+    "/superspeed",
+    "SUPERSPEED"
+  ],
+  "intent": "Move from a clear goal to the smallest verified result with minimal inspection and no skipped authority or quality gates.",
+  "appliesTo": [
+    "focused bug fixes",
+    "small feature repairs",
+    "test failures",
+    "configuration diagnosis",
+    "bounded documentation fixes",
+    "repeatable maintenance"
+  ],
+  "tiers": [
+    {
+      "id": "flash",
+      "label": "Flash",
+      "depth": "Single-cause pass",
+      "when": "The failure and target file are already known.",
+      "outputs": [
+        "exact cause",
+        "one patch",
+        "focused check"
+      ]
+    },
+    {
+      "id": "sprint",
+      "label": "Sprint",
+      "depth": "Focused investigation and repair",
+      "when": "A narrow search and one or two tests can establish the root cause.",
+      "outputs": [
+        "scope declaration",
+        "minimal diff",
+        "verification result"
+      ]
+    },
+    {
+      "id": "stabilize",
+      "label": "Stabilize",
+      "depth": "Repair plus regression protection",
+      "when": "The fix touches shared paths, UI, security, or recurring failures.",
+      "outputs": [
+        "regression test",
+        "real-path proof",
+        "rollback"
+      ]
+    },
+    {
+      "id": "guarded",
+      "label": "Guarded",
+      "depth": "High-risk fast lane with explicit stop points",
+      "when": "The task is urgent but consequential boundaries remain.",
+      "outputs": [
+        "precondition check",
+        "blocked-action list",
+        "founder gate"
+      ]
+    }
+  ],
+  "commands": [
+    "/superspeed inspect",
+    "/superspeed fix",
+    "/superspeed test",
+    "/superspeed playwright",
+    "/superspeed rollback",
+    "/superspeed stop"
+  ],
+  "frameworks": [
+    "Goalfix narrow-first",
+    "OODA micro-loop",
+    "one-cause-before-symptoms",
+    "cheapest-valid-test-first",
+    "exact-head proof"
+  ],
+  "skills": [
+    "systems/skills/superspeed/SKILL.md"
+  ],
+  "prompts": [
+    "systems/skills/superspeed/PROMPTS.md"
+  ],
+  "authority": {
+    "default": "read, reason, test, and reversible in-scope branch edits only",
+    "founderGated": [
+      "merge",
+      "deploy",
+      "publish",
+      "external communication",
+      "DNS/provider changes",
+      "production data changes",
+      "migrations",
+      "secrets",
+      "access changes",
+      "commercial activation"
+    ],
+    "neverAllowed": [
+      "bypassing tests",
+      "suppressing errors",
+      "autonomous money movement",
+      "force-push or destructive cleanup without exact approval"
+    ]
+  },
+  "killswitches": [
+    "STOP if the request is not bounded enough to identify a success condition.",
+    "STOP if the cheapest valid test is unavailable; mark BLOCKED rather than inventing proof.",
+    "STOP if the change affects unrelated files or expands scope.",
+    "STOP if UI behavior changes and required Playwright proof is missing.",
+    "STOP before every founder-gated action."
+  ],
+  "outputContract": [
+    "REALITY",
+    "FIX",
+    "PROOF",
+    "RISK",
+    "ROLLBACK",
+    "NEXT GATE"
+  ],
+  "runtimeTruth": "Speed changes scope and iteration size, never authority, evidence standards, or safety gates."
+}
